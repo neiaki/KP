@@ -844,14 +844,41 @@ select pg_terminate_backend(pid)
   from pg_stat_activity
  where backend_type = 'client backend'
    and wait_event = 'ClientRead'
-   and xact_start < now() - interval '1 hour';
+   and xact_start is not null
+   and xact_start < now() - interval '5 minutes'
+   and pid <> pg_backend_pid();
 ```
 
+Kalau `DATABASE_URL` memakai pooler transaction (port 6543) dan poolnya penuh,
+SQL di atas juga akan gagal checkout. Hubungkan lewat mode session dengan
+mengganti port menjadi 5432, atau pakai SQL Editor Supabase yang memakai
+koneksi direct.
+
 `scripts/atcell-db-reaper.sh` mengotomatiskan pembersihan itu. Ia membunuh
-hanya backend SELECT yang menunggu client lebih tua dari
-`REAPER_MAX_AGE_MIN` menit (bawaan 30), mencatat ke
+hanya backend client yang menunggu `ClientRead` dengan transaksi terbuka lebih
+tua dari `REAPER_MAX_AGE_MIN` menit (bawaan 5), mencatat ke
 `/var/log/atcell-db-reaper.log` dan syslog (`tag atcell-db-reaper`), lalu
-memberi tahu Telegram memakai `/root/.atcell-watchdog.env`.
+memberi tahu Telegram memakai `/root/.atcell-watchdog.env`. Ambang 5 menit
+dipakai karena transaksi aplikasi tidak pernah menunggu input pengguna; ambang
+30 menit yang lama terlalu lambat, pool sudah penuh sebelum kandidat matang.
+
+Sejak insiden 2 Des 2026, reaper mencoba koneksi berurutan:
+
+1. `REAPER_DATABASE_URL` kalau diisi (boleh URL direct, tidak lewat Supavisor).
+2. Turunan mode session dari `DATABASE_URL`: port `6543` diganti `5432`.
+3. `DATABASE_URL` asli (transaction mode).
+
+Urutan ini penting. Saat pool transaction penuh, koneksi lewat 6543 ikut gagal
+dengan `ECHECKOUTTIMEOUT`, jadi reaper tidak bisa masuk tepat ketika dibutuhkan.
+Supavisor memisahkan pool transaction (6543) dan session (5432), dan aplikasi
+tidak memakai mode session. Hitung dan terminasi juga dijalankan dalam satu
+koneksi: versi lama memakai dua checkout terpisah, dan checkout kedua bisa
+gagal saat pool hampir penuh.
+
+Pada 2 Des 2026 reaper terjadwal sempat membunuh 13 backend pukul 22:00 UTC,
+tetapi 50 menit kemudian 15 backend baru memenuhi pool dan reaper gagal konek
+lewat 6543. Situs 503 selama 53,9 jam sampai backend diterminasi manual lewat
+5432. Log menyebut mode yang berhasil (`koneksi mode sesi`).
 
 Pemasangan (host Coolify, sebagai root):
 
@@ -872,10 +899,13 @@ tag `atcell-db-reaper.log`. Verifikasi sebelum memasang cron:
 sudo REAPER_LOG=/tmp/reaper.log REAPER_DRY_RUN=1 /usr/local/bin/atcell-db-reaper
 ```
 
-`REAPER_DRY_RUN=1` melaporkan kandidat tanpa membunuh apa pun. Script
-menemukan `DATABASE_URL` dari container aplikasi berlabel
+`REAPER_DRY_RUN=1` melaporkan kandidat tanpa membunuh apa pun. Saat kandidat
+ditemukan, log menyebut mode koneksi yang dipakai. Script menemukan
+`DATABASE_URL` dari container aplikasi berlabel
 `coolify.applicationUuid=mebqjoh2ne1y3vt6jqryvvu9`, tidak pernah mencetaknya,
-dan tidak membutuhkan perubahan di repo untuk dijalankan.
+dan tidak membutuhkan perubahan di repo untuk dijalankan. Isi
+`REAPER_DATABASE_URL` hanya kalau ingin memakai koneksi direct di luar
+Supavisor.
 
 Penting: reaper memendekkan outage, bukan mencegahnya sepenuhnya. Healthcheck
 Coolify (`curl -f http://localhost:3000/api/health/ready || wget ...`) selalu

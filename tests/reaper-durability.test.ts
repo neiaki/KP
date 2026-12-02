@@ -32,6 +32,8 @@ function jalankan(opsi: {
   dryRun?: boolean;
   telegram?: boolean;
   tanpaContainer?: boolean;
+  urlDatabase?: string;
+  gagalPort?: string;
 }): Hasil {
   const akar = mkdtempSync(join(tmpdir(), "reaper-"));
   const bin = join(akar, "bin");
@@ -68,10 +70,20 @@ function jalankan(opsi: {
       "  ps)",
       opsi.tanpaContainer ? "    exit 0 ;;" : "    echo container-palsu ;;",
       "  inspect)",
-      "    printf 'DATABASE_URL=postgresql://palsu.invalid/atcell\\n' ;;",
+      `    printf 'DATABASE_URL=%s\\n' '${opsi.urlDatabase ?? "postgresql://palsu.invalid/atcell"}' ;;`,
       "  run)",
+      '    envfile=""',
+      '    sebelumnya=""',
+      '    for a in "$@"; do',
+      '      [ "$sebelumnya" = "--env-file" ] && envfile="$a"',
+      '      sebelumnya="$a"',
+      '    done',
+      `    if [ -n "${opsi.gagalPort ?? ""}" ] && [ -n "$envfile" ] && grep -q ":${opsi.gagalPort ?? ""}/" "$envfile" 2>/dev/null; then`,
+      '      echo "psql: error: (ECHECKOUTTIMEOUT) unable to check out connection from the pool" >&2',
+      '      exit 1',
+      '    fi',
       '    if [[ "$input" == *pg_terminate_backend* ]]; then',
-      `      printf '%s\\n' '${opsi.terminated ?? "0"}'`,
+      `      printf '%s\\n' '${opsi.kandidat}|${opsi.terminated ?? opsi.kandidat}'`,
       "    else",
       `      printf '%s\\n' '${opsi.kandidat}'`,
       "    fi ;;",
@@ -150,7 +162,7 @@ function readFileSyncSafe(path: string): string {
 test("nol kandidat: keluar 0, tidak ada terminasi, log sunyi", () => {
   const h = jalankan({ kandidat: "0" });
   assert.equal(h.status, 0);
-  assert.equal(h.dockerLog.includes("pg_terminate_backend"), false);
+  assert.equal(h.log.includes("Reaper membunuh"), false);
   assert.equal(h.log.includes("Menemukan"), false);
 });
 
@@ -170,11 +182,41 @@ test("terminasi sungguhan: pg_terminate_backend dipanggil, alert dicatat", () =>
   assert.ok(h.syslog.includes("atcell-db-reaper"));
 });
 
+test("pool transaction penuh: reaper masuk lewat mode sesi dan tetap membersihkan", () => {
+  const h = jalankan({
+    kandidat: "2",
+    terminated: "2",
+    urlDatabase:
+      "postgresql://palsu:rahasia@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres",
+    gagalPort: "6543",
+  });
+  assert.equal(h.status, 0);
+  assert.ok(h.log.includes("koneksi mode sesi"));
+  assert.ok(h.log.includes("Reaper membunuh 2 dari 2"));
+  // Satu koneksi untuk hitung+terminasi, dan port 6543 tidak pernah dipakai.
+  assert.equal((h.dockerLog.match(/docker run/g) ?? []).length, 1);
+});
+
+test("mode sesi tidak tersedia: reaper jatuh ke koneksi utama", () => {
+  const h = jalankan({
+    kandidat: "1",
+    terminated: "1",
+    urlDatabase:
+      "postgresql://palsu:rahasia@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres",
+    gagalPort: "5432",
+  });
+  assert.equal(h.status, 0);
+  assert.ok(h.log.includes("koneksi mode utama"));
+  assert.ok(h.log.includes("Reaper membunuh 1 dari 1"));
+  // Percobaan mode sesi gagal, lalu koneksi utama berhasil.
+  assert.equal((h.dockerLog.match(/docker run/g) ?? []).length, 2);
+});
+
 test("output psql rusak: keluar 3, tidak membunuh apa pun", () => {
   const h = jalankan({ kandidat: "psql: error: something failed" });
   assert.equal(h.status, 3);
   assert.ok(h.log.includes("Output tidak terduga"));
-  assert.equal(h.dockerLog.includes("pg_terminate_backend"), false);
+  assert.equal(h.log.includes("Reaper membunuh"), false);
 });
 
 test("container tidak ditemukan: keluar 2, tidak melempar error keras", () => {
