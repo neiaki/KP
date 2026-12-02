@@ -275,8 +275,15 @@ dan nama di tabel yang tidak ada di disk juga gagal.
 - Health endpoint tidak boleh mengembalikan connection string, password, atau
   pesan driver mentah.
 
-Gunakan `/api/health/ready` sebagai target health check Coolify. Response 503
-berarti not ready, bukan alasan memakai data mock.
+Target health check Coolify adalah `/api/health/live`, bukan `ready` (diubah
+2 Des 2026). Alasannya: `ready` ikut memeriksa database, jadi setiap gangguan
+database membuat container ditandai unhealthy dan Traefik mencabut SELURUH
+routing. Gejalanya `503 no available server` di semua path, termasuk halaman
+statis dan `/api/health/live` sendiri, persis yang terjadi pada 2 Des 2026
+selama 53,9 jam. Dengan `live`, Traefik tetap merutekan; halaman yang butuh
+database menampilkan error, sisanya tetap jalan. `ready` tetap dipantau
+watchdog dan dipakai smoke test, jadi penurunan kesiapan tidak hilang, hanya
+tidak lagi mematikan seluruh situs.
 
 ## Header proxy dan rate limit
 
@@ -908,11 +915,11 @@ dan tidak membutuhkan perubahan di repo untuk dijalankan. Isi
 Supavisor.
 
 Penting: reaper memendekkan outage, bukan mencegahnya sepenuhnya. Healthcheck
-Coolify (`curl -f http://localhost:3000/api/health/ready || wget ...`) selalu
-gagal kalau curl gagal karena `wget` memang tidak ada di image. Keputusan
-target healthcheck (`live` vs `ready`) hanya bisa diubah di dashboard Coolify,
-bukan dari repo. Pertimbangkan `/api/health/live` agar Traefik tetap merutekan
-saat DB sedang bermasalah; `ready` tetap dipantau watchdog dan reaper.
+Coolify (`curl -f http://localhost:3000/api/health/live || wget ...`) selalu
+gagal kalau curl gagal karena `wget` memang tidak ada di image. Sejak 2 Des
+2026 target healthcheck adalah `/api/health/live`, jadi gangguan database tidak
+lagi membuat Traefik mencabut seluruh routing. `ready` tetap dipantau watchdog
+dan reaper.
 
 ## Testing wajib
 

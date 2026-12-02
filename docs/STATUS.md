@@ -64,9 +64,9 @@ sini.
 | N5 | Update dependensi tertunda | `next` dan `eslint-config-next` dinaikkan dari 16.4.2 ke 16.4.6; rilis 16.4.5 membawa patch keamanan dan 16.4.6 adalah patch LTS terbaru. Lockfile konsisten; CI, security, database contract tests, build image, dan Vercel untuk `2e6e338` lulus. Kandidat lain tetap ditunda bila butuh major atau belum cukup matang |
 | N6 | Branch protection `main` | Required check `verify`, `security`, `database-tests` aktif. Required PR review dan `enforce_admins` ditunda karena repo solo |
 | N15 | Insiden 503 pooler `ClientRead` macet (16 Nov dan 2 Des 2026) | 16 Nov: 16 backend diterminasi + restart. 2 Des: 15 backend berumur 2 hari 6 jam; pool transaction penuh sehingga reaper terjadwal gagal konek lewat 6543 dan situs 503 selama 53,9 jam. Pulih dengan terminasi lewat mode session 5432 + restart container. Reaper diperbaiki: coba `REAPER_DATABASE_URL`, mode session 5432, lalu 6543; hitung+terminasi dalam satu koneksi; dipasang ulang di host. Panduan: `docs/INCIDENT-503-POOLER.md`. Sisa: healthcheck Coolify `live` vs `ready`, isolasi preview Vercel (N8), akar gelombang koneksi macet (N16), token Telegram watchdog |
-| N16 | Error produksi Sentry `KP-1` (`57014` dari `GET /api/health/ready`) | Satu event 17 Nov, tidak berulang setelah insiden 503. Akar masalah di `postgres` 3.4.9: `fetchArrayTypes()` menjalankan query internal `pg_type` dari `ReadyForQuery` tanpa `await`/`catch`, sehingga `statement_timeout` 8 detik menjadi unhandled rejection. Reproduksi lokal dengan server PostgreSQL tiruan: `fetch_types: true` = 1 unhandled rejection, `fetch_types: false` = 0. Belum ada perubahan kode; owner pilih D5: upgrade `postgres` 4.1.1 atau `fetch_types: false` + normalisasi `text[]` |
+| N16 | Error produksi Sentry `KP-1` (`57014` dari `GET /api/health/ready`) | Selesai 2 Des 2026: `postgres` dinaikkan ke 4.1.1 (pin eksak) dan `max_pipeline: 1` + `query_timeout: 15` ditambahkan di `src/db/client.ts`. Driver 4.x memuat tipe di pool, jadi `fetchArrayTypes()` tidak lagi menjadi unhandled rejection saat `statement_timeout` 8 detik terpicu. Gate penuh lulus (887 test, tsc, lint, build). `text[]` pada `getPublicInventory` tetap terbaca sebagai array tanpa normalisasi manual |
 | N7 | Backup off-site dan backup objek Storage | Butuh passphrase, `rclone`/endpoint upload, dan bukti restore. Lihat `DEPLOYMENT-REDUNDANCY.md` |
-| N8 | Isolasi preview Vercel dari database production | Preview masih bisa membaca production. Butuh project Supabase terpisah dan pencabutan env |
+| N8 | Isolasi preview Vercel dari database production | Selesai 2 Des 2026: `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` kini hanya menargetkan environment production. Preview memakai mode demo lokal, jadi tidak bisa lagi memenuhi pool production. Preview yang butuh data nyata harus memakai project Supabase terpisah |
 | N9 | Pastikan proxy menimpa `X-Forwarded-Host` | Perlu verifikasi ops di Coolify/Traefik |
 | N10 | Keputusan exclusion angka lab Lighthouse | Menunggu owner; angka jaringan nyata sudah baik |
 | N12 | Arsipkan atau koreksi `docs/3.4 Perancangan Database At Cell.docx` | Lokal, gitignored, tidak ikut repo |
@@ -138,26 +138,28 @@ diizinkan.
 
 ### D5: driver `postgres` untuk KP-1
 
-Sentry `KP-1` (`57014`, culprit `GET /api/health/ready`) berasal dari
-`postgres` 3.4.9, bukan dari kode repo. `fetchArrayTypes()` mengirim query
-internal `pg_type` dari `ReadyForQuery` tanpa `await` atau `catch`, sehingga
-`statement_timeout` 8 detik menjadi unhandled rejection. Reproduksi lokal
-dengan server PostgreSQL tiruan: `fetch_types: true` menghasilkan 1 unhandled
-rejection, `fetch_types: false` menghasilkan 0. `postgres` 4.1.1 memindahkan
-pemuatan tipe ke pool, jadi bug ini tidak ada di 4.x.
+Selesai 2 Des 2026 dengan opsi A. Sentry `KP-1` (`57014`, culprit
+`GET /api/health/ready`) berasal dari `postgres` 3.4.9, bukan dari kode repo.
+`fetchArrayTypes()` mengirim query internal `pg_type` dari `ReadyForQuery`
+tanpa `await` atau `catch`, sehingga `statement_timeout` 8 detik menjadi
+unhandled rejection. Reproduksi lokal dengan server PostgreSQL tiruan:
+`fetch_types: true` menghasilkan 1 unhandled rejection, `fetch_types: false`
+menghasilkan 0. `postgres` 4.1.1 memindahkan pemuatan tipe ke pool, jadi bug
+ini tidak ada di 4.x.
 
-- **A. Upgrade `postgres` ke 4.1.1.** Perbaikan bersih di sumbernya. Major
-  version, jadi wajib gate penuh dan uji baca/tulis `text[]`, JSONB, dan
-  transaksi.
-- **B. Set `fetch_types: false` di `buildDb()`.** Tanpa major bump, tetapi
-  `db.execute` mentah berhenti mem-parse array. `getPublicInventory` di
-  `src/lib/actions/public.ts` membaca `official_images`/`second_images`
-  (`text[]`), jadi perlu normalisasi sebelum opsi ini aman.
-- **C. Biarkan.** Satu event, tidak berulang, tetapi unhandled rejection bisa
-  mematikan proses kalau `statement_timeout` terpicu lagi.
+Yang diterapkan:
 
-Rekomendasi: A. 3.4.9 adalah rilis 3.x terakhir dan perbaikannya struktural;
-B hanya kalau upgrade major ditunda.
+- `postgres` dipin eksak `4.1.1` di `package.json`.
+- `max_pipeline: 1` di `buildDb()`. Supavisor di port 6543 macet kalau
+  beberapa query dikirim bersamaan dalam satu socket; ini pertahanan yang
+  tidak bergantung pada versi pooler.
+- `query_timeout: 15` di `buildDb()`. `statement_timeout` hanya bekerja kalau
+  server masih bicara. Query yang dikirim tapi tidak pernah dibalas kini
+  ditolak dengan `QUERY_TIMEOUT` setelah 15 detik, lalu pool connect lagi.
+- `tests/db-client-transaction-guard.test.ts` mengunci tiga opsi itu.
+
+Catatan: opsi B (`fetch_types: false`) tidak dipakai karena `text[]` pada
+`getPublicInventory` akan berhenti terbaca sebagai array.
 
 ## 4. Tindakan owner di luar kode
 
