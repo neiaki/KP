@@ -31,6 +31,34 @@ let client: Sql | null = null;
 let db: Db | null = null;
 
 /**
+ * Jumlah koneksi yang saat ini dipakai, untuk deteksi kehabisan pool dini.
+ * Diperbarui oleh dbBatchStep dan buildDb. Nilai ini hanya estimasi kasar
+ * (tidak bisa tahu koneksi mana yang benar-benar aktif di sisi driver),
+ * cukup untuk mengindikasikan pool sedang mendekati batas.
+ */
+let aktifKoneksi = 0;
+
+/** Batas peringatan pool: kalau 80% atau lebih terpakai, tandai peringatan. */
+const POOL_PERINGATAN_PERSIASI = 0.8;
+
+/**
+ * Kembalikan statistik pool untuk health check dan monitoring.
+ */
+export function getPoolStats(): {
+  maks: number;
+  aktif: number;
+  sisa: number;
+  mendekatiBatas: boolean;
+} {
+  return {
+    maks: POOL_EFEKTIF,
+    aktif: aktifKoneksi,
+    sisa: Math.max(0, POOL_EFEKTIF - aktifKoneksi),
+    mendekatiBatas: POOL_EFEKTIF > 0 && aktifKoneksi / POOL_EFEKTIF >= POOL_PERINGATAN_PERSIASI,
+  };
+}
+
+/**
  * Batas umur satu koneksi, dalam detik.
  *
  * Bawaan driver postgres 3.4.9 adalah 60 * (30 + acak * 30), yaitu 30 sampai
@@ -206,6 +234,7 @@ export async function dbBatchStep<T>(
   batasMs: number = DB_BATCH_STEP_TIMEOUT_MS
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  aktifKoneksi += 1;
   try {
     return await Promise.race([
       langkah(),
@@ -222,6 +251,7 @@ export async function dbBatchStep<T>(
     ]);
   } finally {
     if (timer) clearTimeout(timer);
+    aktifKoneksi = Math.max(0, aktifKoneksi - 1);
   }
 }
 

@@ -451,4 +451,9 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
   }
 }
 
+/**
+ * Pembacaan snapshot yang sedang berjalan, dibagi semua pemanggilan
+ * getPublicSnapshot dalam satu render. Dideklarasi di awal file supaya tidak
+ * ada risiko referensi sebelum deklarasi (temporal dead zone).
+ */
 let bacaSnapshotBerjalan: Promise<PublicSnapshot> | undefined;
