@@ -303,14 +303,17 @@ rm -rf "$TMP"
   `/var/log/atcell-watchdog.log`.
 - Test `tests/reaper-durability.test.ts` menjaga fallback mode session dan
   terminasi satu koneksi.
-- Sentry uptime monitor aktif (`10514225`, `https://atcell.my.id`, mode
-  interval). Ini berjalan di cloud Sentry, bukan di VPS, jadi tetap memberi
-  kabar kalau VPS mati. Alert email `6352978` adalah notifikasinya.
+- Sentry uptime monitor aktif (`10514225`, `https://atcell.my.id`, interval 60
+  detik, timeout 10 detik, 3 kegagalan berturut-turut baru dianggap down).
+  Ini berjalan di cloud Sentry, bukan di VPS, jadi tetap memberi kabar kalau
+  VPS mati. DSN di Coolify sudah berbentuk DSN sah, bukan auth token.
 - Health check Coolify sudah `/api/health/live` (2 Des 2026).
 - Preview Vercel sudah tidak punya `DATABASE_URL`/`SUPABASE_SECRET_KEY`
   production (N8 selesai).
 - Driver `postgres` sudah 4.1.1 dengan `max_pipeline: 1` dan
   `query_timeout: 15` (N16 selesai).
+- Image `sha-d558815` sudah berjalan di production sejak 2 Des 2026 13:29
+  WIB. Container sehat, `/id` 200, katalog 7 unit, header CSP ada.
 
 ### Yang masih perlu owner
 
