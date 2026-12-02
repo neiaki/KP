@@ -17,6 +17,7 @@ spesifikasi produk, acuan teknis, atau runbook operasional.
 | File | Isi |
 |---|---|
 | `DEPLOYMENT-REDUNDANCY.md` | Deployment Coolify, migrasi Supabase, DNS, health check, akses panel, backup, restore, dan rollback |
+| `INCIDENT-503-POOLER.md` | Panduan diagnosis dan pemulihan situs 503 `no available server` karena pooler Supavisor penuh, plus pencegahan |
 | `DB-INTEGRITY.md` | Usulan aturan integritas database dan runbook verifikasi di CI, Supabase lokal, atau PostgreSQL sekali pakai |
 | `VPS-HARDENING.md` | Audit host production, pengerasan firewall dan SSH, batas resource, access log Traefik, dan rutinitas bulanan |
 | `SECRET-ROTATION.md` | Urutan mengganti secret yang pernah bocor beserta verifikasinya |
