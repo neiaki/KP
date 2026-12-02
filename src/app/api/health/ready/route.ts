@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/db/client";
+import { getDb, getPoolStats } from "@/db/client";
 import {
   getSupabaseAnonKey,
   getSupabaseServiceRoleKey,
@@ -10,6 +10,7 @@ import { probeSchema } from "../db-probe";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 10;
 
 const NO_STORE = "no-store, max-age=0";
 
@@ -40,13 +41,15 @@ export async function GET() {
   }
 
   const serviceRoleConfigured = Boolean(getSupabaseServiceRoleKey());
-  const ready = isReady({
-    supabaseConfigured,
-    databaseConfigured,
-    databaseReachable,
-    databaseSchemaReady,
-    serviceRoleConfigured,
-  });
+  const pool = getPoolStats();
+  const ready =
+    isReady({
+      supabaseConfigured,
+      databaseConfigured,
+      databaseReachable,
+      databaseSchemaReady,
+      serviceRoleConfigured,
+    }) && !pool.mendekatiBatas;
 
   return NextResponse.json(
     {
@@ -57,6 +60,12 @@ export async function GET() {
         databaseReachable,
         databaseSchemaReady,
         serviceRoleConfigured,
+        pool: {
+          maks: pool.maks,
+          aktif: pool.aktif,
+          sisa: pool.sisa,
+          mendekatiBatas: pool.mendekatiBatas,
+        },
       },
       timestamp: new Date().toISOString(),
     },

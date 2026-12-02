@@ -46,6 +46,21 @@ export async function proxy(request: NextRequest) {
     NextResponse.rewrite(target, { request: { headers: requestHeaders } });
   const withCsp = (res: NextResponse) => {
     res.headers.set("Content-Security-Policy", csp);
+    return withSecurityHeaders(res);
+  };
+
+  /**
+   * Header keamanan tambahan yang dipasang pada setiap respons HTML/API.
+   * Tidak pernah menyinggung nilai environment atau rahasia.
+   */
+  const withSecurityHeaders = (res: NextResponse) => {
+    res.headers.set("X-Content-Type-Options", "nosniff");
+    res.headers.set("X-Frame-Options", "DENY");
+    res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.headers.set(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=(), payment=()"
+    );
     return res;
   };
   const hostname = (request.headers.get("host") || "").toLowerCase().split(":")[0];
