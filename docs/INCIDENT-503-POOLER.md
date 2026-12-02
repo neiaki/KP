@@ -81,20 +81,22 @@ Urutan penyebabnya:
 6. Reaper terjadwal ikut gagal karena mencoba masuk lewat pool yang penuh.
    Inilah yang membuat outage berlangsung dua hari, bukan dua menit.
 
-Kenapa koneksi bisa ditinggalkan? Ini bagian yang belum 100% terbukti, tetapi
-bukti yang ada mengarah ke dua hal:
+Kenapa koneksi bisa ditinggalkan? Bukti yang ada mengarah ke dua hal:
 
-- **Bug driver `postgres` 3.4.9 (N16).** Query internal `fetchArrayTypes()`
-  untuk membaca tipe kolom dijalankan tanpa `await`/`catch`. Saat
-  `statement_timeout` memotong query itu, promise-nya menjadi unhandled
-  rejection dan koneksinya ditinggalkan dalam keadaan setengah mati.
-- **Preview Vercel memakai `DATABASE_URL` production (N8).** Pool aplikasi
-  dibatasi 12 koneksi, tetapi saat insiden ada 15 backend macet. Angka itu
-  lebih besar dari pool satu container, jadi ada klien lain yang ikut memakai
-  database production.
+- **Bug driver `postgres` 3.4.9 (N16, sudah diperbaiki).** Query internal
+  `fetchArrayTypes()` untuk membaca tipe kolom dijalankan tanpa `await`/`catch`.
+  Saat `statement_timeout` memotong query itu, promise-nya menjadi unhandled
+  rejection dan koneksinya ditinggalkan dalam keadaan setengah mati. Driver
+  sudah dinaikkan ke 4.1.1, jadi jalur ini tertutup.
+- **Preview Vercel memakai `DATABASE_URL` production (N8, sudah diperbaiki).**
+  Pool aplikasi dibatasi 12 koneksi, tetapi saat insiden ada 15 backend macet.
+  Angka itu lebih besar dari pool satu container, jadi ada klien lain yang ikut
+  memakai database production. Env production sekarang tidak lagi diberikan ke
+  preview.
 
-Keduanya masih ada di backlog. Reaper memendekkan outage, bukan menghapus
-penyebabnya.
+Reaper memendekkan outage. Dua perbaikan di atas menghapus penyebab yang
+tercatat, tetapi gelombang koneksi macet masih mungkin datang dari sumber lain,
+jadi reaper tetap diperlukan.
 
 ## Cara mendiagnosis
 
@@ -299,40 +301,31 @@ rm -rf "$TMP"
   sebelum pool penuh.
 - Watchdog tiap lima menit mencatat status ke
   `/var/log/atcell-watchdog.log`.
-- Sentry uptime email aktif (alert `6352978`).
 - Test `tests/reaper-durability.test.ts` menjaga fallback mode session dan
   terminasi satu koneksi.
+- Sentry uptime monitor aktif (`10514225`, `https://atcell.my.id`, mode
+  interval). Ini berjalan di cloud Sentry, bukan di VPS, jadi tetap memberi
+  kabar kalau VPS mati. Alert email `6352978` adalah notifikasinya.
+- Health check Coolify sudah `/api/health/live` (2 Des 2026).
+- Preview Vercel sudah tidak punya `DATABASE_URL`/`SUPABASE_SECRET_KEY`
+  production (N8 selesai).
+- Driver `postgres` sudah 4.1.1 dengan `max_pipeline: 1` dan
+  `query_timeout: 15` (N16 selesai).
 
-### Yang masih perlu diputuskan owner
+### Yang masih perlu owner
 
-Urut dari yang paling berdampak:
-
-1. **Ubah health check Coolify dari `/api/health/ready` ke
-   `/api/health/live`.** Ini hanya bisa di dashboard Coolify, bukan dari repo.
-   Dengan `ready`, masalah database membuat Traefik mencabut seluruh routing,
-   sehingga situs mati total. Dengan `live`, Traefik tetap merutekan; halaman
-   statis tetap jalan dan halaman yang butuh database menampilkan error. Ini
-   bukan obat, tetapi mengubah "mati total" menjadi "sebagian terganggu".
-   `ready` tetap dipantau watchdog dan reaper.
-2. **Isolasi preview Vercel dari database production (N8).** Pakai project
-   Supabase terpisah atau restore target. Cabut `DATABASE_URL` dan
-   `SUPABASE_SECRET_KEY` production dari environment preview. Ini juga
-   menghilangkan klien tak terduga yang bisa memenuhi pool.
-3. **Perbaiki N16.** Upgrade `postgres` dari 3.4.9 ke 4.1.1, atau set
-   `fetch_types: false` lalu normalisasi `text[]`. Ini menyentuh dependency dan
-   parsing tipe, jadi uji di staging dulu.
-4. **Pertimbangkan `DB_POOL_MAX` 8 sampai 10.** Pool 12 menyisakan sedikit
+1. **Isi Telegram di `/root/.atcell-watchdog.env`.** Tanpa token, watchdog
+   hanya menulis log dan syslog. Notifikasi ke ponsel tidak terkirim.
+2. **Pertimbangkan `DB_POOL_MAX` 8 sampai 10.** Pool 12 menyisakan sedikit
    ruang untuk reaper dan layanan Supabase sendiri. Jangan turun ke 5, angka
    itu sudah terbukti terlalu kecil. Ukur dulu sebelum mengubah.
-5. **Isi Telegram di `/root/.atcell-watchdog.env`.** Tanpa token, watchdog
-   hanya menulis log dan syslog. Notifikasi ke ponsel tidak terkirim.
-6. **Deploy image terverifikasi terbaru.** Image yang berjalan saat insiden
-   berasal dari 24 Oktober 2026 (`ac21aead`), sedangkan `Dockerfile.coolify`
-   sudah menunjuk `sha-2e6e338`. Deploy membawa perbaikan yang belum jalan.
-   Setelah deploy, cek `/api/health/ready` dan header CSP di `/id`.
-7. **Pasang uptime monitor eksternal.** Watchdog berjalan di VPS yang sama.
-   Kalau VPS mati, watchdog ikut mati dan tidak bisa memberi kabar. Sentry
-   uptime sudah ada; UptimeRobot atau layanan serupa menutup celah VPS mati.
+3. **Pantau image yang berjalan.** `Dockerfile.coolify` memakai pola
+   satu-commit-lag: image commit Q baru jalan setelah pin `sha-Q` di-commit.
+   Setelah deploy, cek `/api/health/ready`, header CSP di `/id`, dan versi
+   image container.
+4. **Notifikasi uptime Sentry diarahkan ke email owner.** Sentry uptime aktif,
+   tetapi owner belum diverifikasi menerima email. Cek di
+   `sentry.io/settings/personal-x1b/notifications/`.
 
 ### Jangan lakukan
 

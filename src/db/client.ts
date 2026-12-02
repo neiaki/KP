@@ -117,7 +117,7 @@ const POOL_MAX = (() => {
  * bawah /[locale] timeout, sementara /api/health/ready tetap 200 dalam 0,3
  * detik karena hanya memakai satu koneksi pada satu waktu.
  *
- * Penyebabnya ada di driver, di node_modules/postgres 3.4.9:
+ * Penyebabnya ada di driver postgres 3.4.9, sebelum upgrade ke 4.1.1:
  *
  *   - src/index.js:65 membuat tepat options.max objek Connection, sekali saja
  *     selama proses hidup. Tidak ada Connection kedua yang bisa dibuat belakangan.
@@ -137,7 +137,9 @@ const POOL_MAX = (() => {
  * bisa connect, dan query itu menggantung tanpa galat: tidak kena
  * statement_timeout, tidak kena lock_timeout, dan tidak ada yang membangunkannya.
  * Instance serverless tidak pernah dimatikan, jadi begitu satu request begitu,
- * semua request berikutnya di instance itu ikut menggantung.
+ * semua request berikutnya di instance itu ikut menggantung. Driver 4.1.1 sudah
+ * menulis ulang penjadwalan poolnya, jadi catatan ini dipertahankan sebagai
+ * sejarah insiden, bukan gambaran perilaku versi sekarang.
  *
  * Ukuran yang dipakai sekarang adalah POOL_MAX untuk semua platform. Dengan max
  * lebih dari satu, satu koneksi bisa busy sementara yang lain open, sehingga
@@ -552,6 +554,18 @@ function buildDb(url: string): Db {
       max_lifetime: MAX_LIFETIME_SECONDS,
       idle_timeout: IDLE_TIMEOUT_SECONDS,
       connect_timeout: 3,
+      // Supavisor versi lama pada port 6543 macet kalau beberapa query
+      // dikirim bersamaan dalam satu socket. Kita tidak bisa memilih versi
+      // pooler dari aplikasi, jadi kirim satu query per socket. Biayanya
+      // pipelining lebih rendah, tetapi query etalase memang pendek dan pool
+      // sudah punya 12 koneksi.
+      max_pipeline: 1,
+      // Cadangan terakhir kalau server atau pooler diam tanpa jawaban.
+      // statement_timeout hanya bekerja kalau server masih bicara, sedangkan
+      // query yang dikirim tapi tidak pernah dibalas bisa menahan koneksi
+      // selamanya. 15 detik berada di atas statement_timeout 8 detik dan
+      // dbBatch 10 detik, jadi tidak memotong query yang sah.
+      query_timeout: 15,
       connection: {
         // Health probe tidak boleh menumpuk query lambat di pool kecil.
         statement_timeout: STATEMENT_TIMEOUT_MS,
