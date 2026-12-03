@@ -312,8 +312,9 @@ rm -rf "$TMP"
   production (N8 selesai).
 - Driver `postgres` sudah 4.1.1 dengan `max_pipeline: 1` dan
   `query_timeout: 15` (N16 selesai).
-- Image `sha-d558815` sudah berjalan di production sejak 2 Des 2026 13:29
-  WIB. Container sehat, `/id` 200, katalog 7 unit, header CSP ada.
+- Image `sha-74ef73c` sudah berjalan di production sejak 3 Des 2026 19:18
+  WIB (commit pin `0ada80c`). Container sehat, `/id` 200, katalog 7 unit,
+  header CSP ada. Respons `ready` kini menyertakan statistik pool.
 
 ### Yang masih perlu owner
 
