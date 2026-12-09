@@ -31,6 +31,11 @@ sini.
   lewat penanda `atcell-session-heartbeat` dan memuat ulang snapshot saat
   kembali fokus (`src/lib/session-tab.ts`); untuk uji beberapa peran
   sekaligus tetap perlu window incognito atau profil browser terpisah.
+- Pilot Go ops dimulai di `services/ops-go/` sebagai binary shadow satu
+  subcommand untuk watchdog dan reaper: dry-run adalah default reaper,
+  direktori state watchdog shadow terpisah dari milik shell, dan skrip
+  shell tetap kanonis sampai paritas terbukti. Detail, pagar keselamatan,
+  dan kriteria lanjut atau berhenti ada di `services/ops-go/README.md`.
 
 ## 2. Task aktif
 

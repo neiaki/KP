@@ -1,0 +1,3 @@
+# Binary hasil build lokal pilot. Rilis pilot dibangun di CI atau oleh
+# operator dengan -o ke luar repo, tidak pernah di-commit.
+/atcell-ops
