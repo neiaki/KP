@@ -26,6 +26,11 @@ sini.
 - CI, security, database contract tests, build image, dan deployment Vercel
   untuk `2e6e338` lulus. CI mencakup tests, typecheck, lint, dan production
   build.
+- Cookie sesi live hanya satu per browser, jadi login di satu tab mengganti
+  sesi semua tab lain di domain yang sama. Tab yang digantikan diberi tahu
+  lewat penanda `atcell-session-heartbeat` dan memuat ulang snapshot saat
+  kembali fokus (`src/lib/session-tab.ts`); untuk uji beberapa peran
+  sekaligus tetap perlu window incognito atau profil browser terpisah.
 
 ## 2. Task aktif
 

@@ -37,6 +37,13 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { deriveUsernameFromEmail } from "@/lib/username";
 import { getPortalPathState, prependServiceTicket } from "@/lib/service-ticket-list";
+import {
+  SESSION_HEARTBEAT_KEY,
+  isSessionSupersededBy,
+  parseSessionHeartbeat,
+  sessionTabId,
+  writeSessionHeartbeat,
+} from "@/lib/session-tab";
 
 /*
  * Mode live ditentukan oleh sumber yang sama dengan Server Action
@@ -194,6 +201,15 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
   const [serviceTickets, setServiceTickets] = useState<ServiceTicket[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const loadRequestId = useRef(0);
+  // Identitas tab ini untuk penanda sesi antar-tab (src/lib/session-tab.ts).
+  // Cookie sesi adalah satu untuk seluruh browser, jadi login di tab lain
+  // mengganti sesi tab ini diam-diam sampai tab ini memuat ulang snapshot.
+  // ID tab dibaca dari singleton modul itu supaya daftar dependency
+  // loadLiveData tetap persis [isLoginPath, isPortalPath].
+  const appliedProfileIdRef = useRef<string | null>(null);
+  const lastRevalidateRef = useRef(0);
+  const [sessionSupersededRole, setSessionSupersededRole] =
+    useState<UserRole | null>(null);
 
   /*
    * Yang menentukan hasil loadLiveData hanya dua hal: apakah halaman ini
@@ -222,6 +238,8 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
       typeof window !== "undefined" &&
       /^(login|portal)\./i.test(window.location.hostname);
     if (isLoginPath) {
+      appliedProfileIdRef.current = null;
+      setSessionSupersededRole(null);
       setCurrentRole("customer");
       setStoreSettings(emptyStoreSettings);
       clearProtectedState(setProducts, setInventoryUnits, setTransactions, setServiceTickets, setProfiles, setCurrentProfile);
@@ -236,6 +254,8 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
       result = bacaSnapshotPortal ? await getPortalSnapshot() : await getPublicSnapshot();
     } catch {
       if (requestId !== loadRequestId.current) return;
+      appliedProfileIdRef.current = null;
+      setSessionSupersededRole(null);
       setBackendError("Backend sedang tidak dapat dihubungi. Coba lagi sebentar.");
       setStoreSettings(emptyStoreSettings);
       clearProtectedState(setProducts, setInventoryUnits, setTransactions, setServiceTickets, setProfiles, setCurrentProfile);
@@ -245,6 +265,8 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
     }
     if (requestId !== loadRequestId.current) return;
     if (!result.ok) {
+      appliedProfileIdRef.current = null;
+      setSessionSupersededRole(null);
       setBackendError(result.error);
       setStoreSettings(emptyStoreSettings);
       clearProtectedState(setProducts, setInventoryUnits, setTransactions, setServiceTickets, setProfiles, setCurrentProfile);
@@ -265,7 +287,22 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
         setServiceTickets,
         setProfiles
       );
+      // Snapshot ini baru saja membaca cookie sesi yang berlaku sekarang,
+      // jadi identitas inilah yang sah untuk tab ini hari ini. Menulisnya
+      // membuat tab lain yang masih memegang identitas lama sadar sesinya
+      // sudah digantikan, alih-alih menunggu refresh yang mengubah role
+      // tanpa penjelasan.
+      const profile = (result.data as PortalSnapshot).profile;
+      appliedProfileIdRef.current = profile.id;
+      setSessionSupersededRole(null);
+      writeSessionHeartbeat({
+        tabId: sessionTabId(),
+        profileId: profile.id,
+        role: profile.role,
+        savedAt: Date.now(),
+      });
     } else {
+      appliedProfileIdRef.current = null;
       setCurrentRole("customer");
       applyPublicSnapshot(
         result.data as PublicSnapshot,
@@ -315,6 +352,75 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
 
     return () => window.cancelAnimationFrame(frame);
   }, [loadLiveData]);
+
+  // Tab lain yang baru memuat snapshot menulis identitas sesi terbarunya.
+  // Event storage hanya sampai ke tab lain, jadi tab penulis tidak ikut
+  // terbangun sendiri. Bila identitas itu bukan milik tab ini, tab ini
+  // sudah digantikan dan sidebar menampilkannya sebagai peringatan,
+  // bukan membiarkan menu mengarah ke halaman role lama yang ditolak proxy.
+  useEffect(() => {
+    if (!liveBackendEnabled) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== SESSION_HEARTBEAT_KEY) return;
+      const heartbeat = parseSessionHeartbeat(event.newValue);
+      if (!heartbeat) return;
+      if (
+        isSessionSupersededBy(appliedProfileIdRef.current, sessionTabId(), heartbeat)
+      ) {
+        setSessionSupersededRole(heartbeat.role as UserRole);
+      } else if (heartbeat.profileId === appliedProfileIdRef.current) {
+        setSessionSupersededRole(null);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  // Kembali fokus berarti pengguna baru berpindah tab, persis momen ketika
+  // tab ini paling mungkin sudah digantikan login di tab lain. Muat ulang
+  // snapshot (live) atau state demo (sumber demo yang sama antar-tab)
+  // supaya role dan menu mengikuti sesi yang sebenarnya berlaku, dengan
+  // jeda minimum agar berpindah tab cepat tidak membanjiri server.
+  useEffect(() => {
+    const revalidate = () => {
+      const now = Date.now();
+      if (now - lastRevalidateRef.current < 4000) return;
+      lastRevalidateRef.current = now;
+      if (liveBackendEnabled) {
+        const onPortalHost = /^(login|portal)\./i.test(window.location.hostname);
+        if (!isPortalPath && !onPortalHost) return;
+        void loadLiveData();
+        return;
+      }
+      void loadDemoModule()
+        .then((demo) =>
+          demo.hydrateDemoFromLocalStorage({
+            setCurrentRole,
+            setCurrentProfile,
+            setStoreSettings,
+            setProducts,
+            setInventoryUnits,
+            setTransactions,
+            setServiceTickets,
+            setProfiles,
+            setMounted,
+          }),
+        )
+        .catch(() => {
+          // Chunk demo gagal diunduh saat revalidasi: state sekarang tetap
+          // dipakai, sama seperti jalur awal yang gagal.
+        });
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") revalidate();
+    };
+    window.addEventListener("focus", revalidate);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", revalidate);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [loadLiveData, isPortalPath]);
 
   const refresh = useCallback(async () => {
     if (liveBackendEnabled) await loadLiveData();
@@ -676,6 +782,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
     mounted,
     isHydrating,
     backendError,
+    sessionSupersededRole,
     isLiveBackend: liveBackendEnabled,
     refresh,
     currentRole,

@@ -295,6 +295,14 @@ export function LoginPanel({ locale }: { locale: Locale }) {
                 Kasir, servis, stok, dan laporan berada dalam satu sistem.
               </p>
             </div>
+            <div>
+              <div className="text-sm font-extrabold">Satu browser, satu sesi</div>
+              <p className="mt-1 text-xs font-medium leading-5">
+                Login di satu tab mengganti sesi di semua tab lain pada
+                browser yang sama. Untuk mencoba beberapa peran sekaligus,
+                gunakan window incognito atau profil browser terpisah.
+              </p>
+            </div>
           </div>
 
           {isLiveBackend ? (

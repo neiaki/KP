@@ -45,7 +45,8 @@ export function PortalSidebar({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { currentRole, profiles, isLiveBackend } = useStore();
+  const { currentRole, profiles, isLiveBackend, sessionSupersededRole } =
+    useStore();
 
   const currentProfile = profiles.find((p) => p.role === currentRole) || {
     full_name: "Staf At Cell",
@@ -250,6 +251,35 @@ export function PortalSidebar({
           </Link>
         )}
       </div>
+
+      {/* Sesi tab ini sudah digantikan login di tab/browser yang sama.
+          Cookie sesi hanya ada satu per browser, jadi menu di bawah masih
+          milik role lama sampai tab ini dimuat ulang. Peringatan ini yang
+          menjelaskan kenapa klik menu terasa memantul ke halaman role
+          terbaru: proxy membaca sesi yang berlaku sekarang, bukan role
+          yang masih diingat tab ini. */}
+      {sessionSupersededRole && (
+        <div
+          role="alert"
+          className="mx-3 mb-3 rounded-xl border border-amber-400/40 bg-amber-950/50 p-3"
+        >
+          <p className="text-xs font-semibold leading-5 text-amber-200">
+            Sesi tab ini sudah digantikan login lain di browser yang sama,
+            sekarang sebagai {ROLE_LABEL[sessionSupersededRole] ?? sessionSupersededRole}.
+          </p>
+          <p className="mt-1 text-[11px] leading-5 text-amber-100/80">
+            Satu browser hanya menyimpan satu sesi untuk semua tab, jadi menu
+            di bawah belum mengikuti sesi terbaru.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-2 inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-amber-400 px-3 text-[11px] font-bold text-amber-950 hover:bg-amber-300"
+          >
+            Muat ulang tab ini
+          </button>
+        </div>
+      )}
 
       {/* Navigation List */}
       {/* Spacer ada di footer (mt-auto), bukan di nav (flex-1). Secara visual
