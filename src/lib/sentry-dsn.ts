@@ -16,9 +16,13 @@ export function isSentryDsn(value: string | undefined): value is string {
 
   try {
     const url = new URL(value);
+    const lokal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
     return (
-      (url.protocol === "https:" || url.protocol === "http:") &&
+      (url.protocol === "https:" || (url.protocol === "http:" && lokal)) &&
       url.username.length > 0 &&
+      url.password.length === 0 &&
+      url.search.length === 0 &&
+      url.hash.length === 0 &&
       /\/\d+\/?$/.test(url.pathname)
     );
   } catch {

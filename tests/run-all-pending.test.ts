@@ -141,6 +141,10 @@ const SECTIONS: { label: string; source: string }[] = [
     label: "20261122101041_fix_handle_new_user_lower_order",
     source: "20261122101041_fix_handle_new_user_lower_order.sql",
   },
+  {
+    label: "20261209120000_trade_in_config",
+    source: "20261209120000_trade_in_config.sql",
+  },
 ];
 
 /** Setiap berkas di supabase/migrations/ wajib muncul, tanpa kecuali. */

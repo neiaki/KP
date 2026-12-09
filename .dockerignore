@@ -59,3 +59,14 @@ id_rsa*
 .agents
 .serena
 .pi
+
+# Pola bertingkat: kredensial di subfolder tidak boleh masuk context build.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/.secrets
+**/.secrets.*
+**/.venv/
+Z-file/

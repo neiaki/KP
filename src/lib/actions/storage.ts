@@ -103,6 +103,19 @@ export async function uploadPhoto(
   const path = buildPhotoObjectKey(guard.profile.id, randomPart, file.name);
   if (!path) return fail("Folder foto tidak valid.");
   const bytes = new Uint8Array(await file.arrayBuffer());
+  // Content-Type dari multipart adalah klaim klien. Periksa signature isi
+  // berkas dan tolak bila tidak cocok dengan MIME yang dideklarasikan,
+  // supaya bucket privat tidak menyimpan payload non-gambar berlabel foto.
+  const cocokSignature =
+    file.type === "image/jpeg"
+      ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+      : file.type === "image/png"
+        ? bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+        : file.type === "image/webp"
+          ? String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" &&
+            String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP"
+          : false;
+  if (!cocokSignature) return fail("Isi berkas bukan gambar yang valid.");
   const { error } = await supabase.storage.from(opts.bucket).upload(path, bytes, {
     contentType: file.type,
     upsert: false,

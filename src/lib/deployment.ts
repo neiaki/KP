@@ -50,6 +50,25 @@ export function getDeploymentKind(): DeploymentKind {
  */
 export function checkWriteAccess(): WriteAccess {
   const kind = getDeploymentKind();
+  // Tanpa penanda platform pada runtime production, identitas deployment
+  // tidak bisa dibuktikan. Perlakukan sebagai pratinjau yang tidak boleh
+  // menulis kecuali operator menyetujuinya secara eksplisit. Penanda
+  // kosong pada development lokal tetap boleh (jalur uji staf lokal).
+  if (
+    kind === "unknown" &&
+    process.env.NODE_ENV === "production" &&
+    (process.env.ATCELL_ALLOW_WRITE ?? "").trim() !== "YES"
+  ) {
+    return {
+      allowed: false,
+      kind,
+      reason:
+        "Deployment ini tidak memiliki penanda platform (VERCEL_ENV/COOLIFY_BRANCH), " +
+        "jadi tidak bisa dibuktikan sebagai production. Penulisan ditolak secara " +
+        "fail-closed; set ATCELL_ALLOW_WRITE=YES hanya bila deployment ini memang " +
+        "sengaja memakai database sendiri.",
+    };
+  }
   if (kind === "preview" && (process.env.ATCELL_ALLOW_WRITE ?? "").trim() !== "YES") {
     return {
       allowed: false,

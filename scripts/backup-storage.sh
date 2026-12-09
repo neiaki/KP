@@ -60,6 +60,13 @@ done
 
 supabase_url="${STORAGE_SUPABASE_URL:?GAGAL: STORAGE_SUPABASE_URL wajib diisi}"
 supabase_url="${supabase_url%/}"
+case "$supabase_url" in
+  https://*|http://localhost*|http://127.0.0.1*) ;;
+  *)
+    echo "GAGAL: STORAGE_SUPABASE_URL harus https (http hanya localhost)." >&2
+    exit 1
+    ;;
+esac
 
 api_key=""
 if [ -n "${STORAGE_API_KEY_FILE:-}" ]; then

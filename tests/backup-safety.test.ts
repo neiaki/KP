@@ -26,7 +26,7 @@ test("stub auth.users dibuat sebelum pg_restore, bukan sesudahnya", () => {
   // belakang pg_restore. Itu sudah dicoba dan memang terjadi.
   const pemanggilan = restoreScript.search(/^\s*seed_auth_stubs\s*$/m);
   const definisi = restoreScript.search(/^seed_auth_stubs\(\)\s*\{/m);
-  const restore = restoreScript.search(/^pg_restore \\\s*$/m);
+  const restore = restoreScript.search(/pg_restore \\\s*$/m);
 
   assert.ok(definisi > -1, "fungsi seed_auth_stubs harus ada di restore script");
   assert.ok(pemanggilan > -1, "seed_auth_stubs harus dipanggil, bukan hanya didefinisikan");

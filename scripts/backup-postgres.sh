@@ -70,15 +70,16 @@ cleanup() {
 trap cleanup EXIT
 
 toc_daftar=""
-pg_dump \
+# DSN lewat PGDATABASE (conninfo libpq), bukan argumen posisi, supaya
+# password tidak muncul di argv proses.
+PGDATABASE="$SOURCE_DATABASE_URL" pg_dump \
   --format=custom \
   --no-owner \
   --no-acl \
   --schema=public \
   --schema=private \
   --schema=auth \
-  --file="$temporary_path" \
-  "$SOURCE_DATABASE_URL"
+  --file="$temporary_path"
 
 chmod 600 "$temporary_path"
 

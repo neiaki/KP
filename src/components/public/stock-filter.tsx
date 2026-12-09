@@ -65,7 +65,7 @@ export function StockFilter({
               type="button"
               onClick={() => onSearchChange("")}
               aria-label={locale === "en" ? "Clear search" : "Hapus pencarian"}
-              className="absolute right-2.5 top-2.5 rounded p-0.5 text-muted hover:text-ink"
+              className="absolute right-0.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded text-muted hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>

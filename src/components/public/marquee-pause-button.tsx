@@ -38,7 +38,7 @@ export function MarqueePauseButton({
       aria-pressed={paused}
       aria-label={`${label} ${controls}`}
       title={label}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-card text-ink shadow-sm transition-colors hover:border-accent hover:text-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-ink shadow-sm transition-colors hover:border-accent hover:text-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       {paused ? (
         <Play className="h-4 w-4" aria-hidden="true" />

@@ -52,7 +52,10 @@ export function LiveChatWidget() {
 
   useEffect(() => {
     if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      messagesEndRef.current?.scrollIntoView({
+        behavior: kurangiGerak ? "auto" : "smooth",
+      });
     }
   }, [isOpen, messages]);
 
@@ -159,7 +162,7 @@ export function LiveChatWidget() {
     >
       {/* Expanded Chat Box */}
       {isOpen && (
-        <div className="mb-3 w-[360px] sm:w-[390px] h-[520px] bg-card rounded-2xl shadow-2xl border border-line flex flex-col overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
+        <div className="mb-3 w-[360px] sm:w-[390px] h-[520px] bg-card rounded-xl shadow-2xl border border-line flex flex-col overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
           {/* Header */}
           <div className="bg-ink text-paper p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -188,10 +191,12 @@ export function LiveChatWidget() {
             </div>
 
             <button
+              type="button"
               onClick={() => setIsOpen(false)}
-              className="p-1.5 text-paper/70 hover:text-paper rounded-lg hover:bg-paper/10 transition-colors cursor-pointer"
+              aria-label="Tutup bantuan"
+              className="inline-flex h-11 w-11 items-center justify-center text-paper/70 hover:text-paper rounded-lg hover:bg-paper/10 transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -199,7 +204,7 @@ export function LiveChatWidget() {
           <div className="grid grid-cols-2 border-b border-line bg-paper text-xs font-bold">
             <button
               onClick={() => setActiveTab("livechat")}
-              className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+              className={`min-h-11 py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                 activeTab === "livechat"
                   ? "border-accent text-ink bg-card"
                   : "border-transparent text-muted hover:text-ink"
@@ -210,7 +215,7 @@ export function LiveChatWidget() {
             </button>
             <button
               onClick={() => setActiveTab("whatsapp")}
-              className={`py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+              className={`min-h-11 py-2.5 flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
                 activeTab === "whatsapp"
                   ? "border-wa text-ink bg-card"
                   : "border-transparent text-muted hover:text-ink"
@@ -310,15 +315,17 @@ export function LiveChatWidget() {
                   <Input
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
+                    aria-label="Pesan untuk CS atau nomor tiket"
                     placeholder="Ketik pesan atau masukkan nomor tiket..."
                     className="h-9 text-xs"
                   />
                   <Button
                     type="submit"
                     size="sm"
-                    className="h-9 w-9 p-0 shrink-0 bg-accent hover:bg-accent-deep"
+                    aria-label="Kirim pesan"
+                    className="h-11 w-11 p-0 shrink-0 bg-accent hover:bg-accent-deep"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
                   </Button>
                 </form>
               </div>
@@ -385,6 +392,9 @@ export function LiveChatWidget() {
 
       {/* Floating Trigger Button */}
       <button
+        type="button"
+        aria-label={isOpen ? "Tutup bantuan" : "Buka chat CS"}
+        aria-expanded={isOpen}
         onClick={() => {
           setIsOpen((open) => !open);
           if (!isOpen) setUnreadCount(0);
@@ -394,7 +404,7 @@ export function LiveChatWidget() {
         <div className="relative">
           <MessageCircle className="w-5 h-5" />
           {unreadCount > 0 && !isOpen && (
-            <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-warn text-paper rounded-full text-[9px] font-black flex items-center justify-center">
+            <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 bg-warn text-paper rounded-full text-[9px] font-black flex items-center justify-center">
               1
             </span>
           )}

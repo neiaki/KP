@@ -60,12 +60,6 @@ export async function GET() {
         databaseReachable,
         databaseSchemaReady,
         serviceRoleConfigured,
-        pool: {
-          maks: pool.maks,
-          aktif: pool.aktif,
-          sisa: pool.sisa,
-          mendekatiBatas: pool.mendekatiBatas,
-        },
       },
       timestamp: new Date().toISOString(),
     },

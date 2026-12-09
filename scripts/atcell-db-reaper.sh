@@ -39,6 +39,12 @@ LOG="${REAPER_LOG:-/var/log/atcell-db-reaper.log}"
 ENV_FILE="${WATCHDOG_ENV_FILE:-/root/.atcell-watchdog.env}"
 APP_UUID="${APP_UUID:-mebqjoh2ne1y3vt6jqryvvu9}"
 BATAS_MENIT="${REAPER_MAX_AGE_MIN:-5}"
+case "$BATAS_MENIT" in
+  ''|*[!0-9]*)
+    echo "REAPER_MAX_AGE_MIN harus bilangan bulat positif." >&2
+    exit 2
+    ;;
+esac
 PSQL_IMAGE="${PSQL_IMAGE:-postgres:17-alpine}"
 
 catat() {
@@ -82,11 +88,9 @@ if [ -z "$url_aplikasi" ]; then
     catat error "Container aplikasi dengan label coolify.applicationUuid=${APP_UUID} tidak ditemukan."
     exit 2
   fi
-  # Nilai env tidak pernah dicetak. Ditulis ke berkas dulu supaya pipefail
-  # tidak membuat pembacaan gagal saat grep/head berhenti lebih awal.
-  docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$cid" \
-    >"$TMPDIR_REAPER/env-container"
-  url_aplikasi="$(sed -n 's/^DATABASE_URL=//p' "$TMPDIR_REAPER/env-container" | head -n1)"
+  # Hanya DATABASE_URL yang diambil, langsung ke variabel. Seluruh env
+  # container tidak lagi ditulis ke disk.
+  url_aplikasi="$(docker exec "$cid" printenv DATABASE_URL 2>/dev/null || true)"
   if [ -z "$url_aplikasi" ]; then
     catat error "DATABASE_URL tidak ditemukan di container $cid."
     exit 2

@@ -95,9 +95,9 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  border: 1.5px dashed #1d55c9;
-  color: #1848ac;
-  background: #fff;
+  border: 1.5px dashed var(--accent);
+  color: var(--accent-deep);
+  background: var(--card);
   border-radius: 0.375rem;
   padding: 0.2rem 0.5rem;
   font-size: 0.6875rem;
@@ -107,15 +107,15 @@ body {
 }
 
 .dark .stamp-imei {
-  border-color: #9db9f2;
-  color: #9db9f2;
+  border-color: var(--accent-deep);
+  color: var(--accent-deep);
   background: transparent;
 }
 
 .price-was {
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: #98a2b3;
+  text-decoration-color: var(--muted);
 }
 
 /* Load-in hero (band MOTION 4: transform + opacity saja) */

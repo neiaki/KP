@@ -105,8 +105,14 @@ test("throttle tidak jadi oracle keberadaan username", () => {
 });
 
 test("pesan kegagalan login tetap sama untuk username salah dan password salah", () => {
-  assert.ok(signIn.includes('if (!row?.email) return fail("Username atau kata sandi salah.");'));
-  assert.ok(signIn.includes('if (error) return fail("Username atau kata sandi salah.");'));
+  assert.ok(
+    signIn.includes('return fail("Username atau kata sandi salah.");'),
+    "semua cabang kegagalan login harus memakai pesan yang sama"
+  );
+  assert.ok(
+    signIn.includes("tidak-terdaftar@atcell.invalid"),
+    "jalur username tidak ada harus tetap memverifikasi password dummy (anti oracle timing)"
+  );
 });
 
 test("throttle dipotong sebelum profil dicari, di login dan di pendaftaran", () => {

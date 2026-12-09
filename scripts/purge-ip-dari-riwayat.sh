@@ -36,6 +36,8 @@
 # masih bisa dipanggil selama belum di-garbage-collect.
 
 set -euo pipefail
+# Bundle riwayat memuat nilai yang sedang dibersihkan; izin default 600.
+umask 077
 
 # Rentang yang aman untuk dokumentasi dan pengujian. Nilai di luar sini
 # dianggap kebocoran dan ditulis ulang. Daftar ini harus sama dengan yang

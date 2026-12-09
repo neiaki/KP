@@ -180,8 +180,10 @@ export function consumeCredentialAttempt(
   // Header IP yang hilang membuat semua permintaan memakai satu kunci. Itu
   // membuat batas lebih ketat, bukan lebih longgar, dan tidak bisa dipakai
   // untuk melewati limit.
-  const ip = clientId.trim() || "unknown";
-  const who = identifier.trim().toLowerCase();
+  const ip = (clientId.trim() || "unknown").slice(0, 128);
+  // Identifier dipotong ke panjang maksimum skema sebelum membentuk kunci,
+  // supaya string raksasa dari penyerang tidak membuat bucket bernilai besar.
+  const who = identifier.trim().toLowerCase().slice(0, 254);
   const pair = consumeRateLimit(
     `cred-ip-user:${ip}:${who}`,
     CREDENTIAL_ATTEMPT_LIMIT,

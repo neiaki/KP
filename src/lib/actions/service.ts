@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { serviceTickets, type ServiceTicketRow } from "@/db/schema";
+import { profiles, serviceTickets, type ServiceTicketRow } from "@/db/schema";
 import {
   TICKET_CODE_EXAMPLE,
   createTicketSchema,
@@ -49,6 +49,19 @@ export async function createTicket(raw: CreateTicketInput): Promise<ActionResult
     // ticketCode dikosongkan: kolomnya tidak punya DEFAULT di DB, jadi nilai
     // kosong dikirim eksplisit dan trigger SQL yang menggantinya dengan
     // SRV-YYYYMMDD-XXXXXXXX secara atomik.
+    // technicianId harus menunjuk profil berperan technician, bukan UUID
+    // arbitrer dari payload. Tanpa pemeriksaan ini tiket bisa ditugaskan ke
+    // pelanggan/admin dan merusak laporan performa.
+    if (v.technicianId) {
+      const [target] = await db
+        .select({ role: profiles.role })
+        .from(profiles)
+        .where(eq(profiles.id, v.technicianId))
+        .limit(1);
+      if (!target || target.role !== "technician") {
+        return fail("Teknisi yang dipilih tidak valid.");
+      }
+    }
     const [created] = await db
       .insert(serviceTickets)
       .values({
@@ -100,6 +113,7 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
           status: serviceTickets.repairStatus,
           sparepart: serviceTickets.sparepartFee,
           labor: serviceTickets.laborFee,
+          technician: serviceTickets.technicianId,
         })
         .from(serviceTickets)
         .where(eq(serviceTickets.id, v.ticketId))
@@ -113,13 +127,45 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
         } as const;
       }
       // Hanya teknisi/admin yang boleh mengubah biaya dan status pengerjaan.
+      // Guard sales diperluas ke seluruh kolom hasil pengerjaan, bukan hanya
+      // fee dan status: costBreakdown tercetak di nota dan warrantyDays
+      // menentukan masa garansi.
       if (
         guard.profile.role === "sales" &&
-        (v.sparepartFee !== undefined || v.laborFee !== undefined || v.repairStatus !== from)
+        (v.sparepartFee !== undefined ||
+          v.laborFee !== undefined ||
+          v.repairStatus !== from ||
+          v.costBreakdown !== undefined ||
+          v.technicianNotes !== undefined ||
+          v.warrantyDays !== undefined ||
+          v.technicianId !== undefined)
       ) {
         return {
           error: "Peran sales hanya boleh mencatat tiket masuk, bukan biaya/status pengerjaan.",
         } as const;
+      }
+      // Teknisi hanya mengerjakan tiket yang ditugaskan kepadanya. Tiket
+      // tanpa teknisi boleh diambil alih oleh teknisi mana pun yang membuka.
+      if (
+        guard.profile.role === "technician" &&
+        current.technician &&
+        current.technician !== guard.profile.id
+      ) {
+        return { error: "Tiket ini ditugaskan ke teknisi lain." } as const;
+      }
+      // Pergantian penugasan hanya oleh admin, dan targetnya wajib teknisi.
+      if (v.technicianId !== undefined && guard.profile.role !== "admin") {
+        return { error: "Hanya admin yang boleh menugaskan teknisi." } as const;
+      }
+      if (v.technicianId) {
+        const [target] = await tx
+          .select({ role: profiles.role })
+          .from(profiles)
+          .where(eq(profiles.id, v.technicianId))
+          .limit(1);
+        if (!target || target.role !== "technician") {
+          return { error: "Teknisi yang dipilih tidak valid." } as const;
+        }
       }
 
       // FR-B-04: unit hanya boleh diserahkan setelah petugas memastikan nota
@@ -137,6 +183,17 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
 
       const sparepart = v.sparepartFee ?? toNumber(current.sparepart);
       const labor = v.laborFee ?? toNumber(current.labor);
+      // Rincian biaya di nota harus berjumlah sama dengan fee yang
+      // menggerakkan total_fee, supaya pelanggan tidak melihat angka
+      // yang berbeda antara rincian dan total.
+      if (v.costBreakdown !== undefined) {
+        const jumlahRincian = v.costBreakdown.reduce((acc, item) => acc + item.cost, 0);
+        if (jumlahRincian !== sparepart + labor) {
+          return {
+            error: "Rincian biaya harus berjumlah sama dengan biaya sparepart dan jasa.",
+          } as const;
+        }
+      }
       const [updated] = await tx
         .update(serviceTickets)
         .set({

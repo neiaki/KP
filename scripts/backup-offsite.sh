@@ -178,10 +178,21 @@ if [ -n "${OFFSITE_PUT_URL:-}" ]; then
     echo "OFFSITE_PUT_URL diisi tapi token kosong." >&2
     exit 1
   }
+  case "$OFFSITE_PUT_URL" in
+    https://*|http://localhost*|http://127.0.0.1*) ;;
+    *)
+      echo "OFFSITE_PUT_URL harus https (http hanya localhost)." >&2
+      exit 1
+      ;;
+  esac
+  # Token lewat stdin config curl, bukan argv -H, supaya tidak terbaca
+  # dari /proc/<pid>/cmdline oleh pengguna lokal lain.
   curl --fail --show-error --silent \
+    --config - \
     --upload-file "${keluar_dir}/${nama_enc}" \
-    -H "Authorization: Bearer ${token}" \
-    "${OFFSITE_PUT_URL}/${nama_enc}"
+    "${OFFSITE_PUT_URL}/${nama_enc}" <<CURLCFG
+header = "Authorization: Bearer ${token}"
+CURLCFG
   token=""
   terkirim=1
 fi

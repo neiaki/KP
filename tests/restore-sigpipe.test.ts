@@ -157,7 +157,7 @@ test("pemeriksaan auth.users memakai keluaran unaligned dari psql", () => {
   // Ini persis bug yang membuat guard melaporkan auth.users tidak ada.
   assert.match(
     restoreScript,
-    /psql "\$RESTORE_DATABASE_URL" -q -t -A/,
+    /PGDATABASE="\$RESTORE_DATABASE_URL" psql -q -t -A/,
     "psql harus dipanggil dengan -A supaya keluarannya bisa dibandingkan string"
   );
   assert.match(

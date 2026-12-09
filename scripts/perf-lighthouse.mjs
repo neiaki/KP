@@ -51,7 +51,7 @@ function tungguSehat(timeoutMs = 30000) {
 function lighthouseSekali(path, runKe, outDir) {
   const outFile = join(outDir, `lh-${path.replace(/\//g, "_")}-${runKe}.json`);
   const args = [
-    "--yes", "lighthouse@12",
+    "--yes", "lighthouse@12.8.2",
     `${BASE}${path}`,
     `--output=json`, `--output-path=${outFile}`,
     "--quiet",

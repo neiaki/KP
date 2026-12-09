@@ -64,6 +64,18 @@ export async function proxy(request: NextRequest) {
     return res;
   };
   const hostname = (request.headers.get("host") || "").toLowerCase().split(":")[0];
+  // Redirect absolut tidak boleh dibangun dari Host yang belum divalidasi:
+  // request.url mengikuti Host/x-forwarded-host dari permintaan. Host di
+  // luar daftar ini memakai origin kanonik situs.
+  const hostTerpercaya =
+    hostname === "atcell.my.id" ||
+    hostname.endsWith(".atcell.my.id") ||
+    hostname === "localhost" ||
+    hostname.endsWith(".vercel.app");
+  const canonicalOrigin = hostTerpercaya
+    ? request.nextUrl.origin
+    : "https://atcell.my.id";
+  const absoluteUrl = (path: string) => new URL(path, `${canonicalOrigin}/`);
 
   // Check if request comes from login subdomain (e.g. login.atcell.my.id or login.localhost:3000)
   const isLoginSubdomain =
@@ -103,7 +115,7 @@ export async function proxy(request: NextRequest) {
     }
   } else if (pathname === "/" || pathname === "") {
     // Root redirect to default locale /id
-    return withCsp(NextResponse.redirect(new URL("/id", request.url)));
+    return withCsp(NextResponse.redirect(absoluteUrl("/id")));
   } else if (pathname === "/portal/login" || pathname.startsWith("/portal/login/")) {
     // URL login lama pindah ke rute publik ber-locale. Query string dipertahankan.
     const url = request.nextUrl.clone();
@@ -160,7 +172,7 @@ export async function proxy(request: NextRequest) {
       }
 
       if (!user) {
-        const loginUrl = new URL("/id/login", request.url);
+        const loginUrl = absoluteUrl("/id/login");
         loginUrl.searchParams.set(
           "next",
           `${effectivePathname}${request.nextUrl.search}`
@@ -186,15 +198,24 @@ export async function proxy(request: NextRequest) {
 
       const role = profile.role as UserRole;
       if (!canAccessPortalPath(effectivePathname, role)) {
-        const redirect = NextResponse.redirect(
-          new URL(defaultPortalPath(role), request.url)
-        );
+        const redirect = NextResponse.redirect(absoluteUrl(defaultPortalPath(role)));
         copyCookies(response, redirect);
         return withCsp(redirect);
       }
     } else {
       await supabase.auth.getClaims();
     }
+  } else if (
+    process.env.NODE_ENV === "production" &&
+    effectivePathname.startsWith("/portal") &&
+    !isPortalLoginPath(effectivePathname)
+  ) {
+    // AUTH-11: tanpa env Supabase, guard sesi di atas tidak berjalan. Di
+    // production portal wajib gagal tertutup, bukan meneruskan shell.
+    const unavailable = new NextResponse("Backend autentikasi sedang tidak tersedia.", {
+      status: 503,
+    });
+    return withCsp(unavailable);
   }
 
   return withCsp(response);

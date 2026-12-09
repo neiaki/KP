@@ -53,7 +53,7 @@ export function PublicFooter({ locale }: { locale: Locale }) {
     { label: "TikTok", slug: "tiktok", configured: storeSettings.social_tiktok },
   ].map((s) => {
     const resmi =
-      s.configured && /^https?:\/\//.test(s.configured) ? s.configured : "";
+      s.configured && /^https?:\/\//i.test(s.configured) ? s.configured : "";
     return {
       label: s.label,
       slug: s.slug,

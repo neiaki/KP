@@ -161,7 +161,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="rounded-lg p-2 text-ink hover:bg-paper lg:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-paper lg:hidden"
               aria-label={mobileMenuOpen ? "Tutup menu" : "Buka menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation"
@@ -223,7 +223,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 <Link
                   href={getSwitchLocaleHref("id")}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-md px-3 py-1.5 ${
+                  className={`inline-flex min-h-11 items-center rounded-md px-3 py-1.5 ${
                     locale === "id" ? "bg-accent text-white" : "text-muted"
                   }`}
                 >
@@ -232,7 +232,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 <Link
                   href={getSwitchLocaleHref("en")}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-md px-3 py-1.5 ${
+                  className={`inline-flex min-h-11 items-center rounded-md px-3 py-1.5 ${
                     locale === "en" ? "bg-accent text-white" : "text-muted"
                   }`}
                 >

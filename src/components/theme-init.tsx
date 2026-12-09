@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Script from "next/script";
 
 /**
  * Menerapkan kelas .dark di <html> dari localStorage saja.
@@ -24,5 +25,15 @@ export function ThemeInit() {
     }
   }, []);
 
-  return null;
+  // Kelas .dark diterapkan sebelum paint agar tidak ada flash terang.
+  // Script next/script dipakai (bukan <script> mentah) sesuai aturan proyek.
+  // Effect di atas tetap jadi jaring pengaman untuk remount sisi klien.
+  return (
+    // beforeInteractive di app router memang wajib berada di root layout;
+    // RootProviders/RootShell adalah satu-satunya jalur kedua layout.
+    // eslint-disable-next-line @next/next/no-before-interactive-script-outside-document -- root-shell dipakai kedua root layout
+    <Script id="atcell-theme-init" strategy="beforeInteractive">
+      {`(function(){try{if(localStorage.getItem("atcell-theme")==="dark"){document.documentElement.classList.add("dark")}}catch(e){}})();`}
+    </Script>
+  );
 }

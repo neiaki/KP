@@ -79,11 +79,13 @@ export async function signInWithUsername(
   password: string,
   phone?: string
 ): Promise<ActionResult<{ role: UserRole; redirectTo: string }>> {
+  const writeGate = requireWriteAccess();
+  if ("error" in writeGate) return fail(writeGate.error);
   if (!isSupabaseConfigured()) return backendOffline();
   if (!isSupabaseAdminConfigured()) {
-    return fail(
-      "SUPABASE_SERVICE_ROLE_KEY belum diisi, login pakai username tidak bisa dicocokkan."
-    );
+    // Pesan generik yang sama dengan kegagalan kredensial: status konfigurasi
+    // internal tidak dibocorkan ke pemanggil anonim sebelum throttle.
+    return fail("Username atau kata sandi salah.");
   }
   // Throttle dipotong sebelum validasi format dan sebelum query profil, jadi
   // setiap permintaan yang sampai ke sini memotong satu kuota, apa pun hasilnya.
@@ -102,8 +104,24 @@ export async function signInWithUsername(
     .eq("username", parsed.data)
     .maybeSingle();
   if (lookupError) return fail("Masuk sedang tidak dapat diproses. Coba lagi sebentar.");
-  if (!row?.email) return fail("Username atau kata sandi salah.");
+  if (!row?.email) {
+    // Username tidak ada: tetap lakukan verifikasi password setara biaya
+    // terhadap alamat dummy, supaya jalur gagal-cepat ini tidak lebih
+    // cepat daripada jalur kredensial salah dan tidak menjadi oracle
+    // keberadaan username.
+    const dummy = await createClient();
+    await dummy.auth.signInWithPassword({
+      email: "tidak-terdaftar@atcell.invalid",
+      password,
+    });
+    return fail("Username atau kata sandi salah.");
+  }
 
+  // Nomor HP pelanggan yang tidak cocok tidak lagi gagal sebelum verifikasi
+  // password. Hasilnya disimpan dan baru diterapkan SETELAH password
+  // diverifikasi, sehingga waktu respons tidak membocorkan apakah nomor
+  // kandidat terdaftar pada akun itu.
+  let phoneMismatch = false;
   if (row.role === "customer") {
     const storedPhone = normalizePhoneNumber(row.phone_number);
     // Nomor lama bisa kosong atau berisi tanda baca saja. Nomor yang tidak
@@ -113,9 +131,7 @@ export async function signInWithUsername(
     const storedPhoneUsable = storedPhone.length >= 9 && storedPhone.length <= 15;
     if (storedPhoneUsable) {
       const suppliedPhone = normalizePhoneNumber(phone);
-      if (!suppliedPhone || suppliedPhone !== storedPhone) {
-        return fail("Username atau kata sandi salah.");
-      }
+      phoneMismatch = !suppliedPhone || suppliedPhone !== storedPhone;
     }
   }
 
@@ -125,8 +141,18 @@ export async function signInWithUsername(
     password,
   });
   if (error) return fail("Username atau kata sandi salah.");
+  if (phoneMismatch) {
+    // Password benar tetapi nomor tidak cocok: sesi yang barusan diterbitkan
+    // wajib dicabut sebelum gagal, supaya cookie terautentikasi tidak tertinggal.
+    await supabase.auth.signOut();
+    return fail("Username atau kata sandi salah.");
+  }
   const profile = await getCurrentProfile();
-  if (!profile) return fail("Profil user tidak ditemukan di tabel profiles.");
+  if (!profile) {
+    // Kredensial valid tanpa profil: cabut sesi yatim sebelum gagal (AUTH-08).
+    await supabase.auth.signOut();
+    return fail("Username atau kata sandi salah.");
+  }
   const redirectTo =
     profile.role === "admin"
       ? "/portal/dashboard"
@@ -217,6 +243,19 @@ export async function createCustomerAccount(input: {
   const guard = await requireRole(["admin", "sales"]);
   if ("error" in guard) return fail(guard.error);
 
+  // Kuota per aktor sebelum Admin API disentuh, mengikuti pola
+  // updateCustomerPassword: sesi staf yang bocor tidak bisa membuat akun
+  // massal tanpa rem.
+  const quota = consumeRateLimit(
+    `staff-create-customer:${guard.profile.id}`,
+    10,
+    60_000
+  );
+  if (!quota.allowed) {
+    return fail(
+      `Terlalu banyak percobaan. Coba lagi dalam ${quota.retryAfterSeconds} detik.`
+    );
+  }
   const parsed = customerCreateSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Data pelanggan tidak valid.");
@@ -269,7 +308,14 @@ export async function createCustomerAccount(input: {
   if (profileError || !updatedProfile) {
     // Jangan biarkan user Auth tanpa profil yang bisa dipakai. Kalau rollback
     // ikut gagal, pesan tetap tidak membocorkan detail internal.
-    await admin.auth.admin.deleteUser(data.user.id);
+    const rollback = await admin.auth.admin.deleteUser(data.user.id);
+    if (rollback.error) {
+      // Rollback gagal: nonaktifkan user supaya kredensialnya tidak bisa
+      // dipakai masuk sebagai akun yatim di luar alur username.
+      await admin.auth.admin.updateUserById(data.user.id, {
+        ban_duration: "876000h",
+      });
+    }
     // Username juga punya unique constraint sendiri. Kalau email Auth lolos
     // tetapi username sudah dipakai profil lain, beri pesan yang bisa
     // ditindaklanjuti, bukan "coba lagi" yang tidak akan pernah berhasil.
@@ -376,6 +422,16 @@ export async function inviteStaff(input: {
   if ("error" in write) return fail(write.error);
   const guard = await requireRole(["admin"]);
   if ("error" in guard) return fail(guard.error);
+  const quota = consumeRateLimit(
+    `staff-invite:${guard.profile.id}`,
+    5,
+    60_000
+  );
+  if (!quota.allowed) {
+    return fail(
+      `Terlalu banyak percobaan. Coba lagi dalam ${quota.retryAfterSeconds} detik.`
+    );
+  }
   const parsed = staffInviteSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Data staf tidak valid.");
   if (!isSupabaseAdminConfigured()) {
@@ -408,7 +464,12 @@ export async function inviteStaff(input: {
   if (roleError || !updatedProfile) {
     // Sama seperti createCustomerAccount: user Auth tanpa profil yang benar
     // tidak bisa dipakai, jadi jangan ditinggalkan sebagai akun yatim.
-    await admin.auth.admin.deleteUser(data.user.id);
+    const rollbackStaff = await admin.auth.admin.deleteUser(data.user.id);
+    if (rollbackStaff.error) {
+      await admin.auth.admin.updateUserById(data.user.id, {
+        ban_duration: "876000h",
+      });
+    }
     return fail("Gagal membuat user. Periksa data dan coba lagi.");
   }
   revalidatePath("/portal/staff");

@@ -71,6 +71,8 @@ function jalankan(opsi: {
       opsi.tanpaContainer ? "    exit 0 ;;" : "    echo container-palsu ;;",
       "  inspect)",
       `    printf 'DATABASE_URL=%s\\n' '${opsi.urlDatabase ?? "postgresql://palsu.invalid/atcell"}' ;;`,
+      "  exec)",
+      `    printf '%s\\n' '${opsi.urlDatabase ?? "postgresql://palsu.invalid/atcell"}' ;;`,
       "  run)",
       '    envfile=""',
       '    sebelumnya=""',

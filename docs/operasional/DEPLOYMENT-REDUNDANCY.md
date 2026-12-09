@@ -176,6 +176,7 @@ bergantung pada objek dari file sebelumnya.
 | `20261024110000_products_sales_update.sql` | Policy sales `UPDATE` produk untuk harga acuan dan foto lewat Server Action |
 | `20261024120000_products_sales_column_guard.sql` | Trigger yang menolak sales mengubah kolom identitas katalog |
 | `20261122101041_fix_handle_new_user_lower_order.sql` | Normalisasi username Auth sebelum sanitasi; belum diterapkan ke production |
+| `20261209120000_trade_in_config.sql` | Kolom konfigurasi tukar tambah (`products.trade_in_enabled`, `trade_in_price_idr`) dan `store_settings.trade_in_rules`; additive dan idempotent |
 
 `0001` aman dijalankan ulang. Versi lama `0001` memberi `EXECUTE` pada
 `public.get_my_role()` dan `public.is_staff()` ke `anon` dan `authenticated`,

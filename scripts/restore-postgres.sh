@@ -303,7 +303,7 @@ seed_auth_stubs() {
     echo "commit;"
   } >"$stub_sql"
 
-  psql "$RESTORE_DATABASE_URL" -q -v ON_ERROR_STOP=1 -f "$stub_sql" >/dev/null
+  PGDATABASE="$RESTORE_DATABASE_URL" psql -q -v ON_ERROR_STOP=1 -f "$stub_sql" >/dev/null
   rm -f -- "$ids_file" "$stub_sql"
 
   printf 'Stub auth.users dibuat: %s baris (account asli belum ikut di dump).\n' "$count"
@@ -322,7 +322,7 @@ seed_auth_stubs() {
 # perbandingan string lalu salah menilai. Spasi dan baris baru tetap
 # dibuang lagi di bawah supaya format keluaran psql tidak menggigit.
 auth_probe=""
-if ! auth_probe="$(psql "$RESTORE_DATABASE_URL" -q -t -A \
+if ! auth_probe="$(PGDATABASE="$RESTORE_DATABASE_URL" psql -q -t -A \
       -c "select to_regclass('auth.users') is not null" 2>&1)"; then
   printf 'Gagal memeriksa auth.users di target: %s\n' "$auth_probe" >&2
   exit 1
@@ -340,7 +340,7 @@ else
   echo "auth.users tidak ada di target. Jalankan scripts/restore-target-bootstrap.sql lebih dulu." >&2
   exit 1
 fi
-pg_restore \
+PGDATABASE="$RESTORE_DATABASE_URL" pg_restore \
   --clean \
   --if-exists \
   --no-owner \
@@ -348,7 +348,6 @@ pg_restore \
   --jobs=1 \
   --single-transaction \
   --exit-on-error \
-  --dbname="$RESTORE_DATABASE_URL" \
   "$DUMP_FILE"
 
 # --------------------------------------------------------------------------
@@ -366,7 +365,7 @@ pg_restore \
 # --------------------------------------------------------------------------
 hitung_satu() {
   local keluaran
-  if ! keluaran="$(psql "$RESTORE_DATABASE_URL" -q -t -A -v ON_ERROR_STOP=1 -c "$1" 2>&1)"; then
+  if ! keluaran="$(PGDATABASE="$RESTORE_DATABASE_URL" psql -q -t -A -v ON_ERROR_STOP=1 -c "$1" 2>&1)"; then
     printf 'Gagal menjalankan verifikasi pada target: %s\n' "$keluaran" >&2
     exit 1
   fi

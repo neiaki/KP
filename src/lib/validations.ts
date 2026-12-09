@@ -199,6 +199,13 @@ export const registerUnitsSchema = z
   .refine((v) => new Set(v.imeis.map((i) => i.trim())).size === v.imeis.length, {
     message: "Ada IMEI ganda di dalam batch ini.",
     path: ["imeis"],
+  })
+  // Harga jual minimal sama dengan modal (impas diizinkan), sama seperti
+  // catatan keputusan M. Jalur registrasi tidak boleh lebih longgar dari
+  // jalur koreksi unit.
+  .refine((v) => v.sellingPrice >= v.purchaseCost, {
+    message: "Harga jual tidak boleh di bawah modal beli.",
+    path: ["sellingPrice"],
   });
 export type RegisterUnitsInput = z.infer<typeof registerUnitsSchema>;
 
@@ -488,7 +495,22 @@ const storeDescriptionEn = z.string().trim().min(10, "Deskripsi EN minimal 10 hu
 const storeAddress = z.string().trim().min(5, "Alamat minimal 5 huruf.");
 const storeLatitude = z.coerce.number().min(-90).max(90).nullable().optional();
 const storeLongitude = z.coerce.number().min(-180).max(180).nullable().optional();
-const storeMapsUrl = z.string().trim().url("URL peta tidak valid.").max(500).or(z.literal(""));
+const storeMapsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (v) => {
+      if (v === "") return true;
+      try {
+        const url = new URL(v);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL peta harus diawali http:// atau https://." }
+  );
 const storePhone = z.string().trim().min(5, "Nomor telepon toko wajib diisi.");
 const storeWhatsapp = z.string().trim().max(16);
 // Menerima format apa pun yang diketik staf, termasuk 0812..., lalu
@@ -501,9 +523,18 @@ const socialUrl = z
   .string()
   .trim()
   .max(300)
-  .refine((v) => v === "" || /^https?:\/\//.test(v), {
-    message: "URL sosmed harus diawali http:// atau https://.",
-  });
+  .refine(
+    (v) => {
+      if (v === "") return true;
+      try {
+        const url = new URL(v);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL sosmed harus diawali http:// atau https://." }
+  );
 const openingHours = z.record(z.string(), z.string());
 
 export const storeSettingsSchema = z.object({

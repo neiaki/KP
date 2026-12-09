@@ -56,20 +56,20 @@ test("segmen kosong diabaikan", () => {
   assert.equal(pickClientIp(h({ "x-forwarded-for": ",," })), UNKNOWN_CLIENT_ID);
 });
 
-test("X-Real-Ip dipakai hanya saat X-Forwarded-For tidak berguna", () => {
+test("X-Real-Ip tidak dipakai karena mudah dipalsukan", () => {
   assert.equal(
     pickClientIp(h({ "x-forwarded-for": "bukan-ip, 203.0.113.7" })),
     "203.0.113.7",
-    "entri terakhir yang bukan IP harus jatuh ke header berikutnya"
+    "entri terakhir yang valid tetap dipakai"
   );
   assert.equal(
     pickClientIp(h({ "x-real-ip": "203.0.113.9" })),
-    "203.0.113.9",
-    "tanpa X-Forwarded-For, X-Real-Ip dipakai"
+    UNKNOWN_CLIENT_ID,
+    "tanpa X-Forwarded-For, X-Real-Ip tidak dipercaya"
   );
   assert.equal(
     pickClientIp(h({ "x-forwarded-for": "sampah", "x-real-ip": "203.0.113.9" })),
-    "203.0.113.9"
+    UNKNOWN_CLIENT_ID
   );
 });
 

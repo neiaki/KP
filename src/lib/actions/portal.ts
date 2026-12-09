@@ -135,7 +135,9 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     portalInventoryUnits = (
       unitsResult.data as unknown as Array<Parameters<typeof mapUnit>[0]>
     ).map((unit) => ({
-      ...mapUnit(unit),
+      // Teknisi tidak membuka halaman finansial, jadi modal beli tidak
+      // ikut terkirim ke browsernya.
+      ...mapUnit(unit, guard.profile.role !== "technician"),
       trade_in_model: tradeInLabels.get(unit.id),
     }));
   }
@@ -144,6 +146,10 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     typeof assemblePortalSnapshot
   >[0]["productRows"];
   const transactionRows = transactionsResult.data as unknown as TransactionRow[];
+  // Teknisi dibatasi proxy dari dashboard/POS/reports. Transaksi penuh
+  // (nama/nomor pelanggan dan total) tidak perlu masuk snapshot servisnya.
+  const visibleTransactionRows =
+    guard.profile.role === "technician" ? [] : transactionRows;
   if (guard.profile.role === "customer") {
     // Nested inventory_units tidak diexpos oleh RLS kepada customer. Ambil
     // hanya unit yang sudah terikat ke transaksi milik akun ini lewat DB
@@ -194,12 +200,18 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
   const ticketRows = ticketsResult.data as unknown as Parameters<
     typeof assemblePortalSnapshot
   >[0]["serviceTicketRows"];
-  const profileRows =
+  const rawProfileRows =
     guard.profile.role === "customer"
       ? []
       : (profilesResult.data as unknown as Parameters<
           typeof assemblePortalSnapshot
         >[0]["profileRows"]);
+  // Teknisi tidak menerima nomor telepon/email seluruh profil. Nama dan
+  // peran tetap ada supaya penugasan tiket bisa ditampilkan.
+  const profileRows =
+    guard.profile.role === "technician"
+      ? rawProfileRows.map((row) => ({ ...row, phone_number: "", email: "" }))
+      : rawProfileRows;
 
   const settingsResult = await loadAdditionalSource(
     () => getPublicStoreSettings(),
@@ -213,7 +225,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
       storeSettings: settingsResult.data,
       productRows,
       inventoryUnits: portalInventoryUnits,
-      transactionRows,
+      transactionRows: visibleTransactionRows,
       serviceTicketRows: ticketRows,
       profileRows,
     })

@@ -28,11 +28,11 @@
  * Bedanya baru muncul ketika Traefik dijalankan dengan insecure = true atau
  * ada proxy tambahan di depannya, dan justru di situlah pilihan ini rescues.
  *
- * X-Real-Ip hanya dipakai sebagai cadangan, bukan pilihan utama. Traefik
- * middleware forwardedheaders hanya menulisnya kalau masih kosong, yaitu
- * "if ...Get(xRealIP) == ...". Pada konfigurasi longgar nilai dari klien
- * justru dipertahankan, jadi X-Real-Ip lebih mudah dipalsukan daripada
- * X-Forwarded-For.
+ * X-Real-Ip sengaja TIDAK dipakai. Traefik middleware forwardedheaders hanya
+ * menulisnya kalau masih kosong, yaitu "if ...Get(xRealIP) == ...". Pada
+ * konfigurasi longgar nilai dari klien justru dipertahankan, jadi X-Real-Ip
+ * adalah header yang paling mudah dipalsukan. Cadangan yang bisa dipalsukan
+ * membuat penyerang mendapat bucket baru tiap permintaan.
  */
 
 export type HeaderReader = {
@@ -61,9 +61,9 @@ function berbentukIp(nilai: string): boolean {
 /**
  * Ambil IP klien dari header request.
  *
- * Urutan: entri TERAKHIR X-Forwarded-For, lalu X-Real-Ip, lalu
- * UNKNOWN_CLIENT_ID. Nilai yang tidak berbentuk IP ditolak dan memakai
- * X-Real-Ip sebagai gantinya, lalu ke nilai tunggal.
+ * Urutan: entri TERAKHIR X-Forwarded-For, lalu UNKNOWN_CLIENT_ID. Nilai yang
+ * tidak berbentuk IP ditolak dan jatuh ke nilai tunggal. X-Real-Ip tidak
+ * dibaca sama sekali karena mudah dipalsukan pada konfigurasi longgar.
  */
 export function pickClientIp(h: HeaderReader): string {
   const forwarded = h.get("x-forwarded-for");
@@ -77,9 +77,6 @@ export function pickClientIp(h: HeaderReader): string {
     const terakhir = segmen.at(-1);
     if (terakhir && berbentukIp(terakhir)) return terakhir;
   }
-
-  const real = h.get("x-real-ip")?.trim();
-  if (real && berbentukIp(real)) return real;
 
   return UNKNOWN_CLIENT_ID;
 }
