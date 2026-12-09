@@ -1,6 +1,6 @@
 # Status, Backlog, dan Keputusan Owner
 
-Diperbarui: 22 November 2026
+Diperbarui: 9 Desember 2026
 
 Dokumen ini satu-satunya sumber status pekerjaan yang masih terbuka. Riwayat
 rilis dan catatan yang sudah selesai ada di Git history, bukan dipertahankan di
