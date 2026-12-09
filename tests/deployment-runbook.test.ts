@@ -28,7 +28,7 @@ import { readdir, readFile } from "node:fs/promises";
 
 const repoFile = (rel: string) => new URL(rel, import.meta.url);
 
-const runbook = await readFile(repoFile("../docs/DEPLOYMENT-REDUNDANCY.md"), "utf8");
+const runbook = await readFile(repoFile("../docs/operasional/DEPLOYMENT-REDUNDANCY.md"), "utf8");
 const migrations = (await readdir(repoFile("../supabase/migrations")))
   .filter((f) => f.endsWith(".sql"))
   .sort();
@@ -86,7 +86,7 @@ test("runbook menyebut setiap berkas migrasi yang ada di repo", () => {
   assert.deepEqual(
     hilang,
     [],
-    `berkas migrasi ini belum disebut di docs/DEPLOYMENT-REDUNDANCY.md: ${hilang.join(", ")}`
+    `berkas migrasi ini belum disebut di docs/operasional/DEPLOYMENT-REDUNDANCY.md: ${hilang.join(", ")}`
   );
 });
 
@@ -265,7 +265,7 @@ test("langkah deploy menyebut header CSP sebagai penanda image baru", () => {
   assert.match(
     langkah,
     /CSP\.md/,
-    "langkah deploy harus menunjuk ke docs/CSP.md untuk cara lengkapnya"
+    "langkah deploy harus menunjuk ke docs/operasional/CSP.md untuk cara lengkapnya"
   );
 });
 

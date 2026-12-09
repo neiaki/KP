@@ -3,7 +3,7 @@
 --
 -- STATUS: BELUM DISETUJUI OWNER. JANGAN DIJALANKAN.
 --
--- File ini sengaja disimpan di docs/migrations-proposed/, bukan di
+-- File ini sengaja disimpan di docs/operasional/migrations-proposed/, bukan di
 -- supabase/migrations/, karena:
 --   1. keputusan owner belum ada;
 --   2. MISI melarang menjalankan migrasi;
@@ -14,7 +14,7 @@
 -- Setelah disetujui:
 --   1. pindahkan ke supabase/migrations/<timestamp>_db_integrity.sql;
 --   2. perbarui RUN-ALL-PENDING.sql, supabase/migrations-ledger.snapshot,
---      docs/DEPLOYMENT-REDUNDANCY.md, dan README bila perlu;
+--      docs/operasional/DEPLOYMENT-REDUNDANCY.md, dan README bila perlu;
 --   3. jalankan di database lokal/staging, bukan production;
 --   4. verifikasi query di docs/DB-INTEGRITY.md bagian 5.
 --

@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/neiaki/KP/blob/main/docs/README.md
     about: Mulai dari sini untuk PRD, use case, kebutuhan, dan status setiap dokumen.
   - name: Runbook deployment
-    url: https://github.com/neiaki/KP/blob/main/docs/DEPLOYMENT-REDUNDANCY.md
+    url: https://github.com/neiaki/KP/blob/main/docs/operasional/DEPLOYMENT-REDUNDANCY.md
     about: Pipeline image, tag sha, Coolify, health check, backup, dan restore.

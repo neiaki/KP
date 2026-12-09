@@ -24,7 +24,7 @@ const repoFile = (rel: string) => new URL(rel, import.meta.url);
 const docsUrl = new URL("../docs/", repoFile("x"));
 
 const isiCsp = await readFile(repoFile("../src/lib/csp.ts"), "utf8");
-const isiDokumen = await readFile(new URL("CSP.md", docsUrl), "utf8");
+const isiDokumen = await readFile(new URL("operasional/CSP.md", docsUrl), "utf8");
 const isiTestCsp = await readFile(repoFile("../tests/csp.test.ts"), "utf8");
 
 /*
@@ -105,7 +105,7 @@ test("setiap directive di kode dijelaskan di dokumen", () => {
   assert.deepEqual(
     hilang,
     [],
-    `directive ini dipakai di src/lib/csp.ts tapi tidak dijelaskan di docs/CSP.md: ${hilang.join(", ")}`
+    `directive ini dipakai di src/lib/csp.ts tapi tidak dijelaskan di docs/operasional/CSP.md: ${hilang.join(", ")}`
   );
 });
 
@@ -115,7 +115,7 @@ test("dokumen tidak menjelaskan directive yang tidak dipakai", () => {
   assert.deepEqual(
     karangan,
     [],
-    `docs/CSP.md menjelaskan directive ini tapi tidak ada di src/lib/csp.ts: ${karangan.join(", ")}`
+    `docs/operasional/CSP.md menjelaskan directive ini tapi tidak ada di src/lib/csp.ts: ${karangan.join(", ")}`
   );
 });
 
@@ -147,7 +147,7 @@ test("nilai setiap directive di dokumen sama dengan nilai di kode", () => {
   assert.deepEqual(
     salah,
     [],
-    `nilai directive ini di docs/CSP.md tidak sama dengan src/lib/csp.ts:\n${salah.join("\n")}`
+    `nilai directive ini di docs/operasional/CSP.md tidak sama dengan src/lib/csp.ts:\n${salah.join("\n")}`
   );
 });
 
@@ -194,7 +194,7 @@ test("tabel mode script-src sesuai dengan kedua mode di kode", () => {
     assert.deepEqual(
       tertulis,
       mode,
-      `nilai script-src mode ${label} di docs/CSP.md tidak sama dengan src/lib/csp.ts`
+      `nilai script-src mode ${label} di docs/operasional/CSP.md tidak sama dengan src/lib/csp.ts`
     );
   }
 });
@@ -247,7 +247,7 @@ test("dokumen menunjuk berkas yang benar-benar ada", async () => {
   const hilang: string[] = [];
   for (const p of dirujuk) {
     try {
-      await access(new URL(p, docsUrl));
+      await access(new URL(p, new URL("operasional/CSP.md", docsUrl)));
     } catch {
       hilang.push(p);
     }
@@ -255,7 +255,7 @@ test("dokumen menunjuk berkas yang benar-benar ada", async () => {
   assert.deepEqual(
     hilang.sort(),
     [],
-    `docs/CSP.md menunjuk berkas yang tidak ada: ${hilang.join(", ")}`
+    `docs/operasional/CSP.md menunjuk berkas yang tidak ada: ${hilang.join(", ")}`
   );
 });
 
@@ -267,7 +267,7 @@ test("dokumen bebas karakter non-ASCII", () => {
   assert.deepEqual(
     rusak.map(([n]) => n),
     [],
-    `docs/CSP.md baris ini punya karakter non-ASCII: ${rusak
+    `docs/operasional/CSP.md baris ini punya karakter non-ASCII: ${rusak
       .map(([n, l]) => `${n}: ${l.trim()}`)
       .join(" | ")}`
   );

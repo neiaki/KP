@@ -20,7 +20,7 @@
 #     "select version || '|' || name from supabase_migrations.schema_migrations order by version"
 # lalu salin hasilnya ke bawah setelah migrasi benar-benar diterapkan di
 # production. Jangan menambahkan migration pending ke snapshot; uji staging
-# sesuai docs/DEPLOYMENT-REDUNDANCY.md lebih dulu.
+# sesuai docs/operasional/DEPLOYMENT-REDUNDANCY.md lebih dulu.
 #
 # Format: satu versi per baris, dipisah tab. Baris komentar dan baris kosong
 # diabaikan.

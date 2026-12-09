@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 
 /*
  * scripts/smoke-deployment.mjs adalah satu-satunya sinyal readiness otomatis
- * di docs/DEPLOYMENT-REDUNDANCY.md, jadi aturannya harus benar-benar bisa
+ * di docs/operasional/DEPLOYMENT-REDUNDANCY.md, jadi aturannya harus benar-benar bisa
  * gagal.
  *
  * Versi sebelumnya menulis:

@@ -69,9 +69,9 @@ test("dokumen acuan ditautkan dari README root", () => {
     "produk/PRD-AtCell.md",
     "produk/USE-CASE-AtCell.md",
     "produk/requirement-2.0.md",
-    "DEPLOYMENT-REDUNDANCY.md",
-    "SECRET-ROTATION.md",
-    "CSP.md",
+    "operasional/DEPLOYMENT-REDUNDANCY.md",
+    "operasional/SECRET-ROTATION.md",
+    "operasional/CSP.md",
   ];
   const hilang = aktif.filter((n) => !readme.includes(`docs/${n}`));
   assert.deepEqual(

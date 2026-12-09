@@ -138,7 +138,7 @@ Pola akses yang sama — *proxy rewrite berbasis host* (`src/proxy.ts`) dan pene
 
 ## 6. Database Schema
 
-Berikut adalah Entity Relationship Diagram (ERD) yang menggambarkan struktur database utama. Ini tabel inti; sumber kanonik adalah `supabase/migrations/0001_atcell_schema.sql` dan `src/db/schema.ts`. Tabel pelengkap (`product_images`, audit trail, dan objek dari migrasi lanjutan) tidak digambar di sini supaya diagram tetap terbaca, dan didaftar di `docs/DEPLOYMENT-REDUNDANCY.md`.
+Berikut adalah Entity Relationship Diagram (ERD) yang menggambarkan struktur database utama. Ini tabel inti; sumber kanonik adalah `supabase/migrations/0001_atcell_schema.sql` dan `src/db/schema.ts`. Tabel pelengkap (`product_images`, audit trail, dan objek dari migrasi lanjutan) tidak digambar di sini supaya diagram tetap terbaca, dan didaftar di `docs/operasional/DEPLOYMENT-REDUNDANCY.md`.
 
 ```mermaid
 erDiagram

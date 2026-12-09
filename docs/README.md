@@ -16,14 +16,14 @@ spesifikasi produk, acuan teknis, atau runbook operasional.
 
 | File | Isi |
 |---|---|
-| `DEPLOYMENT-REDUNDANCY.md` | Deployment Coolify, migrasi Supabase, DNS, health check, akses panel, backup, restore, dan rollback |
-| `INCIDENT-503-POOLER.md` | Panduan diagnosis dan pemulihan situs 503 `no available server` karena pooler Supavisor penuh, plus pencegahan |
-| `DB-INTEGRITY.md` | Usulan aturan integritas database dan runbook verifikasi di CI, Supabase lokal, atau PostgreSQL sekali pakai |
-| `VPS-HARDENING.md` | Audit host production, pengerasan firewall dan SSH, batas resource, access log Traefik, dan rutinitas bulanan |
-| `SECRET-ROTATION.md` | Urutan mengganti secret yang pernah bocor beserta verifikasinya |
-| `CSP.md` | Content-Security-Policy berbasis nonce: directive, alasan, dan cara mengujinya |
-| `ANDROID-APP.md` | Build, signing, dan Digital Asset Links aplikasi Android `my.id.atcell` |
-| `STAF.md` | Panduan staf: publikasi model tanpa unit dan uji alur ber-kredensial |
+| `operasional/DEPLOYMENT-REDUNDANCY.md` | Deployment Coolify, migrasi Supabase, DNS, health check, akses panel, backup, restore, dan rollback |
+| `operasional/INCIDENT-503-POOLER.md` | Panduan diagnosis dan pemulihan situs 503 `no available server` karena pooler Supavisor penuh, plus pencegahan |
+| `operasional/DB-INTEGRITY.md` | Usulan aturan integritas database dan runbook verifikasi di CI, Supabase lokal, atau PostgreSQL sekali pakai |
+| `operasional/VPS-HARDENING.md` | Audit host production, pengerasan firewall dan SSH, batas resource, access log Traefik, dan rutinitas bulanan |
+| `operasional/SECRET-ROTATION.md` | Urutan mengganti secret yang pernah bocor beserta verifikasinya |
+| `operasional/CSP.md` | Content-Security-Policy berbasis nonce: directive, alasan, dan cara mengujinya |
+| `operasional/ANDROID-APP.md` | Build, signing, dan Digital Asset Links aplikasi Android `my.id.atcell` |
+| `operasional/STAF.md` | Panduan staf: publikasi model tanpa unit dan uji alur ber-kredensial |
 | `STATUS.md` | Status repo, backlog terbuka, keputusan owner, dan urutan kerja yang disarankan |
 
 ## Untuk agen
@@ -41,10 +41,10 @@ spesifikasi produk, acuan teknis, atau runbook operasional.
 - `tests/docs-index.test.ts` menjaga indeks ini tetap memuat seluruh dokumen
   di `docs/` dan menolak tautan relatif yang menggantung.
 - `tests/deployment-runbook.test.ts` menjaga daftar migration di
-  `DEPLOYMENT-REDUNDANCY.md` tetap sinkron dengan `supabase/migrations/`.
-- `tests/db-verification-runbook.test.ts` menjaga `DB-INTEGRITY.md` tetap
+  `operasional/DEPLOYMENT-REDUNDANCY.md` tetap sinkron dengan `supabase/migrations/`.
+- `tests/db-verification-runbook.test.ts` menjaga `operasional/DB-INTEGRITY.md` tetap
   memakai `VERIFY_DATABASE_URL` dan memuat semua query verifikasi 5.x.
-- `tests/csp-doc.test.ts` menjaga `CSP.md` tetap sinkron dengan
+- `tests/csp-doc.test.ts` menjaga `operasional/CSP.md` tetap sinkron dengan
   `src/lib/csp.ts`.
 - Diagram UML sudah dihapus dari repo. Kemampuan per aktor tetap menjadi acuan
   di `produk/USE-CASE-AtCell.md`.

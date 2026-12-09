@@ -134,7 +134,7 @@ Untuk menjalankan mode live:
 1. Buat project Supabase khusus At Cell.
 2. Jalankan seluruh berkas di `supabase/migrations/` secara berurutan dari SQL
    Editor, sesuai abjad nama berkasnya. Daftar lengkap ada di
-   `docs/DEPLOYMENT-REDUNDANCY.md`; jangan menyalin sebagian saja, karena
+   `docs/operasional/DEPLOYMENT-REDUNDANCY.md`; jangan menyalin sebagian saja, karena
    beberapa migrasi mengubah hasil migrasi sebelumnya.
 3. Isi environment pada `.env.local` atau secret manager platform:
    - `NEXT_PUBLIC_SUPABASE_URL`
@@ -228,7 +228,7 @@ Tanpa `NEXT_PUBLIC_COMMIT_SHA`, Sentry tetap melapor tetapi nomor versinya
 kosong sehingga galat dari beberapa deploy tercampur menjadi satu grup.
 Nilai itu diisi otomatis dari tag image Coolify (`sha-<commit>`) oleh langkah
 deploy di
-[`docs/DEPLOYMENT-REDUNDANCY.md`](docs/DEPLOYMENT-REDUNDANCY.md).
+[`docs/operasional/DEPLOYMENT-REDUNDANCY.md`](docs/operasional/DEPLOYMENT-REDUNDANCY.md).
 
 Rekam sesi dan tracing performance sengaja dimatikan. At Cell melayani
 pengunjung etalase yang luas, sementara yang perlu ditelusuri saat ada
@@ -294,7 +294,7 @@ Batasan production lainnya:
 - Database production tidak disimpan di container aplikasi.
 - Domain final dan TLS dikonfigurasi setelah deployment dan health check lulus.
 
-Ikuti runbook lengkap di [`docs/DEPLOYMENT-REDUNDANCY.md`](docs/DEPLOYMENT-REDUNDANCY.md).
+Ikuti runbook lengkap di [`docs/operasional/DEPLOYMENT-REDUNDANCY.md`](docs/operasional/DEPLOYMENT-REDUNDANCY.md).
 
 ## Dokumentasi
 
@@ -304,12 +304,12 @@ Indeks lengkap ada di [`docs/README.md`](docs/README.md).
 - [`docs/produk/USE-CASE-AtCell.md`](docs/produk/USE-CASE-AtCell.md): kemampuan per aktor, dari membuka web sampai semua menu portal, plus relasi antarkemampuan.
 - [`docs/produk/requirement-2.0.md`](docs/produk/requirement-2.0.md): SRS aktif yang memuat aktor dan kebutuhan aplikasi.
 - [`docs/arsip/requirement.md`](docs/arsip/requirement.md): SRS v1 yang dipertahankan sebagai arsip. Acuan aktif tetap `docs/produk/requirement-2.0.md`.
-- [`docs/DEPLOYMENT-REDUNDANCY.md`](docs/DEPLOYMENT-REDUNDANCY.md): deployment, migration, DNS, akses panel, backup, restore, dan rollout.
-- [`docs/DB-INTEGRITY.md`](docs/DB-INTEGRITY.md): usulan aturan integritas database dan runbook verifikasinya.
-- [`docs/SECRET-ROTATION.md`](docs/SECRET-ROTATION.md): urutan mengganti secret yang pernah bocor, lengkap dengan verifikasinya.
-- [`docs/CSP.md`](docs/CSP.md): cara kerja Content-Security-Policy berbasis nonce, directive yang dipakai, dan alasan setiap keputusan.
-- [`docs/VPS-HARDENING.md`](docs/VPS-HARDENING.md): audit host production dan langkah pengerasannya, untuk direview manusia sebelum dijalankan.
-- [`docs/ANDROID-APP.md`](docs/ANDROID-APP.md): build, signing, dan verifikasi Digital Asset Links untuk aplikasi Android `my.id.atcell`.
-- [`docs/STAF.md`](docs/STAF.md): panduan staf untuk publikasi model tanpa stok dan uji alur portal ber-kredensial.
+- [`docs/operasional/DEPLOYMENT-REDUNDANCY.md`](docs/operasional/DEPLOYMENT-REDUNDANCY.md): deployment, migration, DNS, akses panel, backup, restore, dan rollout.
+- [`docs/operasional/DB-INTEGRITY.md`](docs/operasional/DB-INTEGRITY.md): usulan aturan integritas database dan runbook verifikasinya.
+- [`docs/operasional/SECRET-ROTATION.md`](docs/operasional/SECRET-ROTATION.md): urutan mengganti secret yang pernah bocor, lengkap dengan verifikasinya.
+- [`docs/operasional/CSP.md`](docs/operasional/CSP.md): cara kerja Content-Security-Policy berbasis nonce, directive yang dipakai, dan alasan setiap keputusan.
+- [`docs/operasional/VPS-HARDENING.md`](docs/operasional/VPS-HARDENING.md): audit host production dan langkah pengerasannya, untuk direview manusia sebelum dijalankan.
+- [`docs/operasional/ANDROID-APP.md`](docs/operasional/ANDROID-APP.md): build, signing, dan verifikasi Digital Asset Links untuk aplikasi Android `my.id.atcell`.
+- [`docs/operasional/STAF.md`](docs/operasional/STAF.md): panduan staf untuk publikasi model tanpa stok dan uji alur portal ber-kredensial.
 - [`docs/STATUS.md`](docs/STATUS.md): status repo, backlog yang masih terbuka, dan keputusan owner.
 

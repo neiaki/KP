@@ -23,7 +23,7 @@ Dua mode berjalan berdampingan:
   tersedia; cek env dan `/api/health/ready`.
 
 PRD di `docs/produk/PRD-AtCell.md`; runbook deployment di
-`docs/DEPLOYMENT-REDUNDANCY.md`. Peta modul dan sumber kebenaran per area ada di
+`docs/operasional/DEPLOYMENT-REDUNDANCY.md`. Peta modul dan sumber kebenaran per area ada di
 `docs/agents/project-map.md`; backlog multi-sesi di `docs/STATUS.md`.
 
 ## Perintah

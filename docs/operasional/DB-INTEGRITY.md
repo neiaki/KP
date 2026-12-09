@@ -488,7 +488,7 @@ dari database bersih.
 ## 8. Verifikasi migrasi usulan
 
 Migrasi usulan ada di
-`docs/migrations-proposed/20261025090000_db_integrity.sql`. File itu belum masuk
+`docs/operasional/migrations-proposed/20261025090000_db_integrity.sql`. File itu belum masuk
 `supabase/migrations/` dan belum dijalankan.
 
 ### 8.1 Sebelum menerapkan
@@ -502,7 +502,7 @@ Ambil snapshot lebih dulu, jalankan guard di bagian 6, lalu:
 
 ```bash
 psql "$VERIFY_DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction \
-  -f docs/migrations-proposed/20261025090000_db_integrity.sql
+  -f docs/operasional/migrations-proposed/20261025090000_db_integrity.sql
 ```
 
 Kalau ada error, transaksi harus rollback. Jangan memaksa dengan

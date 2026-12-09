@@ -52,7 +52,7 @@ const POLA_TOKEN = [
   /sb_publishable_[A-Za-z0-9_-]{10,}/,
   /\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}/,
   // gh[pousr] mencakup personal, oauth, user, server, dan refresh.
-  // docs/SECRET-ROTATION.md sudah memakai kelas yang sama sejak awal.
+  // docs/operasional/SECRET-ROTATION.md sudah memakai kelas yang sama sejak awal.
   /gh[pousr]_[A-Za-z0-9]{20,}/,
   /github_pat_[A-Za-z0-9_]{20,}/,
   /sk_live_[A-Za-z0-9]{10,}/,
@@ -90,7 +90,7 @@ const POLA_URL_KREDENSIAL = new RegExp(
 // dokumentasi, bukan password sungguhan. Password sungguhan
 // selalu string acak, jadi tidak mungkin menabrak daftar ini.
 // Nilai yang mengandung metakarakter regex bukan kredensial.
-// Contohnya pola pencarian di docs/SECRET-ROTATION.md yang memang
+// Contohnya pola pencarian di docs/operasional/SECRET-ROTATION.md yang memang
 // dipakai untuk mencari kebocoran.
 const POLA_BUKAN_NILAI = /[[\]()\\.*+?|]/;
 

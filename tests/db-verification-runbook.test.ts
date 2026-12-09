@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
  */
 
 const runbook = readFileSync(
-  new URL("../docs/DB-INTEGRITY.md", import.meta.url),
+  new URL("../docs/operasional/DB-INTEGRITY.md", import.meta.url),
   "utf8"
 );
 

@@ -280,7 +280,7 @@ curl -s https://atcell.my.id/id/catalog \
 
 Angka harus lebih dari 0. Kalau 0, database terjangkau tetapi snapshot gagal
 dibaca. Lihat bagian "Verifikasi etalase di HTML" di
-`docs/DEPLOYMENT-REDUNDANCY.md`.
+`docs/operasional/DEPLOYMENT-REDUNDANCY.md`.
 
 ### Langkah 4: bersihkan berkas sementara
 
@@ -363,7 +363,7 @@ eskalasi ke Supabase support dan jangan menyentuh VPS lebih jauh.
 
 - `scripts/atcell-db-reaper.sh`: skrip reaper.
 - `tests/reaper-durability.test.ts`: test fallback dan terminasi.
-- `docs/DEPLOYMENT-REDUNDANCY.md`: runbook deployment, bagian
+- `docs/operasional/DEPLOYMENT-REDUNDANCY.md`: runbook deployment, bagian
   "Pembersih koneksi pooler (reaper)".
 - `docs/STATUS.md`: N15 (insiden pooler), N16 (driver `postgres`), N8 (preview
   Vercel).

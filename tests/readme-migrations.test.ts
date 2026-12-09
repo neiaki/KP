@@ -8,7 +8,7 @@ import { readFile, readdir } from "node:fs/promises";
  * ada dengan nama itu (yang sebenarnya 0004_align_schema_contract.sql).
  *
  * tests/deployment-runbook.test.ts sudah menjaga hal yang sama untuk
- * docs/DEPLOYMENT-REDUNDANCY.md. README tidak dijaga, jadi kelas cacat yang
+ * docs/operasional/DEPLOYMENT-REDUNDANCY.md. README tidak dijaga, jadi kelas cacat yang
  * sama masih bisa muncul lagi di sana tanpa apa pun yang gagal.
  *
  * README sengaja tidak didokumentasikan sebagai daftar per berkas, karena
@@ -63,8 +63,8 @@ test("README mengarahkan operator ke daftar migrasi yang lengkap", () => {
   );
   assert.match(
     readme,
-    /docs\/DEPLOYMENT-REDUNDANCY\.md/,
-    "README harus menunjuk ke docs/DEPLOYMENT-REDUNDANCY.md sebagai sumber urutan migrasi"
+    /docs\/operasional\/DEPLOYMENT-REDUNDANCY\.md/,
+    "README harus menunjuk ke docs/operasional/DEPLOYMENT-REDUNDANCY.md sebagai sumber urutan migrasi"
   );
 });
 

@@ -13,10 +13,10 @@ seharusnyanya.
 
 | Yang | Di mana |
 |-----|---------|
-| Satu-satunya tempat kebijakan dibentuk | [`src/lib/csp.ts`](../src/lib/csp.ts) |
-| Satu-satunya tempat header dipasang | [`src/proxy.ts`](../src/proxy.ts) |
-| Syarat agar nonce cocok | [`src/app/(portal)/layout.tsx`](../src/app/(portal)/layout.tsx) |
-| Test penjaga | [`tests/csp.test.ts`](../tests/csp.test.ts) dan [`tests/csp-doc.test.ts`](../tests/csp-doc.test.ts) |
+| Satu-satunya tempat kebijakan dibentuk | [`src/lib/csp.ts`](../../src/lib/csp.ts) |
+| Satu-satunya tempat header dipasang | [`src/proxy.ts`](../../src/proxy.ts) |
+| Syarat agar nonce cocok | [`src/app/(portal)/layout.tsx`](../../src/app/(portal)/layout.tsx) |
+| Test penjaga | [`tests/csp.test.ts`](../../tests/csp.test.ts) dan [`tests/csp-doc.test.ts`](../../tests/csp-doc.test.ts) |
 
 ## Alur per permintaan
 
@@ -71,7 +71,7 @@ situasi berbeda:
   `getPublicSnapshot()`, jadi nonce gratis dan tidak perlu ada yang diubah.
 - Area portal sebelumnya diprerender, jadi sekarang dipaksa dirender per
   permintaan dengan `export const dynamic = "force-dynamic"` di
-  [`src/app/(portal)/layout.tsx`](../src/app/(portal)/layout.tsx).
+  [`src/app/(portal)/layout.tsx`](../../src/app/(portal)/layout.tsx).
 
 Baris itu tidak boleh dihapus. `tests/csp.test.ts` membacanya langsung dari
 berkas dan menggagalkan test kalau hilang, karena hilangnya tidak menimbulkan
@@ -155,7 +155,7 @@ menyelesaikan masalahnya salah dan harus dihitung ulang, bukan membuka
 `script-src`.
 
 Kalau `NEXT_PUBLIC_SENTRY_DSN` kosong, `Sentry.init` dilewati seluruhnya di
-[`src/instrumentation-client.ts`](../src/instrumentation-client.ts), tidak ada
+[`src/instrumentation-client.ts`](../../src/instrumentation-client.ts), tidak ada
 envelope yang dibuat, dan allowance ini tidak punya efek di deployment yang
 tidak memakai Sentry.
 
@@ -171,12 +171,12 @@ DSN regional tidak hilang diam-diam. Kalau Sentry pindah ke region lain,
 ## Yang sengaja tidak dipakai
 
 - `upgrade-insecure-requests` dibuang. HSTS dengan preload di
-  [`next.config.ts`](../next.config.ts) sudah lebih kuat, sedangkan directive ini
+  [`next.config.ts`](../../next.config.ts) sudah lebih kuat, sedangkan directive ini
   menaikkan alamat `http` jadi `https` juga di localhost, sehingga `next start`
   lokal tidak bisa diuji. Ada test yang menjaga agar directive ini tidak
   diam-diam dikembalikan.
 - `connect-src` tidak dibuka ke host Supabase. `createBrowserClient` di
-  [`src/lib/supabase/client.ts`](../src/lib/supabase/client.ts) tidak punya
+  [`src/lib/supabase/client.ts`](../../src/lib/supabase/client.ts) tidak punya
   pemanggil, semua akses lewat server action. Kalau nanti ada pemanggil, host itu
   wajib ditambahkan beserta test-nya.
 - Host ingest Sentry tidak ditutup. Alasannya ada di bagian
@@ -191,12 +191,12 @@ DSN regional tidak hilang diam-diam. Kalau Sentry pindah ke region lain,
 
 ## Menambah asal baru
 
-1. Tambah hostnya di [`src/lib/csp.ts`](../src/lib/csp.ts), ditulis utuh sebagai
+1. Tambah hostnya di [`src/lib/csp.ts`](../../src/lib/csp.ts), ditulis utuh sebagai
    konstanta bernama, bukan hasil pola. Pola hanya boleh kalau nama hostnya
    benar-benar tidak bisa ditulis utuh, misalnya host ingest Sentry yang
    berisi nomor organisasi dari env; kasus itu harus dijelaskan di depan
    konstantanya.
-2. Tambah test di [`tests/csp.test.ts`](../tests/csp.test.ts) yang memaksa host
+2. Tambah test di [`tests/csp.test.ts`](../../tests/csp.test.ts) yang memaksa host
    itu ada di directive yang tepat.
 3. Kalau host-nya berasal dari env, test juga harus memeriksa arah sebaliknya,
    yaitu env kosong tidak boleh membuat policy karangan.
@@ -221,15 +221,15 @@ Periksa di browser:
 
 ## Berkas terkait
 
-- [`src/lib/csp.ts`](../src/lib/csp.ts): kebijakan dan pembuatan nonce.
-- [`src/proxy.ts`](../src/proxy.ts): pemasangan header dan guard akses portal.
-- [`src/app/(portal)/layout.tsx`](../src/app/(portal)/layout.tsx): syarat render
+- [`src/lib/csp.ts`](../../src/lib/csp.ts): kebijakan dan pembuatan nonce.
+- [`src/proxy.ts`](../../src/proxy.ts): pemasangan header dan guard akses portal.
+- [`src/app/(portal)/layout.tsx`](../../src/app/(portal)/layout.tsx): syarat render
   per permintaan untuk area portal.
-- [`src/lib/print-nota.ts`](../src/lib/print-nota.ts): cetak nota. Dokumen dari
+- [`src/lib/print-nota.ts`](../../src/lib/print-nota.ts): cetak nota. Dokumen dari
   `window.open` mewarisi kebijakan ini, jadi isinya tidak boleh memakai
   `<script>` inline. `win.print()` dipanggil dari luar dokumen itu.
-- [`tests/csp.test.ts`](../tests/csp.test.ts): penjaga perilaku kebijakan.
-- [`tests/csp-doc.test.ts`](../tests/csp-doc.test.ts): penjaga isi dokumen ini
+- [`tests/csp.test.ts`](../../tests/csp.test.ts): penjaga perilaku kebijakan.
+- [`tests/csp-doc.test.ts`](../../tests/csp-doc.test.ts): penjaga isi dokumen ini
   supaya tetap sinkron dengan kode.
 - Panduan resmi Next.js:
   `node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md`.

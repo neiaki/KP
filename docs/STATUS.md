@@ -47,7 +47,7 @@ sini.
 | ID | Task | Blocker |
 |---|---|---|
 | F1 | Aktor audit wajib pada tulis langsung (D3) | Owner pilih fallback `auth.uid()`, cabut tulis langsung, atau ubah NFR-07; butuh migrasi dan uji staging |
-| F2 | Aturan integritas DB bagian A-L | Owner belum menyetujui; SQL ada di `docs/migrations-proposed/` |
+| F2 | Aturan integritas DB bagian A-L | Owner belum menyetujui; SQL ada di `docs/operasional/migrations-proposed/` |
 | F3 | Aturan harga jual minimal sama dengan modal (bagian M) | Keputusan kebijakan harga, termasuk apakah loss leader diizinkan |
 | F4 | Urutan penerapan D3, D2, lalu A-L | Menunggu keputusan D1-D3 dan M |
 | F5 | Tampilkan biaya servis di tracking publik | Keputusan privasi; tracking sekarang hanya status, model, akhir IMEI, garansi, dan waktu |
@@ -63,9 +63,9 @@ sini.
 | N4 | Audit dependensi lanjutan | `@sentry/nextjs` 11.11.0 menutup advisory `glob`; `typescript-eslint` transitive diperbarui 8.71.2 → 8.73.0 melalui rentang kompatibel dan menutup advisory `minimatch`. `bun audit --production` bersih. Audit penuh kini hanya melaporkan `esbuild@0.18.20` moderat melalui loader deprecated milik `drizzle-kit@0.31.11`; versi aman `esbuild` lain juga ada di graph. Hindari override lintas major; tinjau lagi saat upstream Drizzle menghapus loader tersebut |
 | N5 | Update dependensi tertunda | `next` dan `eslint-config-next` dinaikkan dari 16.4.2 ke 16.4.6; rilis 16.4.5 membawa patch keamanan dan 16.4.6 adalah patch LTS terbaru. Lockfile konsisten; CI, security, database contract tests, build image, dan Vercel untuk `2e6e338` lulus. Kandidat lain tetap ditunda bila butuh major atau belum cukup matang |
 | N6 | Branch protection `main` | Required check `verify`, `security`, `database-tests` aktif. Required PR review dan `enforce_admins` ditunda karena repo solo |
-| N15 | Insiden 503 pooler `ClientRead` macet (16 Nov dan 2 Des 2026) | 16 Nov: 16 backend diterminasi + restart. 2 Des: 15 backend berumur 2 hari 6 jam; pool transaction penuh sehingga reaper terjadwal gagal konek lewat 6543 dan situs 503 selama 53,9 jam. Pulih dengan terminasi lewat mode session 5432 + restart container. Reaper diperbaiki: coba `REAPER_DATABASE_URL`, mode session 5432, lalu 6543; hitung+terminasi dalam satu koneksi; ambang 5 menit; dipasang ulang di host. Healthcheck Coolify sudah `/api/health/live`. Image `sha-74ef73c` sudah jalan sejak 3 Des 2026 (pin `0ada80c`), memuat `getPoolStats`, security headers, dan `maxDuration`. Panduan: `docs/INCIDENT-503-POOLER.md`. Sisa: token Telegram watchdog |
+| N15 | Insiden 503 pooler `ClientRead` macet (16 Nov dan 2 Des 2026) | 16 Nov: 16 backend diterminasi + restart. 2 Des: 15 backend berumur 2 hari 6 jam; pool transaction penuh sehingga reaper terjadwal gagal konek lewat 6543 dan situs 503 selama 53,9 jam. Pulih dengan terminasi lewat mode session 5432 + restart container. Reaper diperbaiki: coba `REAPER_DATABASE_URL`, mode session 5432, lalu 6543; hitung+terminasi dalam satu koneksi; ambang 5 menit; dipasang ulang di host. Healthcheck Coolify sudah `/api/health/live`. Image `sha-74ef73c` sudah jalan sejak 3 Des 2026 (pin `0ada80c`), memuat `getPoolStats`, security headers, dan `maxDuration`. Panduan: `docs/operasional/INCIDENT-503-POOLER.md`. Sisa: token Telegram watchdog |
 | N16 | Error produksi Sentry `KP-1` (`57014` dari `GET /api/health/ready`) | Selesai 2 Des 2026: `postgres` dinaikkan ke 4.1.1 (pin eksak) dan `max_pipeline: 1` + `query_timeout: 15` ditambahkan di `src/db/client.ts`. Driver 4.x memuat tipe di pool, jadi `fetchArrayTypes()` tidak lagi menjadi unhandled rejection saat `statement_timeout` 8 detik terpicu. Gate penuh lulus (887 test, tsc, lint, build). `text[]` pada `getPublicInventory` tetap terbaca sebagai array tanpa normalisasi manual |
-| N7 | Backup off-site dan backup objek Storage | Butuh passphrase, `rclone`/endpoint upload, dan bukti restore. Lihat `DEPLOYMENT-REDUNDANCY.md` |
+| N7 | Backup off-site dan backup objek Storage | Butuh passphrase, `rclone`/endpoint upload, dan bukti restore. Lihat `operasional/DEPLOYMENT-REDUNDANCY.md` |
 | N8 | Isolasi preview Vercel dari database production | Selesai 2 Des 2026: `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` kini hanya menargetkan environment production. Preview memakai mode demo lokal, jadi tidak bisa lagi memenuhi pool production. Preview yang butuh data nyata harus memakai project Supabase terpisah |
 | N9 | Pastikan proxy menimpa `X-Forwarded-Host` | Perlu verifikasi ops di Coolify/Traefik |
 | N10 | Keputusan exclusion angka lab Lighthouse | Menunggu owner; angka jaringan nyata sudah baik |
@@ -126,9 +126,9 @@ ingin ditutup.
 1. Owner memutuskan D1, D2, D3, dan bagian M.
 2. Kalau D3 disetujui, terapkan migrasi aktor audit lebih dulu.
 3. Kalau D2 disetujui, terapkan `completed_at` dan backfill.
-4. Terapkan aturan bisnis A-L dari `docs/migrations-proposed/` secara terpisah.
+4. Terapkan aturan bisnis A-L dari `docs/operasional/migrations-proposed/` secara terpisah.
 5. Bagian M hanya kalau loss leader dilarang.
-6. Setelah setiap migrasi, jalankan `DB-INTEGRITY.md` dan catat hasilnya.
+6. Setelah setiap migrasi, jalankan `operasional/DB-INTEGRITY.md` dan catat hasilnya.
 
 ### M: harga jual di atas modal
 

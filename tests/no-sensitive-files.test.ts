@@ -60,7 +60,7 @@ const POLA_TERLARANG: { pola: RegExp; contoh: string[]; harusBoleh: string[] }[]
   {
     pola: /\.jks$/i,
     contoh: ["atcell-release.jks", "android/keystore.jks", "release.JKS"],
-    harusBoleh: ["docs/ANDROID-APP.md", "android/build.gradle"],
+    harusBoleh: ["docs/operasional/ANDROID-APP.md", "android/build.gradle"],
   },
   {
     pola: /\.(keystore|p12|pfx|p8|asc|gpg)$/i,
@@ -76,7 +76,7 @@ const POLA_TERLARANG: { pola: RegExp; contoh: string[]; harusBoleh: string[] }[]
     // Bentuk huruf besar wajib ikut, karena pencocokan .gitignore hanya
     // case-sensitive saat `git add` pertama kali di filesystem yang begitu.
     // release.JKS lolos dari pola *.jks kalau polanya tidak ditulis per huruf.
-    harusBoleh: ["docs/CSP.md", "scripts/verify-pinning.sh"],
+    harusBoleh: ["docs/operasional/CSP.md", "scripts/verify-pinning.sh"],
   },
   {
     pola: /\.key$/i,
@@ -100,7 +100,7 @@ const POLA_TERLARANG: { pola: RegExp; contoh: string[]; harusBoleh: string[] }[]
   {
     pola: /(^|\/)\.secrets([\/.]|$)/i,
     contoh: [".secrets", ".secrets/prod.env", "deploy/.secrets.json"],
-    harusBoleh: ["docs/SECRET-ROTATION.md", "src/lib/secrets-helper.ts"],
+    harusBoleh: ["docs/operasional/SECRET-ROTATION.md", "src/lib/secrets-helper.ts"],
   },
   {
     pola: /\.pem$/i,

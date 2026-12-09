@@ -48,7 +48,7 @@ const closeGrantsMigration = await readFile(
 );
 const validations = await readFile(repoFile("../src/lib/validations.ts"), "utf8");
 const storageActions = await readFile(repoFile("../src/lib/actions/storage.ts"), "utf8");
-const runbook = await readFile(repoFile("../docs/DEPLOYMENT-REDUNDANCY.md"), "utf8");
+const runbook = await readFile(repoFile("../docs/operasional/DEPLOYMENT-REDUNDANCY.md"), "utf8");
 
 /** Bucket yang isinya milik pelanggan, bukan aset publik. */
 const BUCKET_PRIBAT = ["service-photos", "trade-in-photos"] as const;

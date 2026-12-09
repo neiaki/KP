@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
  *      menjalankan replay apa pun; mendeteksinya lebih awal persis sama
  *      nilainya.
  *   3. Bukti executor-nya sudah ada: `begin; ... rollback;` di dalam
- *      `docs/DEPLOYMENT-REDUNDANCY.md` di langkah idempotensi. Test ini
+ *      `docs/operasional/DEPLOYMENT-REDUNDANCY.md` di langkah idempotensi. Test ini
  *      menjaga supaya langkah itu tidak diam-diam berubah makna.
  *
  * Jadi ini bukan test yang lebih lemah dari uji live: ia mengunci sumbernya,

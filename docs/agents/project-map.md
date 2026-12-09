@@ -11,7 +11,7 @@ sumber kebenaran dengan cepat.
 |---|---|
 | Cara membangun, menguji, dan batasan perubahan | `package.json`, `AGENTS.md` |
 | Kebutuhan produk | `docs/produk/PRD-AtCell.md` dan `docs/produk/requirement-2.0.md` |
-| Perilaku operasional production | `docs/DEPLOYMENT-REDUNDANCY.md` |
+| Perilaku operasional production | `docs/operasional/DEPLOYMENT-REDUNDANCY.md` |
 | Schema production | `supabase/migrations/` dalam urutan nama berkas |
 | Akses database dari kode | `src/db/schema.ts`, `src/db/client.ts`, `src/types/database.ts` |
 | Tipe domain aplikasi | `src/types/index.ts` |
@@ -36,7 +36,7 @@ runbook dan test yang menjaga urutannya.
 | Ikon dan aset brand | navbar, portal layout, login, ikon PWA, OG image | `src/lib/brand-logo.tsx` (sumber tunggal geometri logo), `public/brand/` |
 | Database | Server Actions | `src/db/schema.ts`, `src/db/client.ts`, migration di `supabase/migrations/` |
 | Health dan integrasi HTTP | `src/app/api/` | `src/lib/health.ts`, `scripts/smoke-deployment.mjs` |
-| Backup dan pemulihan | `scripts/` | `docs/DEPLOYMENT-REDUNDANCY.md`, lalu test terkait di `tests/` |
+| Backup dan pemulihan | `scripts/` | `docs/operasional/DEPLOYMENT-REDUNDANCY.md`, lalu test terkait di `tests/` |
 
 ## Alur data yang perlu dijaga
 

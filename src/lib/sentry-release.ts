@@ -12,7 +12,7 @@
  *
  * Env ini ada karena tag image Coolify adalah sha-<commit>, dan itu satu-satunya
  * tempat yang tahu commit mana yang benar-benar sedang jalan. Env diisi dari
- * tag itu saat deploy, lihat docs/DEPLOYMENT-REDUNDANCY.md.
+ * tag itu saat deploy, lihat docs/operasional/DEPLOYMENT-REDUNDANCY.md.
  */
 
 /** Prefix yang distinguishing agar tidak bentrok dengan project Sentry lain. */
