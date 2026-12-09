@@ -81,6 +81,29 @@ def test_provider_sukses_dilabeli_ai(monkeypatch):
     assert body["deskripsi"] == "Teks dari provider palsu."
 
 
+def test_token_service_wajib_bila_env_terisi(monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_TOKEN", "token-uji")
+    payload = {"brand": "Apple", "model_name": "iPhone 15", "specs": "", "kondisi": "new"}
+    assert client.post("/deskripsi-produk", json=payload).status_code == 401
+    assert client.post(
+        "/deskripsi-produk", json=payload, headers={"X-AI-Service-Token": "salah"}
+    ).status_code == 401
+    assert client.post(
+        "/deskripsi-produk", json=payload, headers={"X-AI-Service-Token": "token-uji"}
+    ).status_code == 200
+    # Healthcheck tetap terbuka: ia tidak membawa data sensitif dan
+    # dibutuhkan Coolify saat service dipromosikan nanti.
+    assert client.get("/health").status_code == 200
+
+
+def test_provider_ai_tanpa_token_ditolak_fail_closed(monkeypatch):
+    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    monkeypatch.setenv("AI_PROVIDER", "openai-compatible")
+    payload = {"brand": "Apple", "model_name": "iPhone 15", "specs": "", "kondisi": "new"}
+    response = client.post("/deskripsi-produk", json=payload)
+    assert response.status_code == 503
+
+
 def test_template_provider_deterministik():
     req = DeskripsiRequest(brand="Xiaomi", model_name="Redmi Note 13", specs="128 GB", kondisi="new")
     provider = TemplateProvider()

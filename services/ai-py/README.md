@@ -30,6 +30,7 @@ satu draf. Keputusan memakai drafnya tetap di Next.js dan manusia.
 | `AI_API_KEY` | kosong | Kunci provider. Tidak pernah di-log dan tidak pernah masuk repo |
 | `AI_MODEL` | `gpt-4o-mini` | Nama model pada provider |
 | `SERVICE_VERSION` | `dev` | Label versi untuk laporan health |
+| `AI_SERVICE_TOKEN` | kosong | Bila terisi, endpoint deskripsi wajib header `X-AI-Service-Token` yang sama dan dokumentasi `/docs` dimatikan. Bila provider AI aktif (`AI_PROVIDER=openai-compatible`) token ini wajib: service menolak dengan 503 daripada terbuka. `/health` tetap terbuka untuk healthcheck |
 
 ## Menjalankan
 
