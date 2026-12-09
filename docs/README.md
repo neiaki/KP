@@ -32,6 +32,7 @@ digantikan, dan usulan yang belum disetujui owner.
 | `operasional/SECRET-ROTATION.md` | How-to / runbook | Aktif | Urutan mengganti secret yang pernah bocor beserta verifikasinya |
 | `operasional/CSP.md` | Explanation + reference | Aktif | Content-Security-Policy berbasis nonce: directive, alasan, dan cara mengujinya |
 | `operasional/ANDROID-APP.md` | How-to / runbook | Aktif | Build, signing, dan Digital Asset Links aplikasi Android `my.id.atcell` |
+| `operasional/MIGRASI-POSTGRES-VPS.md` | Explanation + rencana migrasi | Draf, menunggu keputusan owner | Rencana meninggalkan Supabase ke PostgreSQL dan storage di VPS sendiri: inventaris pemakaian Supabase, pengganti auth dan storage, fase rehearsal sampai cutover, dan keputusan owner yang dibutuhkan |
 | `operasional/STAF.md` | How-to + runbook uji | Aktif | Panduan staf: publikasi model tanpa unit dan uji alur ber-kredensial |
 | `STATUS.md` | Status / backlog | Aktif | Status repo, backlog terbuka, keputusan owner, dan urutan kerja yang disarankan |
 

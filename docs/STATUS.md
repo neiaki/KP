@@ -116,6 +116,13 @@ sini.
 | N13 | Perbaiki urutan `lower()` dan `regexp_replace` di `handle_new_user` | Migrasi `20261122101041_fix_handle_new_user_lower_order.sql` memperbaiki trigger dan fallback format username. Tidak mengubah username akun lama otomatis; butuh uji staging sebelum diterapkan ke production |
 | N14 | Validasi lead rate limit `cred-user` | Butuh fakta deployment: jumlah replika/container Coolify, kepercayaan `X-Forwarded-For` di Traefik, dan ada-tidaknya WAF. Tanpa itu tetap `needs_validation` |
 
+- Draf migrasi dari Supabase ke PostgreSQL dan storage di VPS disiapkan
+  di `docs/operasional/MIGRASI-POSTGRES-VPS.md`. Statusnya draf
+  menunggu sintesis tujuh agen penilai dan keputusan owner atas daftar
+  di akhir dokumen itu; belum ada fase migrasi yang dijalankan.
+  Pertanyaan pendamping yang ikut dinilai agen: adopsi Cloudflare dan
+  kecukupan Tailwind plus shadcn saat ini.
+
 ## 3. Keputusan owner
 
 ### D1: grafik omzet
