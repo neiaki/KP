@@ -2,9 +2,14 @@
 
 Status: **draf persiapan, bukan izin eksekusi.** Dokumen ini disiapkan
 atas permintaan owner yang ingin database dan web berada langsung di
-VPS sendiri dan meninggalkan Supabase. Sintesis dari tujuh agen
-penilai independen dan keputusan owner atas poin-poin di bagian akhir
-harus melengkapi dokumen ini sebelum fase apa pun dijalankan.
+VPS sendiri dan meninggalkan Supabase. Tujuh agen penilai independen
+(strategi polyglot, biaya, arsitektur migrasi, keamanan DB, Cloudflare,
+UI, dan strategi produk) sudah menilai rencana ini; gerbang hasil
+penilaian mereka ada di bagian "Gerbang tujuh agen" di bawah.
+Rekomendasi sintesisnya: **belum migrasi sekarang**. Kerjakan dulu
+antrean fondasi yang sudah tertulis di `docs/STATUS.md`, dan jalankan
+Fase 1 (perapian query ke Drizzle) yang berguna meskipun migrasi
+ditunda atau dibatalkan.
 
 ## Ringkasan keputusan yang sedang disiapkan
 
@@ -181,30 +186,117 @@ backup restore di VPS terbukti dari drill terjadwal.
   semua itu menjadi tugas operator sendiri, tertulis sebagai runbook
   atau tidak sama sekali.
 
+## Pilihan bentuk stack pengganti (hasil penilaian arsitek migrasi)
+
+Tiga bentuk dinilai, satu yang direkomendasikan bila migrasi kelak
+dijalankan:
+
+- **A. Self-host seluruh stack Supabase resmi.** Dokumentasi resmi
+  menyebut minimum 4 GB RAM dan 2 core. VPS saat ini 2 GB, jadi opsi
+  ini mustahil tanpa upgrade VPS, dan pada hakikatnya memindahkan
+  Supabase ke rumah sendiri, bukan keluar darinya.
+- **B. GoTrue standalone saja.** Lebih hemat daripada A, tetapi
+  tetap satu service auth yang harus di-upgrade sendiri, butuh
+  reverse-proxy prefix, dan semua sesi aktif gugur bila JWT secret
+  berganti.
+- **C. PostgreSQL polos + auth di dalam Next.js + berkas di disk
+  lokal (direkomendasikan untuk satu VPS).** `profiles` menjadi tabel
+  user dengan kolom hash bcrypt yang dimigrasi dari GoTrue (UUID
+  dipertahankan persis), login username yang ada diporting langsung,
+  sesi adalah cookie httpOnly sendiri, dan foto privat dilayani
+  endpoint HMAC 600 detik dengan aturan wewenang yang sama persis
+  dengan `signPhotoPaths` sekarang. Database bisnis hari ini sudah
+  memakai Drizzle langsung dan tidak ada Realtime, jadi permukaan
+  cutover sore ini jauh lebih kecil daripada aplikasi Supabase pada
+  umumnya. Harga yang dibayar: RLS hilang sebagai lapis kedua, dan
+  setiap query wajib membawa predikat kepemilikan eksplisit.
+
+## Gerbang tujuh agen (semua wajib sebelum Fase 4)
+
+Sintesis dari tujuh penilai independen menyimpulkan migrasi belum
+layak sekarang. Gerbang berikut adalah syarat tertulisnya, bukan
+saran opsional:
+
+1. **Backup off-site terbukti dulu (N7).** Passphrase dibuat dan
+   di-escrow di luar host, tujuan upload terpasang, dan satu restore
+   penuh dari salinan off-site ke mesin bersih berhasil dua kali
+   dengan waktu terukur. Backup yang belum dipulihkan belum disebut
+   cadangan.
+2. **Staging hijau (N1) dan trigger akun beres (N13).** Auth,
+   Storage, dan RLS terverifikasi di staging, bukan hanya PostgreSQL
+   polos; migrasi `handle_new_user` terpasang dan teruji sebelum
+   subsistemnya diganti.
+3. **Schema beku.** Keputusan D1 sampai D4 dan M diambil lebih dulu.
+   Migrasi platform dan migrasi schema integritas tidak pernah
+   berjalan bersamaan.
+4. **RPO/RTO dinyatakan dan diterima.** Tanpa WAL archiving, data
+   yang bisa hilang adalah satu interval dump harian. Bila itu tidak
+   bisa diterima, WAL archiving dibangun dan dibuktikan dulu.
+5. **Memori diukur, bukan ditebak.** Puncak RAM tiap container dari
+   `docker stats` selama tujuh hari, batas memori disetel dan
+   terverifikasi bukan nol, dan ruang untuk PostgreSQL dibuktikan
+   muat di VPS 2 GB atau keputusan upgrade VPS diambil sadar.
+6. **Jaringan dan akses ditutup.** Daftar aturan security group cloud
+   terbaca dari konsol, keputusan panel Coolify diambil, PostgreSQL
+   tanpa port publik terbukti dari luar host, dan berkas
+   `postgresql.conf`/`pg_hba.conf` yang sudah disanitasi masuk repo.
+7. **Role database terpisah.** Aplikasi memakai role non-superuser
+   minimum; backup, migrasi, reaper/admin, dan monitoring masing-
+   masing punya kredensial sendiri. Prosedur rotasi ditulis untuk
+   bentuk koneksi baru.
+8. **Pooling diputuskan tertulis.** Tanpa pooler untuk cutover
+   pertama dengan `max_connections` dan reserved connections yang
+   disetel terhadap hitungan 1 proses kali pool aplikasi, plus
+   trigger tertulis kapan PgBouncer menjadi wajib. Target reaper
+   diadaptasi dari backend pooler menjadi transaksi idle aplikasi.
+9. **Runbook disk penuh ada dan dilatih.** Urutan reklamasi aman yang
+   tidak menyentuh volume/WAL, jalur restart dan verifikasi
+   PostgreSQL pasca-crash, dan akses konsol provider tercatat.
+10. **Pager hidup.** Token Telegram watchdog terisi dan terbukti
+    terkirim, ditambah monitor dari luar host, sebelum database
+    production pindah ke host yang sama dengan aplikasinya.
+11. **Ekonomi jujur tertulis.** Penghematan langganan dibandingkan
+    biaya VPS lebih besar dan jam on-call owner. Bila angkanya kalah
+    oleh satu insiden downtime, rencana ini berhenti di atas kertas.
+12. **Rehearsal dan titik balik.** Restore terukur dua kali di
+    staging, gerbang hitung baris sumber sama dengan target, titik
+    go/no-go sebelum transaksi produksi pertama, dan Supabase lama
+    dipertahankan utuh tidak tertulis selama masa soak.
+
 ## Dua pertanyaan lain yang menyertai
 
 ### Cloudflare
 
-Proyek ini saat ini tidak memakai Cloudflare sama sekali: DNS dan TLS
-dipegang jalur VPS/Traefik, tidak ada WAF, Turnstile, atau cache CDN.
-Dokumen ini tidak memutuskan adopsi Cloudflare. Penilaian awal yang
-masih harus diadu dengan tujuh agen: Cloudflare paling relevan untuk
-WAF dan rate limiting terkelola, Turnstile di form publik, dan
-menyembunyikan origin; paling tidak relevan sebagai pengganti
-database atau storage aplikasi. Urutan dan risiko interaksinya dengan
-cookie subdomain `login.`/`portal.` dibahas terpisah.
+Proyek ini saat ini tidak memakai Cloudflare sama sekali: DNS di
+MyDomaiNesia, TLS dan routing di Traefik/Coolify, tidak ada WAF,
+Turnstile, atau cache CDN. Vonis evaluator: adopsi terbatas Free plan
+layak bertahap, bukan wajib. Urutan nilainya: R2 sebagai tujuan
+backup off-site untuk menutup N7 tanpa mengubah aplikasi, lalu DNS
+proxied plus WAF dan cache statis hanya setelah asal dikunci
+(Authenticated Origin Pulls atau firewall allowlist) dan pembacaan IP
+klien diperbaiki, karena pola `X-Forwarded-For` terakhir runtuh di
+belakang Cloudflare. Turnstile hanya bila spam signup terbukti, dan
+Tunnel penuh hanya sebagai tahap panel terpisah. Cloudflare tidak
+menyelesaikan item N9, N14, atau N15 dengan sendirinya, tidak boleh
+men-cache HTML, dan R2 sebagai pengganti storage foto utama tidak
+direkomendasikan sekarang.
 
 ### UI: Tailwind, shadcn, dan Radix
 
 Fakta repo saat ini: `src/components/ui/` hanya berisi empat komponen
 presentasi (badge, button, card, input), tidak ada satu pun pemakaian
-Radix di `src/`, dan selebihnya UI dibangun langsung dengan Tailwind
-di komponen fitur. Jadi pertanyaannya bukan "tambah Radix atau tidak"
-secara umum, melainkan komponen interaktif komplek apa yang pertama
-dibutuhkan (dialog, select, tabel data, grafik dashboard) dan
-primitif mana yang dipilih saat itu. Penilaian awal: menambah Radix
-hanya lewat pola shadcn per komponen saat dibutuhkan, bukan memasang
-design system kedua secara serentak.
+Radix di `src/`, tidak ada `components.json`, dan selebihnya UI
+dibangun langsung dengan Tailwind di komponen fitur. Vonis evaluator:
+stack sekarang cukup untuk tampilan publik dan tidak perlu Radix
+langsung maupun design system kedua. Celah nyatanya adalah perilaku
+primitif interaktif portal yang masih manual (dialog tanpa focus
+trap, select native luas, satu dropdown bespoke). Jalan masuknya
+adalah komponen lewat CLI shadcn satu per satu bila kebutuhan itu
+muncul, dengan satu fondasi dipilih dan dikunci (Base UI atau Radix,
+jangan campur), satu langkah pemetaan token alias upstream ke token
+lokal, lalu prioritas Dialog/AlertDialog dan Select/Combobox.
+TanStack Table dan Recharts via shadcn chart hanya masuk saat
+inventory butuh sortir/filter atau dashboard butuh grafik tren.
 
 ## Keputusan owner sebelum Fase 1
 
