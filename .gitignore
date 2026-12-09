@@ -131,3 +131,15 @@ next-env.d.ts
 
 # draf dokumen KP lokal, jangan commit
 /docs/*.docx
+
+# data pribadi lokal, jangan pernah commit atau push
+# Folder gitignore/ di root adalah brankas lokal yang isinya data pribadi
+# (berisi LAPORAN). File hasil scraping dan artefak browser lokal juga
+# bagian dari data pribadi: sekali ter-commit, isinya tersimpan di history
+# git selamanya walau file-nya dihapus pada commit berikutnya.
+/gitignore/
+/LAPORAN/
+/jina.txt
+/rf.cookies
+/rf_*
+/public/dokumentasi/
