@@ -280,7 +280,7 @@ Aturan guard persis seperti `src/lib/access.ts`: `/portal/account` boleh dibuka 
 
 - Jalur: `/portal/reports`.
 - Isi: kartu Total Unit Selesai Diperbaiki, Unit Sedang Pengerjaan, Omzet Jasa Teknisi (Labor), dan Total Omzet Meja Servis, plus persentase tiket selesai dari total tiket masuk. Rincian berisi kode, model dan pemilik, keluhan, status, sparepart, jasa, total, dan Terakhir Update.
-- Cara kerja saat ini: read-only dari snapshot tiket dan agregat global. Filter rentang tanggal, grup per `technician_id`, dan durasi `created_at` ke `updated_at` belum diimplementasikan; lihat keputusan D1/D2 di [`STATUS.md`](STATUS.md).
+- Cara kerja saat ini: read-only dari snapshot tiket dan agregat global. Filter rentang tanggal, grup per `technician_id`, dan durasi `created_at` ke `updated_at` belum diimplementasikan; lihat keputusan D1/D2 di [`STATUS.md`](../STATUS.md).
 - Aturan: tiket batal dihitung gagal. Tanpa tombol mutasi.
 
 ### Admin dapat pantau status unit

@@ -7,10 +7,10 @@ spesifikasi produk, acuan teknis, atau runbook operasional.
 
 | File | Isi |
 |---|---|
-| `PRD-AtCell.md` | Product Requirements Document: visi, fitur inti, user flow, dan arsitektur Next.js + Supabase |
+| `produk/PRD-AtCell.md` | Product Requirements Document: visi, fitur inti, user flow, dan arsitektur Next.js + Supabase |
 | `arsip/requirement.md` | SRS v1: aktor Sales/Teknisi/Pelanggan, modul IMEI, servis, dan trade-in. Dipertahankan sebagai arsip, bukan acuan aktif |
-| `requirement-2.0.md` | SRS aktif: aktor Admin/Owner/Sales/Teknisi/Pelanggan, FR/NFR, etalase multibahasa, dan dashboard |
-| `USE-CASE-AtCell.md` | Kemampuan per aktor dari membuka web sampai seluruh menu portal, tanpa kode bernomor |
+| `produk/requirement-2.0.md` | SRS aktif: aktor Admin/Owner/Sales/Teknisi/Pelanggan, FR/NFR, etalase multibahasa, dan dashboard |
+| `produk/USE-CASE-AtCell.md` | Kemampuan per aktor dari membuka web sampai seluruh menu portal, tanpa kode bernomor |
 
 ## Teknis dan operasional
 
@@ -47,6 +47,6 @@ spesifikasi produk, acuan teknis, atau runbook operasional.
 - `tests/csp-doc.test.ts` menjaga `CSP.md` tetap sinkron dengan
   `src/lib/csp.ts`.
 - Diagram UML sudah dihapus dari repo. Kemampuan per aktor tetap menjadi acuan
-  di `USE-CASE-AtCell.md`.
+  di `produk/USE-CASE-AtCell.md`.
 - Draf editorial lokal di `docs/Diagram/` sengaja di-gitignore dan tidak
   termasuk dokumentasi repo. Jangan menautkan draf itu dari dokumen tracked.

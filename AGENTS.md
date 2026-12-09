@@ -22,7 +22,7 @@ Dua mode berjalan berdampingan:
   `localStorage`. Jangan menganggap Supabase tersambung hanya karena dependency
   tersedia; cek env dan `/api/health/ready`.
 
-PRD di `docs/PRD-AtCell.md`; runbook deployment di
+PRD di `docs/produk/PRD-AtCell.md`; runbook deployment di
 `docs/DEPLOYMENT-REDUNDANCY.md`. Peta modul dan sumber kebenaran per area ada di
 `docs/agents/project-map.md`; backlog multi-sesi di `docs/STATUS.md`.
 

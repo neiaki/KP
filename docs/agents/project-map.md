@@ -10,7 +10,7 @@ sumber kebenaran dengan cepat.
 | Pertanyaan | Sumber utama |
 |---|---|
 | Cara membangun, menguji, dan batasan perubahan | `package.json`, `AGENTS.md` |
-| Kebutuhan produk | `docs/PRD-AtCell.md` dan `docs/requirement-2.0.md` |
+| Kebutuhan produk | `docs/produk/PRD-AtCell.md` dan `docs/produk/requirement-2.0.md` |
 | Perilaku operasional production | `docs/DEPLOYMENT-REDUNDANCY.md` |
 | Schema production | `supabase/migrations/` dalam urutan nama berkas |
 | Akses database dari kode | `src/db/schema.ts`, `src/db/client.ts`, `src/types/database.ts` |

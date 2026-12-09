@@ -66,9 +66,9 @@ test("dokumen acuan ditautkan dari README root", () => {
     "README root harus menunjuk docs/README.md sebagai indeks"
   );
   const aktif = [
-    "PRD-AtCell.md",
-    "USE-CASE-AtCell.md",
-    "requirement-2.0.md",
+    "produk/PRD-AtCell.md",
+    "produk/USE-CASE-AtCell.md",
+    "produk/requirement-2.0.md",
     "DEPLOYMENT-REDUNDANCY.md",
     "SECRET-ROTATION.md",
     "CSP.md",
@@ -159,7 +159,7 @@ test("dokumen tidak menunjuk gambar yang tidak ada di docs/", async () => {
   const isi = new Set(await readdir(docsUrl));
   const bermasalah: string[] = [];
 
-  for (const nama of ["USE-CASE-AtCell.md", "PRD-AtCell.md", "README.md"]) {
+  for (const nama of ["produk/USE-CASE-AtCell.md", "produk/PRD-AtCell.md", "README.md"]) {
     const isiDokumen = await readFile(new URL(`./${nama}`, docsUrl), "utf8");
     for (const cocok of isiDokumen.matchAll(/!\[[^\]]*\]\(\.\/([^)\s]+)\)/g)) {
       const target = cocok[1];
