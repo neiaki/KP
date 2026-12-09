@@ -1,0 +1,6 @@
+# Lingkungan dan artefak Python lokal. Dependensi yang terpasang
+# dibekukan di requirements.txt; venv dibuat ulang dari sana.
+/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

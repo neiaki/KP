@@ -52,15 +52,23 @@ sini.
   dan sengaja di luar image production sampai syarat aktivasi berbasis
   benchmark di README crate terpenuhi. Perbaikan algoritma yang sama
   sudah diterapkan langsung di `src/lib/shop.ts`.
+- Arsitektur polyglot resmi ditetapkan di
+  `docs/agents/polyglot-architecture.md`: TypeScript tetap inti,
+  Go untuk daemon/CLI operasional, Rust untuk komputasi CPU dan PDF,
+  Python untuk AI/data. Pilot Python `services/ai-py/` sudah berjalan
+  sebagai service FastAPI untuk draf deskripsi produk dengan label
+  sumber AI/template dan fallback tanpa API key; belum dipanggil
+  aplikasi Next.js dan belum menyentuh database.
 - Loop engineering diterapkan dengan dua loop: Loop 1 audit read-only
-  terjadwal tiap 6 jam (automation `aut_25ad70eb3001AquSt40S84USvQ`,
-  kedaluwarsa 2027-01-08; tick ikut menjalankan test pilot Go/Rust bila
-  disentuh commit terbaru) dan Loop 2 burn-down backlog yang diawasi
+  terjadwal tiap 6 jam (automation `aut_25ae8f8e9001UM8LaIscW7WN7d`,
+  kedaluwarsa 2027-01-08; tick ikut menjalankan test pilot Go/Rust/Python
+  bila disentuh commit terbaru) dan Loop 2 burn-down backlog yang diawasi
   manusia dengan maker dan checker terpisah serta gate sebagai verifier.
   Protokol, kondisi berhenti, dan larangan loop ada di
-  `docs/agents/loop-engineering.md`. File workflow CI untuk pilot Go
-  dan Rust (`ops-go.yml`, `shop-rs.yml`) masih lokal menunggu tindakan
-  owner karena token sesi pembangunan tidak memiliki scope `workflow`.
+  `docs/agents/loop-engineering.md`. File workflow CI untuk pilot Go,
+  Rust, dan Python (`ops-go.yml`, `shop-rs.yml`, `ai-py.yml`) masih
+  lokal menunggu tindakan owner karena token sesi pembangunan tidak
+  memiliki scope `workflow`.
 
 ## 2. Task aktif
 

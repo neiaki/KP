@@ -37,6 +37,10 @@ runbook dan test yang menjaga urutannya.
 | Database | Server Actions | `src/db/schema.ts`, `src/db/client.ts`, migration di `supabase/migrations/` |
 | Health dan integrasi HTTP | `src/app/api/` | `src/lib/health.ts`, `scripts/smoke-deployment.mjs` |
 | Backup dan pemulihan | `scripts/` | `docs/operasional/DEPLOYMENT-REDUNDANCY.md`, lalu test terkait di `tests/` |
+| Kebijakan polyglot | `docs/agents/polyglot-architecture.md` | Matriks bahasa per pekerjaan dan aturan service tepi; inti aplikasi tetap TypeScript |
+| Pilot Go ops | `services/ops-go/` | `cmd/atcell-ops/` untuk watchdog, reaper, smoke, dan restore-storage verify; README service memegang status shadow dan checklist promosi |
+| Pilot Rust katalog | `services/shop-rs/` | `src/lib.rs` cermin algoritma `src/lib/shop.ts`; belum terhubung ke aplikasi |
+| Pilot Python AI | `services/ai-py/` | `app/main.py` endpoint deskripsi produk; belum dipanggil aplikasi dan belum menyentuh database |
 
 ## Alur data yang perlu dijaga
 

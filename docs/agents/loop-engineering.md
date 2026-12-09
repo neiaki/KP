@@ -37,11 +37,12 @@ Rujukan:
 
 ## Loop 1: Audit read-only (terjadwal otomatis)
 
-Automation `aut_25ad70eb3001AquSt40S84USvQ`, berjalan tiap 6 jam sampai
+Automation `aut_25ae8f8e9001UM8LaIscW7WN7d`, berjalan tiap 6 jam sampai
 2027-01-08, lalu berhenti sendiri. Prompt yang dikirim scheduler
 memuat konteks penuh karena tick berikutnya tidak membaca percakapan
-ini. Automation lama `aut_25ad30e31001pB00XDzPq26VH5` sudah dihapus dan
-digantikan yang ini supaya tick ikut memeriksa pilot Go dan Rust.
+ini. Automation sebelumnya `aut_25ad70eb3001AquSt40S84USvQ` sudah
+dihapus dan digantikan yang ini supaya tick ikut memeriksa pilot Go,
+Rust, dan Python.
 
 Satu tick hanya boleh:
 
@@ -55,7 +56,9 @@ Satu tick hanya boleh:
    menjalankan `go vet` dan `go test` pilot secara lokal. Bila
    menyentuh `services/shop-rs/`, menjalankan `cargo test` hanya bila
    cargo user-local sudah tersedia; bila tidak tersedia, tick mencatat
-   itu tanpa memasang toolchain apa pun.
+   itu tanpa memasang toolchain apa pun. Bila menyentuh
+   `services/ai-py/` dan `.venv` ada di sana, menjalankan pytest pilot
+   Python; bila tidak ada, tick mencatat itu tanpa memasang apa pun.
 6. Melaporkan ringkas apa yang berubah sejak tick sebelumnya.
 
 Tick otomatis dilarang mengedit, mengcommit, atau mempush kode;
@@ -66,11 +69,11 @@ tanda `MEMBUTUH HUMAN`. Bila semua bersih, tick melaporkan singkat
 bahwa tidak ada tindakan yang perlu diambil.
 
 Cara berhenti lebih awal: minta pause atau delete automation
-`aut_25ad70eb3001AquSt40S84USvQ` di percakapan mana pun, atau pause dari
+`aut_25ae8f8e9001UM8LaIscW7WN7d` di percakapan mana pun, atau pause dari
 daftar automation. Automation ini tidak menjalankan kode atas nama
 tick; ia hanya mengirim prompt audit ke sesi ini, dan satu-satunya
-eksekusi yang diizinkan prompt itu adalah test lokal pilot Go/Rust
-yang tercatat di langkah 5 di atas.
+eksekusi yang diizinkan prompt itu adalah test lokal pilot
+Go/Rust/Python yang tercatat di langkah 5 di atas.
 
 ## Loop 2: Burn-down backlog (diawasi manusia, manual)
 
