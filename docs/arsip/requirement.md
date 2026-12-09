@@ -1,7 +1,7 @@
 # Software Requirements Specification (SRS) - Sistem Toko Handphone
 
 > DOKUMEN DIGANTIKAN. Jangan dipakai sebagai acuan. Versi aktif adalah
-> `requirement-2.0.md` yang menambah aktor Admin/Owner, modul etalase publik
+> `docs/requirement-2.0.md` yang menambah aktor Admin/Owner, modul etalase publik
 > multibahasa, dashboard, dan ID kebutuhan FR-xxx/NFR-xxx. Berkas ini
 > dipertahankan hanya sebagai arsip sejarah v1.
 

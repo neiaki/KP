@@ -46,7 +46,9 @@ test("indeks docs menyebut setiap dokumen yang ada", () => {
 });
 
 test("indeks docs tidak menyebut dokumen yang sudah tidak ada", () => {
-  const disebut = [...indeks.matchAll(/`([\w.-]+\.md)`/g)].map((m) => m[1]);
+  const disebut = [...indeks.matchAll(/`([\w./-]+\.md)`/g)]
+    .map((m) => m[1])
+    .filter((n) => !n.startsWith("."));
   const tidakAda = disebut.filter((n) => !dokumen.includes(n));
   assert.deepEqual(
     tidakAda,

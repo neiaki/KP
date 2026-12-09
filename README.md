@@ -303,7 +303,7 @@ Indeks lengkap ada di [`docs/README.md`](docs/README.md).
 - [`docs/PRD-AtCell.md`](docs/PRD-AtCell.md): vision, kebutuhan, fitur, user flow, dan rancangan arsitektur.
 - [`docs/USE-CASE-AtCell.md`](docs/USE-CASE-AtCell.md): kemampuan per aktor, dari membuka web sampai semua menu portal, plus relasi antarkemampuan.
 - [`docs/requirement-2.0.md`](docs/requirement-2.0.md): SRS aktif yang memuat aktor dan kebutuhan aplikasi.
-- [`docs/requirement.md`](docs/requirement.md): SRS v1 yang dipertahankan sebagai arsip. Acuan aktif tetap `docs/requirement-2.0.md`.
+- [`docs/arsip/requirement.md`](docs/arsip/requirement.md): SRS v1 yang dipertahankan sebagai arsip. Acuan aktif tetap `docs/requirement-2.0.md`.
 - [`docs/DEPLOYMENT-REDUNDANCY.md`](docs/DEPLOYMENT-REDUNDANCY.md): deployment, migration, DNS, akses panel, backup, restore, dan rollout.
 - [`docs/DB-INTEGRITY.md`](docs/DB-INTEGRITY.md): usulan aturan integritas database dan runbook verifikasinya.
 - [`docs/SECRET-ROTATION.md`](docs/SECRET-ROTATION.md): urutan mengganti secret yang pernah bocor, lengkap dengan verifikasinya.
