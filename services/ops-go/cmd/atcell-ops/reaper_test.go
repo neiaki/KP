@@ -15,10 +15,10 @@ func TestKandidatReaperUrutanDedupDanSesi(t *testing.T) {
 		aplikasi  string
 		mauLabel  []string
 	}{
-		{"6543 jadi sesi lalu utama", "", "postgres://u:p@host.pooler:6543/postgres", []string{"sesi", "utama"}},
-		{"eksplisit menang dan sesi tetap dari aplikasi", "postgres://u:p@direct:5432/db", "postgres://u:p@host.pooler:6543/postgres", []string{"eksplisit", "sesi", "utama"}},
-		{"port 5432 tidak diubah", "", "postgres://u:p@host.pooler:5432/postgres", []string{"utama"}},
-		{"eksplisit sama dengan utama terdedup", "postgres://u:p@host:5432/db", "postgres://u:p@host:5432/db", []string{"eksplisit"}},
+		{"6543 jadi sesi lalu utama", "", "postgres://u:x@host.pooler:6543/postgres", []string{"sesi", "utama"}},
+		{"eksplisit menang dan sesi tetap dari aplikasi", "postgres://u:x@direct:5432/db", "postgres://u:x@host.pooler:6543/postgres", []string{"eksplisit", "sesi", "utama"}},
+		{"port 5432 tidak diubah", "", "postgres://u:x@host.pooler:5432/postgres", []string{"utama"}},
+		{"eksplisit sama dengan utama terdedup", "postgres://u:x@host:5432/db", "postgres://u:x@host:5432/db", []string{"eksplisit"}},
 	}
 	for _, tc := range kasus {
 		t.Run(tc.nama, func(t *testing.T) {
@@ -33,7 +33,7 @@ func TestKandidatReaperUrutanDedupDanSesi(t *testing.T) {
 			}
 		})
 	}
-	if got := urlSesi("postgres://u:p@host.pooler:6543/postgres?sslmode=require"); !strings.Contains(got, ":5432/postgres") {
+	if got := urlSesi("postgres://u:x@host.pooler:6543/postgres?sslmode=require"); !strings.Contains(got, ":5432/postgres") {
 		t.Fatalf("urlSesi query hilang: %s", got)
 	}
 }
@@ -78,7 +78,7 @@ func TestReaperDryRunTidakPernahTerminasi(t *testing.T) {
 	log := &lineLogger{sink: &logBuf, tag: "atcell-db-reaper"}
 	db := &dbPalsu{count: 3}
 	cfg := reaperConfig{batasMenit: 5, timeoutSec: 5}
-	kandidat := []reaperCandidate{{label: "sesi", url: "postgres://u:p@host:5432/db"}}
+	kandidat := []reaperCandidate{{label: "sesi", url: "postgres://u:x@host:5432/db"}}
 	notifyCalls := 0
 	exit := runReaperCore(cfg, log, kandidat, true, func(string) { notifyCalls++ },
 		func(_ context.Context, _ string) (reaperDB, error) { return db, nil })
@@ -98,7 +98,7 @@ func TestReaperLiveTerminasiSekaliDanNotify(t *testing.T) {
 	log := &lineLogger{sink: &logBuf, tag: "atcell-db-reaper"}
 	db := &dbPalsu{total: 4, killed: 3}
 	cfg := reaperConfig{batasMenit: 5, timeoutSec: 5}
-	kandidat := []reaperCandidate{{label: "utama", url: "postgres://u:p@host:6543/db"}}
+	kandidat := []reaperCandidate{{label: "utama", url: "postgres://u:x@host:6543/db"}}
 	var pesan string
 	exit := runReaperCore(cfg, log, kandidat, false, func(teks string) { pesan = teks },
 		func(_ context.Context, _ string) (reaperDB, error) { return db, nil })
@@ -112,16 +112,16 @@ func TestReaperLiveTerminasiSekaliDanNotify(t *testing.T) {
 
 func TestReaperSemuaKandidatGagalKodeKeluar(t *testing.T) {
 	cfg := reaperConfig{batasMenit: 5, timeoutSec: 5}
-	kandidat := []reaperCandidate{{label: "sesi", url: "postgres://u:RAHASIA@host:5432/db"}}
+	kandidat := []reaperCandidate{{label: "sesi", url: "postgres://u:rahasia@host:5432/db"}}
 	penyambung := func(_ context.Context, _ string) (reaperDB, error) {
-		return nil, errors.New("dial postgres://u:RAHASIA@host:5432/db gagal")
+		return nil, errors.New("dial postgres://u:rahasia@host:5432/db gagal")
 	}
 	var logBuf bytes.Buffer
 	log := &lineLogger{sink: &logBuf, tag: "atcell-db-reaper"}
 	if exit := runReaperCore(cfg, log, kandidat, true, func(string) {}, penyambung); exit != 3 {
 		t.Fatalf("dry exit = %d, mau 3", exit)
 	}
-	if strings.Contains(logBuf.String(), "RAHASIA") {
+	if strings.Contains(logBuf.String(), "rahasia") {
 		t.Fatalf("kata sandi bocor ke log: %s", logBuf.String())
 	}
 	logBuf.Reset()

@@ -1,0 +1,10 @@
+[Unit]
+Description=Tembak reaper Go pilot tiap 5 menit (shadow, dry-run)
+
+[Timer]
+OnCalendar=*:2/5
+Persistent=true
+Unit=atcell-db-reaper-go.service
+
+[Install]
+WantedBy=timers.target

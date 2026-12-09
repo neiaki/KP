@@ -1,0 +1,20 @@
+[Unit]
+Description=At Cell reaper Go pilot (shadow, dry-run secara default)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Sengaja TANPA --live: binary pilot selalu dry-run kecuali operator
+# menjalankannya manual dengan --live di luar unit ini. DATABASE_URL
+# dibaca dari /root/.atcell-ops.env (0600), bukan dari container Coolify
+# seperti skrip shell; lihat bagian perbedaan disengaja di README pilot.
+ExecStart=/usr/local/bin/atcell-ops reaper -log=/var/log/atcell-db-reaper-go-shadow.log
+EnvironmentFile=/root/.atcell-ops.env
+EnvironmentFile=-/root/.atcell-watchdog.env
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/log/atcell-db-reaper-go-shadow.log
+
+[Install]
+WantedBy=multi-user.target

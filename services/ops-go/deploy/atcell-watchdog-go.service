@@ -1,0 +1,21 @@
+[Unit]
+Description=At Cell watchdog Go pilot (shadow, satu tembakan per timer)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Jalur state dan log shadow yang disengaja berbeda dari shell
+# (/var/lib/atcell-watchdog dan /var/log/atcell-watchdog.log). Promosi ke
+# production berarti mengganti dua jalur ini ke milik shell SETELAH cron
+# shell dimatikan, sesuai bagian promosi di README pilot. Jangan pernah
+# menjalankan binary Go dan skrip shell melawan direktori state yang sama
+# secara bersamaan.
+ExecStart=/usr/local/bin/atcell-ops watchdog -state-dir=/var/lib/atcell-watchdog-go-shadow -log=/var/log/atcell-watchdog-go-shadow.log
+EnvironmentFile=-/root/.atcell-watchdog.env
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/atcell-watchdog-go-shadow /var/log/atcell-watchdog-go-shadow.log
+
+[Install]
+WantedBy=multi-user.target

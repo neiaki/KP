@@ -2,6 +2,10 @@ package main
 
 import (
 	"bytes"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -55,6 +59,33 @@ func (h *harnessWatchdog) baca(nama string) string {
 		return ""
 	}
 	return strings.TrimSpace(string(b))
+}
+
+func TestProbeHealthCodePemetaanResolve(t *testing.T) {
+	// Server uji mendengarkan di 127.0.0.1 port acak. URL memakai nama host
+	// palsu dengan port yang sama; tanpa pemetaan resolve dialer akan gagal
+	// DNS, dengan pemetaan ia sampai ke server uji. Ini membuktikan jalur
+	// yang sama dengan curl --resolve di skrip shell.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+	parsed, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := watchdogConfig{
+		url:        fmt.Sprintf("http://example.test:%s/api/health/ready", parsed.Port()),
+		resolve:    fmt.Sprintf("example.test:%s:127.0.0.1", parsed.Port()),
+		timeoutSec: 5,
+	}
+	if got := probeHealthCode(cfg); got != "503" {
+		t.Fatalf("probe dengan resolve = %q, mau 503", got)
+	}
+	cfg.resolve = ""
+	if got := probeHealthCode(cfg); got != "000" {
+		t.Fatalf("probe tanpa resolve ke host palsu = %q, mau 000", got)
+	}
 }
 
 func TestWatchdogSehatRunPertama(t *testing.T) {

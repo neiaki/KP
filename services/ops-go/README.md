@@ -110,3 +110,40 @@ kandidat sesi/utama, kode keluar, redaksi kata sandi dari log).
 - Berhenti bila: ada mismatch paritas yang tidak bisa dijelaskan, butuh
   kredensial production tambahan, atau binary harus menyentuh jalur
   mutasi aplikasi. Rollback selalu berarti kembali ke skrip shell.
+
+## Build rilis dan pemasangan di VPS
+
+Di folder ini `make check` menjalankan gofmt, vet, test, dan build.
+`make checksum` mencetak SHA-256 binary untuk dicocokkan operator di
+VPS sebelum dipasang. Versi binary (`atcell-ops version`) dicetak dari
+SHA commit pendek lewat ldflags.
+
+Pemasangan shadow memakai `deploy/install-shadow.sh`: tanpa flag ia
+dry-run dan hanya mencetak rencana; `--apply` memasang binary ke
+`/usr/local/bin/atcell-ops`, unit systemd bertanda `-go` ke
+`/etc/systemd/system`, direktori state dan log shadow, serta template
+`/root/.atcell-ops.env` kosong bila belum ada. Timer shadow hanya
+menyala dengan `--enable-timers-shadow`. Cron shell tidak disentuh.
+
+## Promosi ke production (cutover, keputusan terpisah)
+
+Promosi bukan kelanjutan otomatis dari shadow. Urutannya:
+
+1. Shadow bersih: tidak ada mismatch perilaku dengan shell pada
+   skenario yang sama selama periode yang disepakati owner, dan reaper
+   Go dry-run melaporkan kandidat yang sama dengan shell.
+2. Backup keadaan sekarang: salin crontab dan direktori
+   `/var/lib/atcell-watchdog` sebelum cutover.
+3. Matikan hanya baris cron watchdog dan reaper shell di crontab VPS.
+4. Arahkan unit Go ke direktori state dan log production yang sama
+   dengan shell (ganti jalur shadow di unit), isi `DATABASE_URL` di
+   `/root/.atcell-ops.env`, dan nyalakan timer Go.
+5. Reaper live pertama tetap diawasi manual: jalankan satu kali
+   dengan `--live` sambil melihat log, jangan langsung percaya timer.
+6. Pantau satu siklus penuh (termasuk satu outage atau satu terminasi
+   nyata bila terjadi) sebelum menyatakan promosi selesai.
+
+Rollback promosi: matikan timer Go, kembalikan baris cron shell,
+kembalikan state directory milik shell. Binary Go dan unitnya boleh
+dibiarkan terpasang dalam keadaan mati; tidak ada data production yang
+dimiliki binary pilot secara eksklusif.
