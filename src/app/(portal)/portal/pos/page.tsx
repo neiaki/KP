@@ -5,7 +5,7 @@ import { useStore } from "@/context/store-context";
 import { formatIDR, formatDate } from "@/lib/utils";
 import { openNotaPrintWindow, buildPosNotaHtml } from "@/lib/print-nota";
 import { uploadPhoto } from "@/lib/actions/storage";
-import { TRADE_IN_MODELS } from "@/lib/trade-in-models";
+import { resolveTradeInOptions } from "@/lib/trade-in-pricing";
 import { UNIT_LABEL_UNKNOWN, unitLabel } from "@/lib/shop";
 import { finalPaymentAmount } from "@/lib/pricing";
 import { phoneDigits } from "@/lib/wa";
@@ -55,6 +55,9 @@ export default function SalesPosPage() {
   // tidak ada di daftar dropdown sehingga yang tampil di layar berbeda dari yang
   // tersimpan.
   const [tradeInBrandModel, setTradeInBrandModel] = useState("");
+  // Pilihan model dari katalog yang bisa diubah staf, sama dengan
+  // halaman trade-in publik. Tanpa katalog, fallback ke daftar bawaan.
+  const tradeInModelOptions = resolveTradeInOptions(products);
   const [tradeInIMEI, setTradeInIMEI] = useState("");
   const [screenGrading, setScreenGrading] = useState<"good" | "minor_scratches" | "cracked" | "replaced">("good");
   const [bodyGrading, setBodyGrading] = useState<"flawless" | "minor_dents" | "heavy_wear">("minor_dents");
@@ -424,7 +427,7 @@ export default function SalesPosPage() {
                     </label>
                     {/* Daftar model sama dengan halaman trade-in publik, jadi
                         staff tidak bisa mengetik model yang tidak ada di
-                        lineup dan Calculate Estimate tidak bisa meleset. */}
+                        katalog dan taksiran tidak bisa meleset. */}
                     <select
                       id="trade-in-model"
                       value={tradeInBrandModel}
@@ -432,11 +435,11 @@ export default function SalesPosPage() {
                       className="flex h-10 w-full rounded-lg border border-line bg-card px-3 py-2 text-xs text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <option value="" disabled>
-                        Pilih seri iPhone
+                        Pilih model HP lama
                       </option>
-                      {TRADE_IN_MODELS.map((model) => (
-                        <option key={model} value={model}>
-                          {model}
+                      {tradeInModelOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.value}
                         </option>
                       ))}
                     </select>

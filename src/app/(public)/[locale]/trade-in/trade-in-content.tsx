@@ -16,12 +16,11 @@ import {
   resolveTradeInTarget,
 } from "@/lib/trade-in-request";
 import {
-  IPHONE_LINEUP,
-  basePriceOf,
-  seriesOf,
-  storageFactor,
+  DEFAULT_TRADE_IN_RULES,
+  estimateTradeIn,
+  resolveTradeInOptions,
   storageLabel,
-} from "@/lib/trade-in-models";
+} from "@/lib/trade-in-pricing";
 
 const MAX_PHOTOS = 4;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -69,15 +68,23 @@ export function TradeInContent({ locale }: { locale: Locale }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState("");
 
-  const activeSeries = seriesOf(deviceModel);
-  const baseOf = (model: string) => basePriceOf(model);
+  // Pilihan model berasal dari katalog yang bisa diubah staf. Selama
+  // snapshot belum tiba (atau katalog kosong), resolveTradeInOptions
+  // memakai daftar bawaan lama supaya halaman tidak pernah kosong.
+  const tradeInOptions = resolveTradeInOptions(products);
+  const effectiveModel = tradeInOptions.some((o) => o.value === deviceModel)
+    ? deviceModel
+    : (tradeInOptions[0]?.value ?? deviceModel);
+  const activeOption =
+    tradeInOptions.find((o) => o.value === effectiveModel) ?? tradeInOptions[0];
+  const activeStorages = activeOption ? activeOption.storages : [128];
 
-  // Storage yang tidak tersedia di seri baru dikembalikan ke default seri itu.
+  // Storage yang tidak tersedia pada model baru dikembalikan ke defaultnya.
   const changeModel = (model: string) => {
     setDeviceModel(model);
-    const next = seriesOf(model);
-    if (!next.storage.includes(storageGb)) {
-      setStorageGb(next.storage.includes(128) ? 128 : next.storage[0]);
+    const next = tradeInOptions.find((o) => o.value === model);
+    if (next && !next.storages.includes(storageGb)) {
+      setStorageGb(next.storages.includes(128) ? 128 : next.storages[0]);
     }
   };
 
@@ -125,26 +132,34 @@ export function TradeInContent({ locale }: { locale: Locale }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const calculateValuation = () => {
-    const base = Math.round(baseOf(deviceModel) * storageFactor(storageGb));
-
-    let multiplier = 1.0;
-    if (screenCondition === "minor_scratches") multiplier -= 0.1;
-    if (screenCondition === "cracked") multiplier -= 0.35;
-
-    if (bodyCondition === "minor_dents") multiplier -= 0.08;
-    if (bodyCondition === "heavy_wear") multiplier -= 0.2;
-
-    if (batteryHealth < 80) multiplier -= 0.1;
-    if (!biometricWorks) multiplier -= 0.25;
-    if (!cameraWorks) multiplier -= 0.2;
-    if (boxIncluded) multiplier += 0.05;
-
-    return Math.max(1000000, Math.round((base * multiplier) / 50000) * 50000);
-  };
+  const calculateValuation = () =>
+    estimateTradeIn(
+      {
+        basePrice: activeOption?.basePrice ?? 3500000,
+        storageGb,
+        screenCondition,
+        bodyCondition,
+        batteryHealth,
+        biometricWorks,
+        cameraWorks,
+        boxIncluded,
+      },
+      DEFAULT_TRADE_IN_RULES
+    );
 
   const estimatedValue = calculateValuation();
-  const deviceLabel = `${deviceModel} ${storageLabel(storageGb)}`;
+  // Selisih terhadap unit target adalah pertanyaan pertama pembeli tukar
+  // tambah: berapa yang masih harus dibayar, atau berapa yang kembali.
+  // Target hanya ada kalau halaman dibuka dari kartu etalase (?unit=).
+  const selisihTarget = target !== null ? target.price - estimatedValue : 0;
+  const androidWaHref = `https://wa.me/${cleanWaNumber(
+    storeSettings.whatsapp_number
+  )}?text=${encodeURIComponent(
+    en
+      ? "Hello At Cell, I want to trade in an Android phone. My model is:"
+      : "Halo At Cell, saya mau tukar tambah HP Android. Model HP saya:"
+  )}`;
+  const deviceLabel = `${effectiveModel} ${storageLabel(storageGb)}`;
   const grade =
     screenCondition === "good" && bodyCondition === "flawless"
       ? en
@@ -169,6 +184,18 @@ export function TradeInContent({ locale }: { locale: Locale }) {
     { key: "minor_dents", label: en ? "Light dents" : "Lecet dikit" },
     { key: "heavy_wear", label: en ? "Heavy wear" : "Lecet berat" },
   ] as const;
+
+  const optionGroups = tradeInOptions.reduce<
+    Array<{ brand: string; options: typeof tradeInOptions }>
+  >((acc, option) => {
+    const group = acc.find((g) => g.brand === option.brand);
+    if (group) group.options.push(option);
+    else acc.push({ brand: option.brand, options: [option] });
+    return acc;
+  }, []);
+  const hasNonAppleOption = tradeInOptions.some(
+    (o) => o.brand.toLowerCase() !== "apple"
+  );
 
   const checks = [
     { checked: biometricWorks, set: setBiometricWorks, label: en ? "Face ID or fingerprint works" : "Face ID atau fingerprint normal" },
@@ -232,29 +259,47 @@ export function TradeInContent({ locale }: { locale: Locale }) {
                 </SectionTitle>
               </CardHeader>
               <CardContent className="space-y-5">
-                <p className="flex items-start gap-1.5 rounded-lg bg-accent-soft p-2.5 text-left text-xs leading-relaxed text-accent-deep">
+                <div className="flex items-start gap-1.5 rounded-lg bg-accent-soft p-2.5 text-left text-xs leading-relaxed text-accent-deep">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  {en
-                    ? "Trade-in currently accepts iPhone 11 and newer only."
-                    : "Tukar tambah saat ini hanya menerima iPhone 11 ke atas."}
-                </p>
+                  <div>
+                    <p>
+                      {hasNonAppleOption
+                        ? en
+                          ? "Models listed below are accepted for trade-in. Final estimate after a physical check at the counter."
+                          : "Model pada daftar di bawah ini menerima tukar tambah. Taksiran final setelah cek fisik di konter."
+                        : en
+                          ? "Trade-in currently accepts iPhone 11 and newer only."
+                          : "Tukar tambah saat ini hanya menerima iPhone 11 ke atas."}
+                    </p>
+                    <p className="mt-1">
+                      <a
+                        href={androidWaHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-bold underline underline-offset-2"
+                      >
+                        {en ? "Have an Android? Ask on WhatsApp first." : "Punya Android? Tanya dulu via WhatsApp."}
+                      </a>
+                    </p>
+                  </div>
+                </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="tt-model" className="mb-1 block text-xs font-bold text-ink">
-                      {en ? "iPhone model" : "Tipe iPhone"}
+                      {en ? "Phone model" : "Tipe HP"}
                     </label>
                     <select
                       id="tt-model"
-                      value={deviceModel}
+                      value={effectiveModel}
                       onChange={(e) => changeModel(e.target.value)}
                       className={selectClass}
                     >
-                      {IPHONE_LINEUP.map((s) => (
-                        <optgroup key={s.series} label={`iPhone ${s.series} series`}>
-                          {s.models.map((m) => (
-                            <option key={m.value} value={m.value}>
-                              {m.value}
+                      {optionGroups.map((group) => (
+                        <optgroup key={group.brand} label={group.brand}>
+                          {group.options.map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.value}
                             </option>
                           ))}
                         </optgroup>
@@ -271,7 +316,7 @@ export function TradeInContent({ locale }: { locale: Locale }) {
                       onChange={(e) => setStorageGb(Number(e.target.value))}
                       className={selectClass}
                     >
-                      {activeSeries.storage.map((gb) => (
+                      {activeStorages.map((gb) => (
                         <option key={gb} value={gb}>
                           {storageLabel(gb)}
                         </option>
@@ -336,6 +381,11 @@ export function TradeInContent({ locale }: { locale: Locale }) {
                     onChange={(e) => setBatteryHealth(Number(e.target.value))}
                     className="h-2 w-full cursor-pointer accent-accent"
                   />
+                  <p className="mt-1 text-xs text-muted">
+                    {en
+                      ? "Move it to your phone's actual condition. The technician rechecks it at the counter before the final price."
+                      : "Geser ke kondisi baterai HP kamu. Teknisi mengecek ulang di konter sebelum harga final."}
+                  </p>
                 </div>
 
                 <div>
@@ -409,6 +459,11 @@ export function TradeInContent({ locale }: { locale: Locale }) {
                       ? "Photos help the counter check go faster. You send them manually in the WhatsApp chat after tapping submit."
                       : "Foto bikin cek di konter lebih cepat. Foto dikirim manual di chat WhatsApp setelah tombol ajukan ditekan."}
                   </p>
+                  <p className="mt-1 text-xs text-muted">
+                    {en
+                      ? "Helpful shots: front, back, screen on, and a screenshot of the *#06# dial screen showing the IMEI."
+                      : "Foto yang membantu: depan, belakang, layar menyala, dan tangkapan layar dial *#06# yang menunjukkan IMEI."}
+                  </p>
                 </div>
 
                 <div>
@@ -460,6 +515,15 @@ export function TradeInContent({ locale }: { locale: Locale }) {
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
                       {conditionLabel(target.condition, locale)} · {formatIDR(target.price)}
+                    </p>
+                    <p className="mt-1.5 border-t border-dashed border-line pt-1.5 text-xs font-bold text-ink">
+                      {selisihTarget > 0
+                        ? `${en ? "You add " : "Kamu menambah "}${formatIDR(selisihTarget)}`
+                        : selisihTarget < 0
+                          ? `${en ? "You receive back " : "Kamu menerima kembali "}${formatIDR(-selisihTarget)}`
+                          : en
+                            ? "Exactly even, nothing to add"
+                            : "Pas, tanpa kurang lebih"}
                     </p>
                   </div>
                 )}

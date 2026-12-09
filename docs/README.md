@@ -21,6 +21,7 @@ digantikan, dan usulan yang belum disetujui owner.
 | `produk/requirement-2.0.md` | SRS (reference) | Aktif | SRS aktif: aktor Admin/Owner/Sales/Teknisi/Pelanggan, FR/NFR, etalase multibahasa, dan dashboard |
 | `produk/USE-CASE-AtCell.md` | Reference | Aktif | Kemampuan per aktor dari membuka web sampai seluruh menu portal, tanpa kode bernomor |
 | `produk/ROADMAP-MARKETPLACE.md` | Explanation + roadmap | Draf, menunggu keputusan owner | Roadmap mengubah At Cell menjadi marketplace multi-penjual: keputusan awal, fondasi tenant, onboarding dan moderasi penjual, escrow dan split payment, fulfilment dan sanggahan, settlement, sampai kriteria membuka pendaftaran publik |
+| `produk/trade-in-dinamis.md` | Explanation + reference | Aktif | Desain trade-in dinamis: model dan harga dari katalog, aturan taksiran sebagai data settings, fase implementasi, dan batasan yang tidak berubah |
 
 ## Teknis dan operasional
 
