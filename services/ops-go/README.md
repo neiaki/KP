@@ -7,6 +7,10 @@ dijalankan shell di VPS:
 |---|---|---|
 | `atcell-ops watchdog` | `scripts/atcell-watchdog.sh` | Probe `/api/health/ready` tiap cron 5 menit, state machine ambang 2x gagal, ulang tiap 30 menit selama outage |
 | `atcell-ops reaper` | `scripts/atcell-db-reaper.sh` | Cari backend pooler `ClientRead` bertransaksi lebih tua dari batas, terminasi lewat kandidat koneksi eksplisit/sesi/utama |
+| `atcell-ops smoke deployment` | `scripts/smoke-deployment.mjs` | Periksa enam path publik pada base URL dengan aturan PASS/FAIL yang sama, termasuk lenient 503 untuk ready |
+| `atcell-ops smoke render` | `scripts/smoke-render.mjs` | Nyalakan `next start` lokal, periksa status dan konten kunci lima halaman publik, matikan process group server |
+| `atcell-ops smoke perf` | `scripts/perf-lighthouse.mjs` | Ukur Lighthouse 3x per halaman pada build lokal dan cetak tabel median Markdown yang sama |
+| `atcell-ops restore-storage -verify` | `scripts/restore-storage.sh` mode verifikasi | Verifikasi checksum sidecar, dekripsi openssl, keamanan anggota tar, manifest, himpunan berkas, ukuran, dan SHA-256 per objek. Mode apply ditolak pilot |
 
 **Skrip shell tetap kanonis dan tetap yang terjadwal.** Pilot ini tidak
 menggantikan cron mana pun. Tujuan tahap ini membuktikan paritas: binary
@@ -88,6 +92,30 @@ Bandingkan berkas log dan direktori state shadow dengan milik shell
 selama minimal beberapa hari dan beberapa siklus outage/pulih yang nyata
 sebelum membahas promosi. Satu perbedaan perilaku pada skenario yang sama
 adalah alasan berhenti dan memperbaiki, bukan alasan melanjutkan.
+
+## Smoke dan verifikasi restore
+
+```bash
+# Deployment terhadap situs live (read-only GET):
+atcell-ops smoke deployment https://atcell.my.id
+
+# Render terhadap production build lokal (butuh .next/BUILD_ID):
+atcell-ops smoke render
+atcell-ops smoke perf
+
+# Verifikasi arsip Storage tanpa jaringan dan tanpa upload:
+STORAGE_ARCHIVE=/path/atcell-storage-*.tar.enc \
+STORAGE_PASSPHRASE_FILE=/root/.atcell-storage-passphrase \
+  atcell-ops restore-storage
+```
+
+Verify restore memakai openssl eksternal untuk dekripsi supaya format
+`.enc` tetap kompatibel dua arah dengan shell selama shadow, sedangkan
+penanganan tar, manifest JSON, dan SHA-256 dilakukan Go murni. Flag
+`-apply` selalu ditolak pilot dengan kode 2; apply tetap tugas skrip
+shell sampai paritas verifikasi terhadap arsip production nyata terbukti.
+Smoke render dan perf selalu mematikan process group `next start` yang
+mereka nyalakan, termasuk saat pemeriksaan gagal.
 
 ## Test
 

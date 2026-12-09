@@ -39,9 +39,13 @@ sini.
   dan kriteria lanjut atau berhenti ada di `services/ops-go/README.md`.
   Pilot sudah diperkeras sampai siap promosi: Makefile rilis dengan
   checksum, template systemd timer shadow, skrip pasang dry-run default,
-  dan checklist cutover plus rollback di README yang sama. Cutover
-  production sendiri tetap langkah operator di VPS, bukan otomatis dari
-  repo.
+  dan checklist cutover plus rollback di README yang sama. Subcommand
+  smoke deployment/render/perf dan restore-storage mode verifikasi juga
+  sudah diporting dengan test termasuk fixture arsip `.tar.enc` asli;
+  smoke Go sudah dibuktikan jalan melawan situs live dan build lokal,
+  sedangkan paritas verify terhadap arsip production nyata masih
+  menunggu shadow run di VPS. Cutover production sendiri tetap langkah
+  operator di VPS, bukan otomatis dari repo.
 - Pilot Rust dimulai di `services/shop-rs/` sebagai crate algoritma
   katalog (tag dan filter) dengan test paritas dan benchmark naif
   dibanding satu pemindaian. Crate ini belum terhubung ke aplikasi live

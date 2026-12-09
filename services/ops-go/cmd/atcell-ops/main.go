@@ -38,6 +38,10 @@ func run(args []string) int {
 		return runWatchdogCmd(args[1:])
 	case "reaper":
 		return runReaperCmd(args[1:])
+	case "smoke":
+		return runSmokeCmd(args[1:])
+	case "restore-storage":
+		return runRestoreStorageCmd(args[1:])
 	case "version", "--version":
 		fmt.Printf("atcell-ops %s (%s, %s/%s)\n", version, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 		return 0
@@ -55,5 +59,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "Pemakaian: atcell-ops <subcommand> [flags]")
 	fmt.Fprintln(os.Stderr, "  watchdog   Periksa /api/health/ready lewat jalur production (pilot shadow)")
 	fmt.Fprintln(os.Stderr, "  reaper     Laporkan/terminasi backend pooler ClientRead macet (dry-run default)")
+	fmt.Fprintln(os.Stderr, "  smoke      deployment|render|perf: porting skrip mjs smoke/perf (pilot shadow)")
+	fmt.Fprintln(os.Stderr, "  restore-storage  Verifikasi arsip Storage saja; mode apply ditolak pilot")
 	fmt.Fprintln(os.Stderr, "  version    Cetak versi binary")
 }
