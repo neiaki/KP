@@ -42,6 +42,7 @@ digantikan, dan usulan yang belum disetujui owner.
 | `agents/project-map.md` | Reference untuk agen | Aktif | Peta modul, alur data, sumber kebenaran, dan seam refactor |
 | `agents/issue-tracker.md` | How-to untuk agen | Aktif | Konfigurasi GitHub Issues lewat `gh` CLI |
 | `agents/triage-labels.md` | Reference untuk agen | Aktif | Pemetaan lima peran triage ke label GitHub repo |
+| `agents/loop-engineering.md` | Reference untuk agen | Aktif | Protokol loop engineering repo: loop audit terjadwal read-only, loop burn-down backlog ber-pass maker dan checker, verifier gate, dan kondisi berhenti |
 
 ## Catatan
 

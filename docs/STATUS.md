@@ -36,6 +36,12 @@ sini.
   direktori state watchdog shadow terpisah dari milik shell, dan skrip
   shell tetap kanonis sampai paritas terbukti. Detail, pagar keselamatan,
   dan kriteria lanjut atau berhenti ada di `services/ops-go/README.md`.
+- Loop engineering diterapkan dengan dua loop: Loop 1 audit read-only
+  terjadwal tiap 6 jam (automation `aut_25ad30e31001pB00XDzPq26VH5`,
+  kedaluwarsa 2027-01-08) dan Loop 2 burn-down backlog yang diawasi
+  manusia dengan maker dan checker terpisah serta gate sebagai verifier.
+  Protokol, kondisi berhenti, dan larangan loop ada di
+  `docs/agents/loop-engineering.md`.
 
 ## 2. Task aktif
 
