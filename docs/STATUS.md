@@ -9,7 +9,8 @@ sini.
 ## 1. Keadaan repo
 
 - Baseline sebelum patch Next.js: `4114737`; patch Next.js 16.4.6 sudah masuk
-  `main` di `0a3b31a`. `LAPORAN/` tetap lokal dan tidak dilacak Git.
+  `main` di `0a3b31a`. `Z-file/folder sensitif/LAPORAN/` tetap lokal dan
+  tidak dilacak Git.
 - `Dockerfile.coolify` kini dipin ke image
   `sha-2e6e33843987b094d5ca7128de163eb8f8897047`, yang berhasil dibangun di
   GHCR. Perubahan pin menyiapkan rollout, tetapi belum membuktikan deployment
@@ -36,12 +37,26 @@ sini.
   direktori state watchdog shadow terpisah dari milik shell, dan skrip
   shell tetap kanonis sampai paritas terbukti. Detail, pagar keselamatan,
   dan kriteria lanjut atau berhenti ada di `services/ops-go/README.md`.
+  Pilot sudah diperkeras sampai siap promosi: Makefile rilis dengan
+  checksum, template systemd timer shadow, skrip pasang dry-run default,
+  dan checklist cutover plus rollback di README yang sama. Cutover
+  production sendiri tetap langkah operator di VPS, bukan otomatis dari
+  repo.
+- Pilot Rust dimulai di `services/shop-rs/` sebagai crate algoritma
+  katalog (tag dan filter) dengan test paritas dan benchmark naif
+  dibanding satu pemindaian. Crate ini belum terhubung ke aplikasi live
+  dan sengaja di luar image production sampai syarat aktivasi berbasis
+  benchmark di README crate terpenuhi. Perbaikan algoritma yang sama
+  sudah diterapkan langsung di `src/lib/shop.ts`.
 - Loop engineering diterapkan dengan dua loop: Loop 1 audit read-only
-  terjadwal tiap 6 jam (automation `aut_25ad30e31001pB00XDzPq26VH5`,
-  kedaluwarsa 2027-01-08) dan Loop 2 burn-down backlog yang diawasi
+  terjadwal tiap 6 jam (automation `aut_25ad70eb3001AquSt40S84USvQ`,
+  kedaluwarsa 2027-01-08; tick ikut menjalankan test pilot Go/Rust bila
+  disentuh commit terbaru) dan Loop 2 burn-down backlog yang diawasi
   manusia dengan maker dan checker terpisah serta gate sebagai verifier.
   Protokol, kondisi berhenti, dan larangan loop ada di
-  `docs/agents/loop-engineering.md`.
+  `docs/agents/loop-engineering.md`. File workflow CI untuk pilot Go
+  dan Rust (`ops-go.yml`, `shop-rs.yml`) masih lokal menunggu tindakan
+  owner karena token sesi pembangunan tidak memiliki scope `workflow`.
 
 ## 2. Task aktif
 

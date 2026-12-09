@@ -37,10 +37,11 @@ Rujukan:
 
 ## Loop 1: Audit read-only (terjadwal otomatis)
 
-Automation `aut_25ad30e31001pB00XDzPq26VH5`, berjalan tiap 6 jam sampai
+Automation `aut_25ad70eb3001AquSt40S84USvQ`, berjalan tiap 6 jam sampai
 2027-01-08, lalu berhenti sendiri. Prompt yang dikirim scheduler
 memuat konteks penuh karena tick berikutnya tidak membaca percakapan
-ini.
+ini. Automation lama `aut_25ad30e31001pB00XDzPq26VH5` sudah dihapus dan
+digantikan yang ini supaya tick ikut memeriksa pilot Go dan Rust.
 
 Satu tick hanya boleh:
 
@@ -48,8 +49,14 @@ Satu tick hanya boleh:
    `origin/main`.
 2. Memeriksa status CI GitHub untuk HEAD memakai SHA penuh.
 3. Membandingkan pin `Dockerfile.coolify` dengan HEAD.
-4. Mencatat file untracked yang belum teratasi.
-5. Melaporkan ringkas apa yang berubah sejak tick sebelumnya.
+4. Mencatat file untracked yang belum teratasi, termasuk file workflow
+   pilot yang menunggu scope token `workflow` untuk bisa di-push.
+5. Bila commit sejak tick sebelumnya menyentuh `services/ops-go/`,
+   menjalankan `go vet` dan `go test` pilot secara lokal. Bila
+   menyentuh `services/shop-rs/`, menjalankan `cargo test` hanya bila
+   cargo user-local sudah tersedia; bila tidak tersedia, tick mencatat
+   itu tanpa memasang toolchain apa pun.
+6. Melaporkan ringkas apa yang berubah sejak tick sebelumnya.
 
 Tick otomatis dilarang mengedit, mengcommit, atau mempush kode;
 men-deploy; menyentuh database atau secret; dan membuat file workflow.
@@ -59,9 +66,11 @@ tanda `MEMBUTUH HUMAN`. Bila semua bersih, tick melaporkan singkat
 bahwa tidak ada tindakan yang perlu diambil.
 
 Cara berhenti lebih awal: minta pause atau delete automation
-`aut_25ad30e31001pB00XDzPq26VH5` di percakapan mana pun, atau pause dari
-daftar automation. Automation ini tidak menjalankan kode; ia hanya
-mengirim prompt audit read-only ke sesi ini.
+`aut_25ad70eb3001AquSt40S84USvQ` di percakapan mana pun, atau pause dari
+daftar automation. Automation ini tidak menjalankan kode atas nama
+tick; ia hanya mengirim prompt audit ke sesi ini, dan satu-satunya
+eksekusi yang diizinkan prompt itu adalah test lokal pilot Go/Rust
+yang tercatat di langkah 5 di atas.
 
 ## Loop 2: Burn-down backlog (diawasi manusia, manual)
 
