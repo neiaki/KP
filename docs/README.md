@@ -20,6 +20,7 @@ digantikan, dan usulan yang belum disetujui owner.
 | `arsip/requirement.md` | SRS (reference) | Arsip, digantikan SRS aktif | SRS v1: aktor Sales/Teknisi/Pelanggan, modul IMEI, servis, dan trade-in. Dipertahankan sebagai arsip, bukan acuan aktif |
 | `produk/requirement-2.0.md` | SRS (reference) | Aktif | SRS aktif: aktor Admin/Owner/Sales/Teknisi/Pelanggan, FR/NFR, etalase multibahasa, dan dashboard |
 | `produk/USE-CASE-AtCell.md` | Reference | Aktif | Kemampuan per aktor dari membuka web sampai seluruh menu portal, tanpa kode bernomor |
+| `produk/ROADMAP-MARKETPLACE.md` | Explanation + roadmap | Draf, menunggu keputusan owner | Roadmap mengubah At Cell menjadi marketplace multi-penjual: keputusan awal, fondasi tenant, onboarding dan moderasi penjual, escrow dan split payment, fulfilment dan sanggahan, settlement, sampai kriteria membuka pendaftaran publik |
 
 ## Teknis dan operasional
 
