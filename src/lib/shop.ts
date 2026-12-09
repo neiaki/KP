@@ -162,10 +162,23 @@ export function tagForUnit(
   // mereka berebut bestseller dan salah hitung laststock.
   if (unit.product_id === null) return undefined;
   if (unit.status !== "available" || allUnits.length === 0) return undefined;
+  // Satu pemindaian untuk dua hitungan. Versi sebelumnya memindai ulang
+  // seluruh daftar sekali lagi hanya untuk availableCount, jadi kartu
+  // katalog membayar dua kali kerja yang sama. Urutan sisipan Map sold
+  // tidak berubah: kunci baru tetap masuk saat pertama kali terlihat
+  // sebagai unit sold, sehingga seri bestseller tetap dimenangkan
+  // produk pertama dalam urutan daftar.
   const soldByProduct = new Map<number, number>();
+  const availableByProduct = new Map<number, number>();
   for (const u of allUnits) {
-    if (u.status === "sold" && u.product_id !== null) {
+    if (u.product_id === null) continue;
+    if (u.status === "sold") {
       soldByProduct.set(u.product_id, (soldByProduct.get(u.product_id) ?? 0) + 1);
+    } else if (u.status === "available") {
+      availableByProduct.set(
+        u.product_id,
+        (availableByProduct.get(u.product_id) ?? 0) + 1
+      );
     }
   }
   let bestId = -1;
@@ -177,10 +190,7 @@ export function tagForUnit(
     }
   });
   if (bestCount > 0 && unit.product_id === bestId) return "bestseller";
-  const availableCount = allUnits.filter(
-    (u) => u.product_id === unit.product_id && u.status === "available"
-  ).length;
-  if (availableCount === 1) return "laststock";
+  if ((availableByProduct.get(unit.product_id) ?? 0) === 1) return "laststock";
   return undefined;
 }
 

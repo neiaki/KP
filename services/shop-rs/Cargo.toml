@@ -1,0 +1,20 @@
+[package]
+name = "atcell-shop-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Pilot Rust: algoritma tag dan filter katalog At Cell, cermin teruji dari src/lib/shop.ts"
+license = "MIT"
+
+# rlib untuk cargo test dan binary benchmark. cdylib disiapkan agar
+# crate yang sama bisa diikat napi-rs nanti tanpa menulis ulang logika;
+# jalur napi/WASM sengaja belum diaktifkan (lihat README.md).
+[lib]
+name = "atcell_shop_rs"
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "shop-bench"
+path = "src/bin/shop_bench.rs"
+
+[profile.release]
+lto = true
