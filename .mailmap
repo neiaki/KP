@@ -1,0 +1,11 @@
+# .mailmap - kanonikalisasi identitas untuk git shortlog/blame lokal.
+#
+# History main sudah dipetakan ulang (author dependabot[bot] dan
+# trailer openhands menjadi NEki) karena grafik Contributors GitHub
+# membaca author commit itu sendiri dan tidak membaca file ini.
+# Mapping di bawah hanya pengaman lokal bila commit bot masuk lagi.
+NEki <163768066+neiaki@users.noreply.github.com> <febieki562@gmail.com>
+NEki <163768066+neiaki@users.noreply.github.com> dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>
+NEki <163768066+neiaki@users.noreply.github.com> openhands <openhands@all-hands.dev>
+NEki <163768066+neiaki@users.noreply.github.com> OpenCode <noreply@opencode.ai>
+NEki <163768066+neiaki@users.noreply.github.com> omp <omp@local>
