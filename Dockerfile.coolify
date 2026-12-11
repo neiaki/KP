@@ -31,6 +31,6 @@
 # tests/deploy-image-pin.test.ts menjaga dua hal yang di sini bisa kembali
 # rusak tanpa deploy gagal: tag tetap berbentuk sha dan bukan latest, dan
 # commit yang disebut benar-benar ada di repository.
-FROM ghcr.io/neiaki/kp:sha-e6ea871ecd31e04a0e806fd99f12510f3aaddfe4
+FROM ghcr.io/neiaki/kp:sha-adbedeefcf5f52671aa97d6c134a4354ad01af39
 
 # CMD, ENV, EXPOSE, dan USER sudah ada di image, tidak perlu diulang di sini.
