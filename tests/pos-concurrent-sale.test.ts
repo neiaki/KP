@@ -63,6 +63,11 @@ if (url) {
   // perlombaan antar-transaksi, bukan otorisasi (otorisasi dijaga
   // tests/server-action-role-guard.test.ts dan matriks write-gate).
   const ADMIN_ID = "00000000-0000-0000-0000-0000000000aa";
+  // Admin kedua yang menetap selama run database: guard_profile_role
+  // (db_integrity) menolak menghapus admin terakhir, jadi cleanup di bawah
+  // hanya sah bila ada admin lain selain ADMIN_ID. Tanpa ini test lolos
+  // hanya bila file test lain kebetulan meninggalkan admin di database yang sama.
+  const ADMIN_ID2 = "00000000-0000-0000-0000-0000000000ab";
   const profilAdmin = {
     id: ADMIN_ID,
     full_name: "Tes Konkuren",
@@ -145,6 +150,13 @@ if (url) {
                    phone_number = excluded.phone_number,
                    username = excluded.username,
                    email = excluded.email`;
+        await pg`insert into auth.users (id, email, raw_user_meta_data)
+                 values (${ADMIN_ID2}, 'tes-konkuren-2@atcell.test',
+                         '{"full_name":"Admin Kedua","username":"tes-konkuren-2"}'::jsonb)
+                 on conflict (id) do nothing`;
+        await pg`insert into profiles (id, full_name, role, phone_number, username, email, created_at)
+                 values (${ADMIN_ID2}, 'Admin Kedua', 'admin', '081200000003', 'tes-konkuren-2', 'tes-konkuren-2@atcell.test', now())
+                 on conflict (id) do update set role = 'admin'`;
         // `products` tidak punya kolom is_demo; flag demo hanya ada di
         // inventory_units dan transactions. Menyertakannya di sini membuat
         // seed gagal sebelum perlombaan sempat diuji.
@@ -186,13 +198,17 @@ if (url) {
         const akhir = await pg`select status from inventory_units where id = ${unitId}`;
         assert.equal(akhir[0].status, "sold", "unit harus berakhir sold");
       } finally {
-        await pg`delete from transaction_items where unit_id in (select id from inventory_units where product_id in (select id from products where model_name like 'TK-%'))`;
-        await pg`delete from transactions where customer_name in ('Pembeli A','Pembeli B')`;
-        await pg`delete from inventory_units where product_id in (select id from products where model_name like 'TK-%')`;
-        await pg`delete from products where model_name like 'TK-%'`;
-        // Hapus pemilik auth-nya; profiles ikut terhapus lewat ON DELETE CASCADE.
-        await pg`delete from auth.users where id = ${ADMIN_ID}`;
-        await pg.end({ timeout: 3 }).catch(() => {});
+        try {
+          await pg`delete from transaction_items where unit_id in (select id from inventory_units where product_id in (select id from products where model_name like 'TK-%'))`;
+          await pg`delete from transactions where customer_name in ('Pembeli A','Pembeli B')`;
+          await pg`delete from inventory_units where product_id in (select id from products where model_name like 'TK-%')`;
+          await pg`delete from products where model_name like 'TK-%'`;
+          // Hapus pemilik auth-nya; profiles ikut terhapus lewat ON DELETE CASCADE.
+          // Sah karena ADMIN_ID2 adalah admin lain yang menetap (lihat setup).
+          await pg`delete from auth.users where id = ${ADMIN_ID}`;
+        } finally {
+          await pg.end({ timeout: 3 }).catch(() => {});
+        }
       }
     });
   }

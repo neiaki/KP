@@ -137,16 +137,16 @@ async function seedData(tx: postgres.TransactionSql): Promise<Seed> {
   const imei = Array.from({ length: 15 }, () => Math.floor(Math.random() * 10)).join("");
   const [unit] = rows<{ id: string }>(
     await tx`
-      insert into public.inventory_units (product_id, imei, condition, status)
-      values (${active.id}, ${imei}, 'new'::unit_condition, 'available'::unit_status)
+      insert into public.inventory_units (product_id, imei, condition, status, purchase_cost, selling_price)
+      values (${active.id}, ${imei}, 'new'::unit_condition, 'available'::unit_status, 50, 100)
       returning id
     `
   );
 
   const [transactionA] = rows<{ id: string }>(
     await tx`
-      insert into public.transactions (customer_id, customer_name, payment_method)
-      values (${ids.customerA}, 'RLS Customer A', 'cash'::payment_method)
+      insert into public.transactions (customer_id, customer_name, payment_method, total_amount, final_payment)
+      values (${ids.customerA}, 'RLS Customer A', 'cash'::payment_method, 100, 100)
       returning id
     `
   );
@@ -177,8 +177,9 @@ async function seedData(tx: postgres.TransactionSql): Promise<Seed> {
     `
   );
 
-  // Perubahan status menulis satu baris audit lewat trigger 0007.
-  await tx`update public.inventory_units set status = 'reserved'::unit_status where id = ${unit.id}`;
+  // Item transaksi di atas menandai unit sold lewat trigger
+  // trg_mark_unit_sold_from_item (migrasi 20261209130000). Update status
+  // manual ke reserved di sini akan ditolak guard sold-terminal.
 
   return {
     ids,
