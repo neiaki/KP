@@ -58,3 +58,9 @@
 20261023112316	demo_inventory_imei_nullable
 20261024110000	products_sales_update
 20261024120000	products_sales_column_guard
+20261122101041	fix_handle_new_user_lower_order
+20261209120000	trade_in_config
+20261209130000	db_integrity
+20261209220000	current_actor_search_path
+20261211120000	harden_storage_folder_grants
+20261211130000	app_role_atcell_app
