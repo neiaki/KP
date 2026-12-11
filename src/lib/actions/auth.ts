@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { count, desc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { getDb, dbBatch } from "@/db/client";
 import { profiles } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -28,8 +28,10 @@ import {
   fail,
   getCurrentProfile,
   ok,
+  pesanValidasiDariIssues,
   requireRole,
   requireWriteAccess,
+  setAuditActor,
   type ActionResult,
 } from "./_helpers";
 
@@ -178,14 +180,20 @@ export async function signUpCustomer(input: {
   email: string;
   password: string;
   phoneNumber: string;
+  turnstileToken?: string | null;
 }): Promise<ActionResult<{ userId: string }>> {
   const write = requireWriteAccess();
   if ("error" in write) return fail(write.error);
   if (!isSupabaseConfigured()) return backendOffline();
+  // Pemeriksa manusia dipotong paling awal bila secret Cloudflare
+  // terpasang, sama seperti login: endpoint publik ini tidak boleh bisa
+  // dipakai membuat akun pelanggan massal oleh skrip.
+  const turnstile = await verifyTurnstileToken(input.turnstileToken);
+  if (!turnstile.ok) return fail(turnstile.error);
   const throttled = await throttleCredential(input.email);
   if (throttled) return fail(throttled);
   const parsed = customerSignUpSchema.safeParse(input);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Data pendaftaran tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -258,10 +266,10 @@ export async function createCustomerAccount(input: {
   }
   const parsed = customerCreateSchema.safeParse(input);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Data pelanggan tidak valid.");
+    return fail(pesanValidasiDariIssues(parsed.error.issues));
   }
   if (!isSupabaseAdminConfigured()) {
-    return fail("SUPABASE_SERVICE_ROLE_KEY belum diisi, tidak bisa membuat akun pelanggan.");
+    return fail("Kunci layanan server belum terpasang, tidak bisa membuat akun pelanggan. Hubungi pengelola server.");
   }
 
   const admin = createAdminClient();
@@ -364,7 +372,7 @@ export async function updateCustomerPassword(
   const guard = await requireRole(["admin", "sales"]);
   if ("error" in guard) return fail(guard.error);
   if (!isSupabaseAdminConfigured()) {
-    return fail("SUPABASE_SERVICE_ROLE_KEY belum diisi, tidak bisa mengubah kata sandi.");
+    return fail("Kunci layanan server belum terpasang, tidak bisa mengubah kata sandi. Hubungi pengelola server.");
   }
   // Kuota dipotong sebelum validasi dan query, sama seperti pola di
   // updateMyPhoneNumber, supaya percobaan tidak valid pun tetap terhitung.
@@ -380,7 +388,7 @@ export async function updateCustomerPassword(
   }
   const parsed = passwordSchema.safeParse(newPassword);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Kata sandi tidak valid.");
+    return fail(pesanValidasiDariIssues(parsed.error.issues));
   }
 
   const db = getDb();
@@ -390,7 +398,7 @@ export async function updateCustomerPassword(
     .from(profiles)
     .where(eq(profiles.id, userId))
     .limit(1);
-  if (!target) return fail("Pelanggan tidak ditemukan.");
+  if (!target) return fail("Akun pelanggan tidak ditemukan. Muat ulang halaman lalu cari lagi.");
   if (target.role !== "customer") {
     return fail("Hanya kata sandi pelanggan yang bisa diubah dari halaman ini.");
   }
@@ -433,9 +441,9 @@ export async function inviteStaff(input: {
     );
   }
   const parsed = staffInviteSchema.safeParse(input);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Data staf tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   if (!isSupabaseAdminConfigured()) {
-    return fail("SUPABASE_SERVICE_ROLE_KEY belum diisi, tidak bisa mengundang user.");
+    return fail("Kunci layanan server belum terpasang, tidak bisa mengundang akun baru. Hubungi pengelola server.");
   }
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.createUser({
@@ -448,7 +456,7 @@ export async function inviteStaff(input: {
       username: parsed.data.username,
     },
   });
-  if (error || !data.user) return fail("Gagal membuat user. Periksa email dan coba lagi.");
+  if (error || !data.user) return fail("Gagal membuat akun. Periksa email lalu coba lagi.");
   const { data: updatedProfile, error: roleError } = await admin
     .from("profiles")
     .update({
@@ -470,7 +478,7 @@ export async function inviteStaff(input: {
         ban_duration: "876000h",
       });
     }
-    return fail("Gagal membuat user. Periksa data dan coba lagi.");
+    return fail("Gagal membuat akun. Periksa data lalu coba lagi.");
   }
   revalidatePath("/portal/staff");
   return ok({ userId: data.user.id });
@@ -526,7 +534,7 @@ export async function updateMyPhoneNumber(
   }
   const parsed = phoneSchema.safeParse(raw);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Nomor telepon tidak valid.");
+    return fail(pesanValidasiDariIssues(parsed.error.issues));
   }
   const db = getDb();
   if (!db) return backendOffline();
@@ -535,38 +543,12 @@ export async function updateMyPhoneNumber(
     .set({ phoneNumber: parsed.data })
     .where(eq(profiles.id, guard.profile.id))
     .returning({ phoneNumber: profiles.phoneNumber });
-  if (!updated) return fail("Profil tidak ditemukan.");
+  if (!updated) return fail("Profil akun tidak ditemukan. Muat ulang halaman lalu coba lagi.");
   // Halaman staf membaca phone_number milik orang lain, jadi ikut disegarkan
   // supaya nomor baru langsung terlihat di sana.
   revalidatePath("/portal/staff");
   revalidatePath("/portal/account");
   return ok({ phoneNumber: updated.phoneNumber });
-}
-
-/**
- * Jumlah baris profiles dengan role = 'admin' plus peran target yang
- * dimaksud, dibaca sekali sebelum menulis apa pun.
- *
- * Null berarti backend belum dikonfigurasi ATAU targetnya tidak ada, dan
- * pemanggil wajib berhenti di situ sebelum query update atau delete.
- */
-async function cekSisaAdmin(
-  userId: string
-): Promise<{ adminCount: number; targetIsAdmin: boolean } | null> {
-  const db = getDb();
-  if (!db) return null;
-  const [target, total] = await dbBatch([
-    () =>
-      db
-        .select({ role: profiles.role })
-        .from(profiles)
-        .where(eq(profiles.id, userId))
-        .limit(1),
-    () => db.select({ total: count() }).from(profiles).where(eq(profiles.role, "admin")),
-  ]);
-  const row = target[0];
-  if (!row) return null;
-  return { adminCount: total[0]?.total ?? 0, targetIsAdmin: row.role === "admin" };
 }
 
 /** Pesan yang sama untuk kedua jalur supaya keduanya mudah dibaca. */
@@ -592,19 +574,49 @@ export async function updateStaffRole(
   const db = getDb();
   if (!db) return backendOffline();
   try {
-    const sisa = await cekSisaAdmin(userId);
-    if (!sisa) return fail("User tidak ditemukan.");
-    // Admin terakhir yang kehilangan peran mengunci semua orang dari portal,
-    // dan pemulihannya butuh tulis langsung ke database. Jadi ditolak di sini.
-    if (wouldLeaveNoAdmin({ ...sisa, nextIsAdmin: parsed.data === "admin" })) {
-      return fail(PESAN_SISA_ADMIN);
-    }
-    const [updated] = await db
-      .update(profiles)
-      .set({ role: parsed.data })
-      .where(eq(profiles.id, userId))
-      .returning({ id: profiles.id });
-    if (!updated) return fail("User tidak ditemukan.");
+    // Hitung sisa admin dan update dalam satu transaction dengan baris
+    // admin dikunci (FOR UPDATE, urutan id selalu sama): dua sesi admin
+    // yang bersamaan tidak bisa sama-sama membaca sisa 2 lalu sama-sama
+    // men-downgrade admin berbeda sampai menyisakan 0.
+    const result = await db.transaction(async (tx) => {
+      await setAuditActor(tx, guard.profile.id);
+      const adminRows = await tx
+        .select({ id: profiles.id })
+        .from(profiles)
+        .where(eq(profiles.role, "admin"))
+        .orderBy(asc(profiles.id))
+        .for("update");
+      const [target] = await tx
+        .select({ role: profiles.role })
+        .from(profiles)
+        .where(eq(profiles.id, userId))
+        .limit(1)
+        .for("update");
+      if (!target) {
+        return { error: "Akun tidak ditemukan. Muat ulang halaman lalu cari lagi." } as const;
+      }
+      // Admin terakhir yang kehilangan peran mengunci semua orang dari portal,
+      // dan pemulihannya butuh tulis langsung ke database. Jadi ditolak di sini.
+      if (
+        wouldLeaveNoAdmin({
+          adminCount: adminRows.length,
+          targetIsAdmin: target.role === "admin",
+          nextIsAdmin: parsed.data === "admin",
+        })
+      ) {
+        return { error: PESAN_SISA_ADMIN } as const;
+      }
+      const [updated] = await tx
+        .update(profiles)
+        .set({ role: parsed.data })
+        .where(eq(profiles.id, userId))
+        .returning({ id: profiles.id });
+      if (!updated) {
+        return { error: "Akun tidak ditemukan. Muat ulang halaman lalu cari lagi." } as const;
+      }
+      return { error: null } as const;
+    });
+    if (result.error) return fail(result.error);
   } catch {
     return fail("Gagal mengubah peran. Coba lagi.");
   }
@@ -619,23 +631,51 @@ export async function deactivateStaff(userId: string): Promise<ActionResult<{ us
   if ("error" in guard) return fail(guard.error);
   if (guard.profile.id === userId) return fail("Tidak bisa menonaktifkan akun sendiri.");
   if (!isSupabaseAdminConfigured()) {
-    return fail("SUPABASE_SERVICE_ROLE_KEY belum diisi, tidak bisa menonaktifkan user.");
+    return fail("Kunci layanan server belum terpasang, tidak bisa menonaktifkan akun. Hubungi pengelola server.");
   }
+  const db = getDb();
+  if (!db) return backendOffline();
   // Menonaktifkan berarti perannya hilang, jadi jalur ini juga harus menjaga
   // minimal satu admin: mengunci semua orang dari portal hanya dipulihkan
-  // lewat tulis langsung ke database.
+  // lewat tulis langsung ke database. Kunci baris admin dipertahankan
+  // selama deleteUser berjalan supaya dua penonaktifan bersamaan tidak
+  // sama-sama lolos dengan hitungan basi.
   try {
-    const sisa = await cekSisaAdmin(userId);
-    if (!sisa) return fail("User tidak ditemukan.");
-    if (wouldLeaveNoAdmin({ ...sisa, nextIsAdmin: false })) {
-      return fail(PESAN_SISA_ADMIN);
-    }
+    const admin = createAdminClient();
+    const result = await db.transaction(async (tx) => {
+      await setAuditActor(tx, guard.profile.id);
+      const adminRows = await tx
+        .select({ id: profiles.id })
+        .from(profiles)
+        .where(eq(profiles.role, "admin"))
+        .orderBy(asc(profiles.id))
+        .for("update");
+      const [target] = await tx
+        .select({ role: profiles.role })
+        .from(profiles)
+        .where(eq(profiles.id, userId))
+        .limit(1)
+        .for("update");
+      if (!target) {
+        return { error: "Akun tidak ditemukan. Muat ulang halaman lalu cari lagi." } as const;
+      }
+      if (
+        wouldLeaveNoAdmin({
+          adminCount: adminRows.length,
+          targetIsAdmin: target.role === "admin",
+          nextIsAdmin: false,
+        })
+      ) {
+        return { error: PESAN_SISA_ADMIN } as const;
+      }
+      const { error } = await admin.auth.admin.deleteUser(userId);
+      if (error) return { error: "Gagal menonaktifkan akun. Coba lagi." } as const;
+      return { error: null } as const;
+    });
+    if (result.error) return fail(result.error);
   } catch {
-    return fail("Gagal menonaktifkan user. Coba lagi.");
+    return fail("Gagal menonaktifkan akun. Coba lagi.");
   }
-  const admin = createAdminClient();
-  const { error } = await admin.auth.admin.deleteUser(userId);
-  if (error) return fail("Gagal menonaktifkan user. Coba lagi.");
   revalidatePath("/portal/staff");
   return ok({ userId });
 }
@@ -646,17 +686,20 @@ export async function listStaff() {
   if ("error" in guard) return fail(guard.error);
   const db = getDb();
   if (!db) return backendOffline();
-  const rows = await db
-    .select({
-      id: profiles.id,
-      fullName: profiles.fullName,
-      role: profiles.role,
-      phoneNumber: profiles.phoneNumber,
-      username: profiles.username,
-      createdAt: profiles.createdAt,
-    })
-    .from(profiles)
-    .orderBy(desc(profiles.createdAt));
+  const [rows] = await dbBatch([
+    () =>
+      db
+        .select({
+          id: profiles.id,
+          fullName: profiles.fullName,
+          role: profiles.role,
+          phoneNumber: profiles.phoneNumber,
+          username: profiles.username,
+          createdAt: profiles.createdAt,
+        })
+        .from(profiles)
+        .orderBy(desc(profiles.createdAt)),
+  ]);
   return ok(
     rows.map((p) => ({
       id: p.id,

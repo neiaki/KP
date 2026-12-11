@@ -36,6 +36,10 @@ const NOTA_CSS = `
    jadi setiap tombol cetak memakai helper ini. */
 
 let printFrame: HTMLIFrameElement | null = null;
+/* Token cetakan terakhir: dua klik cetak dalam 60 ms menulis ulang iframe
+   yang sama, jadi timer cetak pertama harus mengenali isinya sudah
+   digantikan dan tidak mencetak nota kedua atas nama klik pertama. */
+let printToken = 0;
 
 function fallbackPopup(title: string, fullHtml: string) {
   const win = window.open("", "_blank", "width=720,height=800");
@@ -65,6 +69,7 @@ function notaDocument(title: string, bodyHtml: string) {
 }
 
 export function printNota(title: string, bodyHtml: string) {
+  const token = ++printToken;
   try {
     if (!printFrame || !printFrame.isConnected) {
       printFrame = document.createElement("iframe");
@@ -83,8 +88,10 @@ export function printNota(title: string, bodyHtml: string) {
     doc.open();
     doc.write(notaDocument(title, bodyHtml));
     doc.close();
+    printFrame.dataset.notaToken = String(token);
     win.focus();
     window.setTimeout(() => {
+      if (printFrame?.dataset.notaToken !== String(token)) return;
       try {
         win.print();
       } catch {

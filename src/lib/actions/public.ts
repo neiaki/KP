@@ -18,6 +18,13 @@ import type {
   UnitCondition,
 } from "@/types";
 import { attemptWithRetry, pesanError } from "@/lib/retry";
+import {
+  getCachedPublicImageUrls,
+  getCachedPublicSnapshot,
+  getStalePublicSnapshot,
+  putCachedPublicImageUrls,
+  putCachedPublicSnapshot,
+} from "@/lib/public-snapshot-cache";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { pickClientIp } from "@/lib/client-ip";
 import { backendOffline, fail, ok, toISO, toNumber, type ActionResult } from "./_helpers";
@@ -116,7 +123,11 @@ export async function getPublicInventory(opts?: {
   if (kuota) return fail(kuota);
   const db = getDb();
   if (!db) return backendOffline();
-  const brand = opts?.brand?.trim() || null;
+  // Panjang dibatasi: nilai ini parameter terikat (bukan injection), tapi
+  // string bebas yang sangat panjang dari pemanggil publik tidak perlu
+  // ikut masuk ke query. Pencocokan memakai strpos di bawah, bukan ILIKE,
+  // supaya %/_ dari pemanggil tidak pernah berfungsi sebagai wildcard pola.
+  const brand = opts?.brand?.trim() ? opts.brand.trim().slice(0, 100) : null;
   const condition = opts?.condition ?? null;
   const limit = Math.min(Math.max(opts?.limit ?? 100, 1), 500);
   let result: PublicInventoryRow[];
@@ -125,7 +136,7 @@ export async function getPublicInventory(opts?: {
       select brand, model_name, specs, image_url, official_images, second_images,
              condition, selling_price, unit_created_at, product_id, unit_id, imei_tail
         from public.v_public_inventory
-       where (${brand}::text is null or brand ilike '%' || ${brand} || '%')
+       where (${brand}::text is null or strpos(lower(brand), lower(${brand})) > 0)
          and (${condition}::text is null or condition::text = ${condition})
        order by unit_created_at desc
        limit ${limit}
@@ -181,10 +192,10 @@ const cacheStoreSettings = cache(async (): Promise<ActionResult<StoreSettings>> 
   if (!db) return backendOffline();
   try {
     const [row] = await db.select().from(storeSettings).where(eq(storeSettings.id, 1));
-    if (!row) return fail("Pengaturan toko tidak ditemukan.");
+    if (!row) return fail("Pengaturan toko belum tersedia. Muat ulang halaman, kalau tetap tampil hubungi pengelola server.");
     return ok(mapStoreSettings(row));
   } catch {
-    return fail("Pengaturan toko sedang tidak dapat dimuat.");
+    return fail("Pengaturan toko belum bisa dimuat. Coba lagi sebentar.");
   }
 });
 
@@ -250,7 +261,17 @@ export async function getPublicImageUrls(): Promise<Record<string, string>> {
   // dimaksud. Kalau dicek seperti di bawah, request kedua membaca hasil
   // cache dan tidak menambah pemakaian.
   if (await consumePublicQuota()) return {};
-  return cacheImageUrls();
+  // Cache proses 60 detik yang sama dengan snapshot publik: registry gambar
+  // berubah hanya lewat mutasi produk, dan mutasi itu sudah membuang cache
+  // lewat invalidatePublicSnapshotCache().
+  const dariCache = getCachedPublicImageUrls();
+  if (dariCache) return dariCache;
+  const hasil = await cacheImageUrls();
+  // Hasil kosong tidak di-cache: cacheImageUrls mengembalikan {} juga saat
+  // database gagal, dan meng-cache kegagalan itu akan menahan foto kosong
+  // selama 60 detik setelah database pulih.
+  if (Object.keys(hasil).length > 0) putCachedPublicImageUrls(hasil);
+  return hasil;
 }
 
 export type PublicSnapshot = {
@@ -260,7 +281,7 @@ export type PublicSnapshot = {
 };
 
 /* Cadangan untuk galat tanpa pesan, misalnya TypeError dari balapan cache kolom. */
-const PESAN_GAGAL_SNAPSHOT = "Data publik sedang tidak dapat dimuat.";
+const PESAN_GAGAL_SNAPSHOT = "Data toko belum bisa dimuat. Muat ulang halaman, lalu coba lagi.";
 
 /*
  * Satu kali pembacaan snapshot. Melempar galat, bukan mengembalikan
@@ -388,6 +409,17 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
   // supaya snapshot tidak menagih token ketiga.
   const kuota = await consumePublicQuota();
   if (kuota) return fail(kuota);
+
+  /*
+   * Snapshot segar dari cache proses dipakai apa adanya. Kuota tetap
+   * dipotong lebih dulu, jadi cache tidak membuka jalan pintas untuk
+   * menyapu katalog tanpa batas. Kegagalan pembacaan tidak pernah masuk
+   * cache: putCachedPublicSnapshot hanya dipanggil untuk hasil yang lolos
+   * di bawah.
+   */
+  const dariCache = getCachedPublicSnapshot();
+  if (dariCache) return ok(dariCache);
+
   const db = getDb();
   if (!db) return backendOffline();
 
@@ -442,7 +474,19 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
     return dipakai;
   });
   try {
-    if (!hasil.ok) return fail(pesanError(hasil.error, PESAN_GAGAL_SNAPSHOT));
+    if (!hasil.ok) {
+      // Stale-if-error: database sedang sakit, sajikan snapshot terakhir
+      // yang masih dalam umur stale daripada etalase kosong. Entri stale
+      // tidak ditulis ulang sebagai segar, jadi jendela 5 menit tetap dari
+      // saat snapshot itu berhasil dibaca.
+      const stale = getStalePublicSnapshot();
+      if (stale) return ok(stale);
+      return fail(pesanError(hasil.error, PESAN_GAGAL_SNAPSHOT));
+    }
+    // Hanya hasil sukses yang masuk cache 60 detik. Mutasi portal membuang
+    // entri ini lewat invalidatePublicSnapshotCache() di actions produk,
+    // inventaris, POS, dan pengaturan.
+    putCachedPublicSnapshot(hasil.value);
     return ok(hasil.value);
   } finally {
     // Hanya pembacaan milik permintaan inilah yang boleh dikosongkan. Pembacaan

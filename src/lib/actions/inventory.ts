@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidatePublicSnapshotCache } from "@/lib/public-snapshot-cache";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { inventoryUnits, products, type InventoryUnitRow } from "@/db/schema";
@@ -19,6 +20,7 @@ import {
   backendOffline,
   fail,
   ok,
+  pesanValidasiDariIssues,
   requireRole,
   requireWriteAccess,
   setAuditActor,
@@ -31,20 +33,33 @@ type InventoryStatusResult =
   | { error: string; updated?: never }
   | { error?: never; updated: InventoryUnitRow };
 
-function mapUnit(u: InventoryUnitRow): InventoryUnit {
+/* Label status unit berbahasa Indonesia untuk pesan error. Nilai enum
+   ("in_service", "sold") tidak boleh tampil mentah di kalimat untuk staf. */
+const LABEL_STATUS_UNIT: Record<string, string> = {
+  available: "tersedia",
+  reserved: "dipesan",
+  sold: "terjual",
+  in_service: "sedang diperbaiki",
+  returned: "dikembalikan",
+};
+
+function mapUnit(u: InventoryUnitRow, includePurchaseCost = true): InventoryUnit {
   return {
     id: u.id,
     product_id: u.productId,
     imei: u.imei,
     condition: u.condition,
     status: u.status,
-    purchase_cost: toNumber(u.purchaseCost),
+    // Sama seperti mapper bersama di _mappers.ts: teknisi tidak membuka
+    // halaman finansial, jadi modal beli disembunyikan darinya di semua
+    // jalur, bukan hanya snapshot portal.
+    purchase_cost: includePurchaseCost ? toNumber(u.purchaseCost) : 0,
     selling_price: toNumber(u.sellingPrice),
     created_at: toISO(u.createdAt),
   };
 }
 
-/** Daftar unit fisik dengan filter opsional (staf saja; purchase_cost internal). */
+/** Daftar unit fisik dengan filter opsional (staf saja; purchase_cost internal dan disembunyikan untuk teknisi). */
 export async function listUnits(opts?: {
   productId?: number;
   status?: InventoryUnit["status"];
@@ -69,7 +84,7 @@ export async function listUnits(opts?: {
       .where(filters.length > 0 ? and(...filters) : undefined)
       .orderBy(desc(inventoryUnits.createdAt))
       .limit(Math.min(Math.max(opts?.limit ?? 200, 1), 200));
-    return ok(rows.map(mapUnit));
+    return ok(rows.map((u) => mapUnit(u, guard.profile.role !== "technician")));
   } catch {
     return fail("Gagal memuat unit inventaris. Coba lagi.");
   }
@@ -84,7 +99,7 @@ export async function registerUnits(
   const guard = await requireRole(["admin", "sales"]);
   if ("error" in guard) return fail(guard.error);
   const parsed = registerUnitsSchema.safeParse(raw);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Input IMEI tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const { productId, condition, purchaseCost, sellingPrice, imeis } = parsed.data;
   const db = getDb();
   if (!db) return backendOffline();
@@ -98,7 +113,7 @@ export async function registerUnits(
   } catch {
     return fail("Gagal memuat katalog produk. Coba lagi.");
   }
-  if (!product || !product.isActive) return fail("Katalog produk tidak aktif.");
+  if (!product || !product.isActive) return fail("Produk ini sudah tidak aktif di katalog. Pilih produk lain yang aktif.");
   try {
     // Satu insert untuk seluruh batch, .returning() kembalikan semua baris baru.
     const rows = await db
@@ -115,7 +130,8 @@ export async function registerUnits(
       )
       .returning();
     revalidatePath("/portal/inventory");
-    return ok(rows.map(mapUnit));
+    invalidatePublicSnapshotCache();
+    return ok(rows.map((u) => mapUnit(u)));
   } catch (e) {
     // 23505 = unique violation: ada IMEI yang sudah terdaftar di DB.
     if ((e as { code?: string }).code === "23505") {
@@ -148,15 +164,15 @@ export async function updateUnitStatus(
   const guard = await requireRole(["admin", "sales", "technician"]);
   if ("error" in guard) return fail(guard.error);
   const parsed = updateUnitStatusSchema.safeParse(raw);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Status tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   if (parsed.data.status === "sold") {
-    return fail("Status sold hanya boleh lewat transaksi POS agar nota tercatat.");
+    return fail("Status terjual hanya boleh diubah lewat transaksi POS agar nota tercatat.");
   }
   if (
     guard.profile.role === "technician" &&
     !bolehTeknisiSetUnitStatus(parsed.data.status)
   ) {
-    return fail("Peran technician hanya boleh menukar unit ke in_service atau returned.");
+    return fail("Teknisi hanya boleh mengubah status unit menjadi sedang diperbaiki atau dikembalikan.");
   }
   const db = getDb();
   if (!db) return backendOffline();
@@ -170,22 +186,40 @@ export async function updateUnitStatus(
         .from(inventoryUnits)
         .where(eq(inventoryUnits.id, parsed.data.unitId))
         .for("update");
-      if (!current) return { error: "Unit tidak ditemukan." } as const;
+      if (!current) return { error: "Unit tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah." } as const;
       if (current.status === "sold") {
-        return { error: "Unit sudah sold dan tidak dapat dikembalikan menjadi available." } as const;
+        return { error: "Unit ini sudah terjual dan tidak dapat dikembalikan ke status tersedia." } as const;
+      }
+      // Teknisi mengikuti state machine pengerjaan: in_service hanya dari
+      // available/reserved, returned hanya dari in_service. Transisi lain
+      // (mis. available -> returned) akan menarik unit siap jual keluar
+      // etalase publik tanpa keputusan sales.
+      if (guard.profile.role === "technician") {
+        const target = parsed.data.status;
+        const dari = current.status;
+        const boleh =
+          target === dari ||
+          (target === "in_service" && (dari === "available" || dari === "reserved")) ||
+          (target === "returned" && dari === "in_service");
+        if (!boleh) {
+          return {
+            error: `Unit berstatus ${LABEL_STATUS_UNIT[dari] ?? dari} tidak dapat diubah teknisi menjadi ${LABEL_STATUS_UNIT[target] ?? target}.`,
+          } as const;
+        }
       }
       const [updated] = await tx
         .update(inventoryUnits)
         .set({ status: parsed.data.status })
         .where(eq(inventoryUnits.id, parsed.data.unitId))
         .returning();
-      if (!updated) return { error: "Unit tidak ditemukan." } as const;
+      if (!updated) return { error: "Unit tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah." } as const;
       return { updated } as const;
     })) as InventoryStatusResult;
     if (result.error || !result.updated) {
-      return fail(result.error ?? "Unit tidak ditemukan.");
+      return fail(result.error ?? "Unit tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
     }
     revalidatePath("/portal/inventory");
+    invalidatePublicSnapshotCache();
     return ok(mapUnit(result.updated));
   } catch {
     return fail("Gagal memperbarui status unit. Coba lagi.");
@@ -224,7 +258,7 @@ export async function updateUnitDetails(
   if ("error" in guard) return fail(guard.error);
   const parsed = updateUnitDetailsSchema.safeParse(raw);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Data unit tidak valid.");
+    return fail(pesanValidasiDariIssues(parsed.error.issues));
   }
   const { unitId, condition, sellingPrice } = parsed.data;
   const db = getDb();
@@ -249,7 +283,7 @@ export async function updateUnitDetails(
         .from(inventoryUnits)
         .where(eq(inventoryUnits.id, unitId))
         .for("update");
-      if (!current) return { error: "Unit tidak ditemukan." } as const;
+      if (!current) return { error: "Unit tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah." } as const;
 
       // Unit yang sudah sold tidak bisa dikoreksi, dan ini bukan sekadar
       // kebijakan. POS menyimpan unitPrice-nya sendiri di baris transaksi,
@@ -267,7 +301,7 @@ export async function updateUnitDetails(
       // updateUnitStatus di berkas yang sama.
       if (current.status === "sold") {
         return {
-          error: "Unit sudah sold dan tidak dapat dikoreksi: kondisi dan harga jualnya sudah tercatat di nota penjualan.",
+          error: "Unit ini sudah terjual dan tidak bisa dikoreksi: kondisi dan harga jualnya sudah tercatat di nota penjualan.",
         } as const;
       }
 
@@ -299,16 +333,18 @@ export async function updateUnitDetails(
         .set({ condition, sellingPrice: String(sellingPrice) })
         .where(eq(inventoryUnits.id, unitId))
         .returning();
-      if (!updated) return { error: "Unit tidak ditemukan." } as const;
+      if (!updated) return { error: "Unit tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah." } as const;
       return { updated } as const;
     })) as InventoryStatusResult;
     if (result.error || !result.updated) {
-      return fail(result.error ?? "Unit tidak ditemukan.");
+      return fail(result.error ?? "Unit tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
     }
-    // Sama seperti dua mutasi inventaris lain di berkas ini. Area publik
-    // dirender per permintaan, jadi tidak ada cache yang perlu didaftarkan ulang
-    // di sisi etalase.
+    // Sama seperti dua mutasi inventaris lain di berkas ini. Snapshot publik
+    // sekarang di-cache 60 detik di proses server, jadi mutasi ini wajib
+    // membuangnya lewat invalidatePublicSnapshotCache() di bawah supaya
+    // etalase tidak menampilkan unit yang statusnya baru berubah.
     revalidatePath("/portal/inventory");
+    invalidatePublicSnapshotCache();
     return ok(mapUnit(result.updated));
   } catch {
     return fail("Gagal memperbaiki data unit. Coba lagi.");

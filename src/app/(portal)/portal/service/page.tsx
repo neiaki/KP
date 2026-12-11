@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/context/store-context";
 import { formatIDR } from "@/lib/utils";
@@ -23,12 +23,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ButtonLink } from "@/components/button-link";
 
 export default function TechnicianServicePage() {
-  const { serviceTickets, updateServiceTicket, inventoryUnits, updateUnitStatus, currentRole } =
+  const { serviceTickets, updateServiceTicket, inventoryUnits, updateUnitStatus, currentRole, isLiveBackend } =
     useStore();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedTicket, setSelectedTicket] = useState<ServiceTicket | null>(null);
+  // Nomor urut pembukaan modal: respons foto tiket yang dibuka lebih dulu
+  // tidak boleh menimpa pratinjau tiket yang dibuka belakangan.
+  const bukaModalSeqRef = useRef(0);
   const [notice, setNotice] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
   // Modal editing form state
@@ -96,7 +99,7 @@ export default function TechnicianServicePage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal mengubah status unit.",
+        text: error instanceof Error ? error.message : "Gagal mengubah status unit. Muat ulang halaman lalu coba lagi.",
       });
     }
   };
@@ -147,6 +150,13 @@ export default function TechnicianServicePage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    if (!isLiveBackend) {
+      setNotice({
+        type: "error",
+        text: "Unggah foto hanya tersedia saat backend live. Mode demo hanya menyimpan data perubahan di perangkat ini.",
+      });
+      return;
+    }
     if (progressPhotos.length >= MAX_PHOTOS) {
       setNotice({ type: "error", text: `Maksimal ${MAX_PHOTOS} foto untuk satu tiket.` });
       return;
@@ -163,13 +173,14 @@ export default function TechnicianServicePage() {
       setProgressPhotos((prev) => [...prev, result.data.path]);
       setProgressPhotoPreviews((prev) => [...prev, result.data.url]);
     } catch {
-      setNotice({ type: "error", text: "Gagal mengunggah foto. Coba lagi." });
+      setNotice({ type: "error", text: "Foto belum berhasil diunggah. Periksa koneksi lalu coba lagi." });
     } finally {
       setUploadingPhoto(false);
     }
   };
 
   const handleOpenTicketModal = async (ticket: ServiceTicket) => {
+    const seqBuka = ++bukaModalSeqRef.current;
     setSelectedTicket(ticket);
     setEditStatus(ticket.repair_status);
     setSparepartFee(ticket.sparepart_fee);
@@ -185,8 +196,10 @@ export default function TechnicianServicePage() {
     // tersimpan dan placeholder di bawah akan menjelaskan fotonya ada tapi
     // tidak bisa dimuat.
     setProgressPhotoPreviews(refs.map((r) => (/^https?:\/\//i.test(r) ? r : "")));
+    if (!isLiveBackend) return;
     if (!refs.some((r) => !/^https?:\/\//i.test(r))) return;
     const signed = await signPhotoPaths("service-photos", refs);
+    if (seqBuka !== bukaModalSeqRef.current) return;
     const peta = signed.ok ? signed.data : {};
     setProgressPhotoPreviews(refs.map((r) => peta[r] ?? (/^https?:\/\//i.test(r) ? r : "")));
   };
@@ -273,7 +286,7 @@ export default function TechnicianServicePage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal memperbarui tiket servis.",
+        text: error instanceof Error ? error.message : "Gagal memperbarui tiket servis. Muat ulang halaman lalu coba lagi.",
       });
     }
   };

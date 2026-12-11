@@ -9,7 +9,7 @@ import { formatIDR, formatDate, formatDateOnly } from "@/lib/utils";
 import { serviceWarrantyEnd } from "@/lib/warranty";
 import { openNotaPrintWindow, buildServiceNotaHtml } from "@/lib/print-nota";
 import { trackTicketPublic } from "@/lib/actions/service";
-import { TICKET_CODE_EXAMPLE } from "@/lib/validations";
+import { TICKET_CODE_EXAMPLE } from "@/lib/ticket-code";
 import { RepairStatus, ServiceTicket } from "@/types";
 import {
   Search,
@@ -143,15 +143,30 @@ export function TrackingContent({ locale }: { locale: Locale }) {
   const searchParams = useSearchParams();
   const initialTicket = searchParams.get("ticket") || "";
 
-  const { serviceTickets, storeSettings, isLiveBackend } = useStore();
+  const { serviceTickets, storeSettings, isLiveBackend, isHydrating } = useStore();
   const [ticketInput, setTicketInput] = useState(initialTicket);
   const [hasSearched, setHasSearched] = useState(initialTicket !== "");
   const [remoteTicket, setRemoteTicket] = useState<ServiceTicket | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [searching, setSearching] = useState(false);
+  // Pencarian live dari parameter ?ticket= sudah berjalan sejak render
+  // pertama, jadi indikator pencarian mulai dari true. Tanpa ini kartu
+  // "Kode tidak ketemu" berkedip satu frame sebelum fetch dimulai.
+  const [searching, setSearching] = useState(
+    () => isLiveBackend && initialTicket.trim() !== ""
+  );
   const searchRequestId = useRef(0);
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  // Perubahan parameter URL saat halaman sudah terbuka (tautan eksternal,
+  // tombol Back/Forward) harus menyelaraskan input dan hasil, bukan hanya
+  // pencarian live-nya. Penyesuaian saat render (pola resmi React untuk
+  // state turunan param), bukan dari effect.
+  const [paramTiketTerakhir, setParamTiketTerakhir] = useState(initialTicket);
+  if (initialTicket !== paramTiketTerakhir) {
+    setParamTiketTerakhir(initialTicket);
+    setTicketInput(initialTicket);
+    if (initialTicket.trim()) setHasSearched(true);
+  }
 
   // Hasil pencarian diturunkan saat render (bukan state + effect),
   // sehingga tidak ada setState sinkron di dalam effect.
@@ -174,6 +189,9 @@ export function TrackingContent({ locale }: { locale: Locale }) {
     const requestId = ++searchRequestId.current;
     setHasSearched(true);
     setSearchError(null);
+    // Hasil lama dibersihkan supaya tidak tampil sebagai jawaban atas kode
+    // baru selama pencarian berjalan (placeholder searching yang tampil).
+    setRemoteTicket(null);
 
     if (!isLiveBackend) return;
 
@@ -238,10 +256,16 @@ export function TrackingContent({ locale }: { locale: Locale }) {
     return () => window.cancelAnimationFrame(frame);
   }, [initialTicket, isLiveBackend, performSearch]);
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Izin clipboard ditolak browser: jangan tampilkan status "tersalin"
+      // untuk salinan yang tidak pernah terjadi.
+      setCopied(false);
+    }
   };
 
   const currentStepIndex = activeTicket
@@ -344,7 +368,23 @@ export function TrackingContent({ locale }: { locale: Locale }) {
           </div>
         </div>
 
-        {hasSearched && !activeTicket && (
+        {(searching || isHydrating) && hasSearched && (
+          <div
+            role="status"
+            className="mx-auto mt-5 flex min-h-[640px] max-w-2xl flex-col items-center justify-center rounded-xl border border-dashed border-line bg-card p-8 text-center"
+          >
+            <p className="text-sm font-extrabold text-ink">
+              {locale === "en" ? "Looking up your ticket code..." : "Mencari kode tiket kamu..."}
+            </p>
+            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted">
+              {locale === "en"
+                ? "Checking the newest repair status at the counter."
+                : "Mengecek status servis terbaru di konter."}
+            </p>
+          </div>
+        )}
+
+        {hasSearched && !activeTicket && !searching && !isHydrating && (
           <div className="mx-auto mt-5 max-w-2xl rounded-xl border border-dashed border-bad/40 bg-card p-8 text-center">
             <AlertCircle className="mx-auto h-11 w-11 text-bad" />
             <h2 className="mt-2 text-base font-extrabold text-ink">Kode tidak ketemu</h2>

@@ -21,3 +21,18 @@ export function serviceWarrantyEnd(
   const hari = Number.isFinite(warrantyDays) ? Math.max(0, Math.trunc(warrantyDays ?? 0)) : 0;
   return new Date(mulai.getTime() + hari * 24 * 60 * 60 * 1000);
 }
+
+/**
+ * Tambah bulan kalender tanpa overflow tanggal. setMonth polos pada
+ * tanggal 29-31 melompat ke bulan berikutnya (31 Jan + 1 bulan menjadi
+ * 2/3 Maret), jadi tanggal diklem ke hari terakhir bulan tujuan.
+ */
+export function addMonthsClamped(mulai: Date, bulan: number): Date {
+  const hasil = new Date(mulai);
+  const tanggalAwal = hasil.getDate();
+  hasil.setDate(1);
+  hasil.setMonth(hasil.getMonth() + bulan);
+  const hariTerakhir = new Date(hasil.getFullYear(), hasil.getMonth() + 1, 0).getDate();
+  hasil.setDate(Math.min(tanggalAwal, hariTerakhir));
+  return hasil;
+}

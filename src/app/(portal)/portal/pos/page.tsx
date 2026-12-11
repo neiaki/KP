@@ -147,7 +147,7 @@ export default function SalesPosPage() {
       // dibuka ulang di sesi berikutnya.
       setTradeInPhotoUrls((prev) => [...prev, result.data.path]);
     } catch {
-      setNotice({ type: "error", text: "Gagal mengunggah foto. Coba lagi." });
+      setNotice({ type: "error", text: "Foto belum berhasil diunggah. Periksa koneksi lalu coba lagi." });
     } finally {
       setUploadingPhoto(false);
     }
@@ -156,11 +156,11 @@ export default function SalesPosPage() {
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUnitId) {
-      setNotice({ type: "error", text: "Silakan pilih unit handphone (nomor IMEI) terlebih dahulu!" });
+      setNotice({ type: "error", text: "Pilih unit handphone (nomor IMEI) dulu." });
       return;
     }
     if (!customerName.trim()) {
-      setNotice({ type: "error", text: "Nama pelanggan wajib diisi untuk registrasi kartu garansi IMEI!" });
+      setNotice({ type: "error", text: "Isi nama pelanggan dulu untuk kartu garansi." });
       return;
     }
     if (!customerPhone.trim()) {
@@ -172,22 +172,22 @@ export default function SalesPosPage() {
     }
 
     if (hasTradeIn && !tradeInBrandModel) {
-      setNotice({ type: "error", text: "Pilih model handphone lama pada dropdown!" });
+      setNotice({ type: "error", text: "Pilih model handphone lama dulu." });
       return;
     }
     if (hasTradeIn && !/^\d{15}$/.test(tradeInIMEI.trim())) {
-      setNotice({ type: "error", text: "Nomor IMEI unit tukar tambah wajib tepat 15 digit angka!" });
+      setNotice({ type: "error", text: "Nomor IMEI unit tukar tambah wajib tepat 15 digit angka." });
       return;
     }
     if (
       hasTradeIn &&
       inventoryUnits.some((u) => u.imei === tradeInIMEI.trim())
     ) {
-      setNotice({ type: "error", text: "IMEI unit tukar tambah sudah terdaftar di inventaris!" });
+      setNotice({ type: "error", text: "IMEI unit tukar tambah sudah terdaftar di inventaris." });
       return;
     }
     if (hasTradeIn && (!Number.isFinite(customTradeInPrice) || customTradeInPrice <= 0)) {
-      setNotice({ type: "error", text: "Taksiran harga tukar tambah wajib diisi lebih dari nol." });
+      setNotice({ type: "error", text: "Taksiran harga tukar tambah harus lebih dari nol." });
       return;
     }
 
@@ -231,17 +231,28 @@ export default function SalesPosPage() {
         unitCondition: selectedUnit?.condition ?? "new",
       });
 
-      // Reset selection
+      // Reset selection, termasuk semua field trade-in: penjualan berikutnya
+      // tidak boleh mulai dari IMEI/harga trade-in pelanggan sebelumnya.
       setSelectedUnitId(null);
       setHasTradeIn(false);
-       setTradeInPhotoUrls([]);
+      setTradeInPhotoUrls([]);
+      setTradeInBrandModel("");
+      setTradeInIMEI("");
+      setScreenGrading("good");
+      setBodyGrading("minor_dents");
+      setBatteryHealth(82);
+      setBiometricWorks(true);
+      setCameraWorks(true);
+      setSignalWorks(true);
+      setBoxIncluded(true);
+      setCustomTradeInPrice(0);
       setCustomerName("");
       setCustomerPhone("");
       setSelectedCustomerId(null);
     } catch (err: unknown) {
       setNotice({
         type: "error",
-        text: err instanceof Error ? err.message : "Gagal memproses transaksi!",
+        text: err instanceof Error ? err.message : "Gagal memproses transaksi. Periksa lagi pesanan lalu coba lagi.",
       });
     } finally {
       setIsSubmitting(false);
@@ -829,7 +840,7 @@ export default function SalesPosPage() {
                 {hasTradeIn && (
                   <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 rounded bg-good-bg p-2 font-semibold text-good">
                     <span>Potongan Trade-In ({tradeInBrandModel}):</span>
-                    <span>-{formatIDR(tradeInDeduction)}</span>
+                    <span>-{formatIDR(Math.min(tradeInDeduction, subtotal))}</span>
                   </div>
                 )}
 
@@ -904,7 +915,7 @@ export default function SalesPosPage() {
               <div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
                 <span className="text-muted">Garansi Toko:</span>
                 <span className="font-bold text-good">
-                  {completedInvoice.items?.[0]?.warranty_duration_months || 12} Bulan
+                  {completedInvoice.items?.[0]?.warranty_duration_months ?? 12} Bulan
                 </span>
               </div>
               {completedInvoice.trade_in && (
@@ -941,7 +952,7 @@ export default function SalesPosPage() {
                       unitModelKnown: completedInvoice.unitModelKnown,
                       imei: completedInvoice.unitIMEI,
                       warrantyMonths:
-                        completedInvoice.items?.[0]?.warranty_duration_months || 12,
+                        completedInvoice.items?.[0]?.warranty_duration_months ?? 12,
                       tradeInModel: completedInvoice.trade_in?.original_brand_model,
                       tradeInDeduction: completedInvoice.trade_in_deduction ?? 0,
                       paymentMethod: completedInvoice.payment_method,

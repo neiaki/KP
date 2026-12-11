@@ -223,7 +223,11 @@ let diDalamBatch = false;
  * Nilainya 10 detik, bukan 8, supaya tidak memotong query yang memang sah
  * saja lambat tapi selesai.
  */
-export const DB_BATCH_STEP_TIMEOUT_MS = 10_000;
+// Deadline langkah mengikuti STATEMENT_TIMEOUT_MS: kalau operator
+// menaikkan timeout statement sampai 30 detik, langkah batch tidak boleh
+// tetap berhenti di 10 detik dan meninggalkan query yatim di soket pool.
+export const DB_BATCH_STEP_TIMEOUT_MS =
+  STATEMENT_TIMEOUT_MS + 2_000 > 10_000 ? STATEMENT_TIMEOUT_MS + 2_000 : 10_000;
 
 /**
  * Ekspor untuk test-nya sendiri, seperti withConnectionGuard di bawah.

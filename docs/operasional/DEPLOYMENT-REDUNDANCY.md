@@ -42,6 +42,11 @@ NEXT_PUBLIC_SITE_URL=
 SITE_URL=
 SERVER_ACTIONS_ALLOWED_ORIGINS=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
+# Pemeriksa manusia Cloudflare Turnstile untuk login dan signup pelanggan.
+# Site key wajib ada saat build image; secret hanya di server. Tanpa secret,
+# verifikasi dilewati (`checks.turnstileConfigured` di health/ready = false).
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
 
 # Batas koneksi dan query database.
 STATEMENT_TIMEOUT_MS=8000
@@ -177,6 +182,9 @@ bergantung pada objek dari file sebelumnya.
 | `20261024120000_products_sales_column_guard.sql` | Trigger yang menolak sales mengubah kolom identitas katalog |
 | `20261122101041_fix_handle_new_user_lower_order.sql` | Normalisasi username Auth sebelum sanitasi; belum diterapkan ke production |
 | `20261209120000_trade_in_config.sql` | Kolom konfigurasi tukar tambah (`products.trade_in_enabled`, `trade_in_price_idr`) dan `store_settings.trade_in_rules`; additive dan idempotent |
+<| `20261209130000_db_integrity.sql` | Integritas data A-M (usulan DB-INTEGRITY), fallback aktor audit `auth.uid()`, dan kolom `service_tickets.completed_at`; wajib preflight duplikat `transaction_items` dan uji staging dulu |
+| `20261209220000_current_actor_search_path.sql` | Kembalikan pin `search_path = ''` pada `private.current_actor_id()` yang hilang saat fungsi itu dibuat ulang; hanya atribut fungsi, tanpa perubahan perilaku |
+| `20261211120000_harden_storage_folder_grants.sql` | Folder-scope policy `storage.objects` untuk bucket privat (tulis/hapus hanya folder profil sendiri; baca folder sendiri atau path yang terpasang di `photo_urls`), revoke EXECUTE fungsi trigger db_integrity dari peran browser, dan kode tiket/nomor invoice selalu digenerate kecuali pemanggil owner `postgres`; wajib diterapkan setelah `20261209130000` |
 
 `0001` aman dijalankan ulang. Versi lama `0001` memberi `EXECUTE` pada
 `public.get_my_role()` dan `public.is_staff()` ke `anon` dan `authenticated`,
@@ -229,7 +237,7 @@ menjalankan ulang berkas yang sudah diterapkan. Terapkan lewat SQL Editor atau
 psql, lalu catat di ledger manual.
 
 `supabase/RUN-ALL-PENDING.sql` menggabungkan seluruh migrasi menjadi satu berkas
-urut, 35 bagian, untuk project kosong. Isi tiap bagian harus identik dengan
+urut, 39 bagian, untuk project kosong. Isi tiap bagian harus identik dengan
 berkas aslinya; `tests/run-all-pending.test.ts` menjaga kecocokan isi dan
 memastikan setiap berkas muncul tepat sekali. Jangan menjalankan kedua sumber
 sekaligus. Jangan menjalankan `supabase/drizzle/0000_*.sql` sebagai migration
@@ -356,9 +364,11 @@ Urutan pemeriksaan saat hitungan 0:
 
 #### Produk baru tidak muncul padahal etalase tidak kosong
 
-Bukan cache: `getPublicSnapshot()` dipanggil ulang tiap permintaan dan tidak ada
-`revalidate` atau `unstable_cache` di jalur itu. Penyebabnya, etalase dibangun
-dari unit, bukan katalog. `v_public_inventory` hanya memuat unit dengan
+Bukan cache basi: `getPublicSnapshot()` memakai cache proses 60 detik
+(`src/lib/public-snapshot-cache.ts`), dan semua mutasi portal yang mengubah
+etalase (produk, inventaris, POS, pengaturan toko) membuang entri itu lewat
+`invalidatePublicSnapshotCache()`, jadi perubahan staf langsung terlihat.
+Penyebabnya, etalase dibangun dari unit, bukan katalog. `v_public_inventory` hanya memuat unit dengan
 `product_id` dan `status = 'available'`. Produk tanpa unit available tidak punya
 kartu; unit `sold` atau `reserved` juga tidak muncul. Daftarkan unit fisik lewat
 `/portal/inventory` dengan IMEI 15 digit.

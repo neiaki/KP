@@ -10,7 +10,6 @@ import {
   suggestedSellingPrice,
   type SeededPrice,
 } from "@/lib/unit-pricing";
-import { updateUnitDetails } from "@/lib/actions/inventory";
 import { formatIDR } from "@/lib/utils";
 import { UnitCondition, UnitStatus } from "@/types";
 import {
@@ -45,7 +44,7 @@ const UNIT_STATUS_FILTER: string[] = [
 ];
 
 export default function InventoryManagementPage() {
-  const { products, inventoryUnits, addBatchIMEI, updateUnitStatus, refresh } = useStore();
+  const { products, inventoryUnits, addBatchIMEI, updateUnitStatus, updateUnitDetails, refresh } = useStore();
 
   // Filter states
   const [search, setSearch] = useState("");
@@ -207,22 +206,29 @@ export default function InventoryManagementPage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal menyimpan unit inventaris.",
+        text: error instanceof Error ? error.message : "Gagal menyimpan unit inventaris. Periksa lagi isian lalu coba lagi.",
       });
     } finally {
       setIsSaving(false);
     }
   };
 
+  const [pendingStatusUnitId, setPendingStatusUnitId] = useState<number | null>(null);
   const handleUnitStatusChange = async (unitId: number, status: UnitStatus) => {
+    // Select unit yang sama dikunci selama mutasi berjalan supaya pilihan
+    // terakhir dari staf menang, bukan respons yang selesai belakangan.
+    if (pendingStatusUnitId === unitId) return;
+    setPendingStatusUnitId(unitId);
     try {
       await updateUnitStatus(unitId, status);
       setNotice({ type: "success", text: "Status unit berhasil diperbarui." });
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal memperbarui status unit.",
+        text: error instanceof Error ? error.message : "Gagal memperbarui status unit. Muat ulang halaman lalu coba lagi.",
       });
+    } finally {
+      setPendingStatusUnitId(null);
     }
   };
 
@@ -306,7 +312,7 @@ export default function InventoryManagementPage() {
       });
     } catch (error) {
       setEditError(
-        error instanceof Error ? error.message : "Gagal memperbaiki data unit."
+        error instanceof Error ? error.message : "Gagal memperbaiki data unit. Periksa lagi isian lalu coba lagi."
       );
     } finally {
       setIsSavingEdit(false);
@@ -553,6 +559,7 @@ export default function InventoryManagementPage() {
                       <select
                         id={`unit-status-${unit.id}`}
                         value={unit.status}
+                        disabled={pendingStatusUnitId === unit.id}
                         onChange={(e) =>
                           void handleUnitStatusChange(unit.id, e.target.value as UnitStatus)
                         }
@@ -651,6 +658,7 @@ export default function InventoryManagementPage() {
                           <select
                             id={`unit-status-wide-${unit.id}`}
                             value={unit.status}
+                            disabled={pendingStatusUnitId === unit.id}
                             onChange={(e) =>
                               void handleUnitStatusChange(unit.id, e.target.value as UnitStatus)
                             }

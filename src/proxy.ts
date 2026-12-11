@@ -54,6 +54,17 @@ export async function proxy(request: NextRequest) {
    * Tidak pernah menyinggung nilai environment atau rahasia.
    */
   const withSecurityHeaders = (res: NextResponse) => {
+<    // Redirect tidak boleh di-cache per-URL oleh browser/proxy: tujuan
+    // redirect guard bergantung sesi, dan URL yang sama harus selalu
+    // dievaluasi ulang.
+    if (res.status >= 300 && res.status < 400) {
+      res.headers.set("Cache-Control", "no-store");
+    }
+    // Portal staf tidak pernah boleh disimpan cache bersama, apa pun
+    // statusnya. Halaman publik tidak disentuh: cache statisnya sah.
+    if (request.nextUrl.pathname.startsWith("/portal")) {
+      res.headers.set("Cache-Control", "private, no-cache, no-store");
+    }
     res.headers.set("X-Content-Type-Options", "nosniff");
     res.headers.set("X-Frame-Options", "DENY");
     res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");

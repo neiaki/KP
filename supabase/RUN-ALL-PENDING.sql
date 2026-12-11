@@ -1,14 +1,16 @@
 -- ============================================================================
 -- File gabungan untuk Supabase SQL Editor
 --
--- Isi: SELURUH migrasi At Cell, 35 bagian, dari database kosong.
+-- Isi: SELURUH migrasi At Cell, 39 bagian, dari database kosong.
 -- Urutannya mengikuti ketergantungan antar bagian, bukan hanya nomor file.
 -- Menyalin file ini ke project Supabase yang benar-benar kosong sudah cukup:
 -- bagian 1 (0001) yang membuat tabel, enum, RLS, view, trigger, dan bucket
 -- Storage, jadi tidak ada satu langkah pun yang harus dijalankan sebelumnya.
 --
 -- STATUS untuk project At Cell yang sekarang: bagian 1 sampai 34 SUDAH
--- TERJALAN. Bagian 35 adalah migration N13 dan belum diterapkan ke production.
+-- TERJALAN. Bagian 35 sampai 39 mengikuti ledger production; verifikasi ke
+-- production dulu, lalu jalankan berurutan setelah preflight masing-masing
+-- (lihat runbook).
 -- Bagian 31 dan 32 diterapkan lewat MCP dan tercatat di ledger
 -- production sebagai versi 20261023111914 (add_is_demo_flag) dan
 -- 20261023112316 (demo_inventory_imei_nullable); bagian 33 dan 34 tercatat
@@ -55,6 +57,10 @@
 --  33 20261024110000_products_sales_update             policy RLS sales boleh update harga acuan dan foto resmi
 --  34 20261024120000_products_sales_column_guard       trigger pembatas kolom yang boleh diubah sales
 --  35 20261122101041_fix_handle_new_user_lower_order   normalisasi username signup dan fallback format
+--  36 20261209120000_trade_in_config                    kolom konfigurasi tukar tambah; basis taksiran lama tidak berubah
+--  37 20261209130000_db_integrity                        penjaga integritas data A-M + kolom completed_at (wajib preflight)
+--  38 20261209220000_current_actor_search_path           kembalikan pin search_path helper aktor audit
+--  39 20261211120000_harden_storage_folder_grants        folder-scope Storage, revoke EXECUTE trigger, kode tiket/invoice selalu digenerate
 --
 -- CATATAN soal tabel schema_migrations: job database-tests mengisi ledger
 -- sementara dari supabase/migrations-ledger.snapshot, lalu
@@ -82,7 +88,7 @@
 -- ============================================================================
 
 -- ###########################################################################
--- BAGIAN 1 dari 36: 0001_atcell_schema
+-- BAGIAN 1 dari 39: 0001_atcell_schema
 -- ###########################################################################
 
 do $$ begin create type user_role as enum ('admin','sales','technician','customer');
@@ -613,7 +619,7 @@ values
 on conflict (id) do nothing;
 
 -- ###########################################################################
--- BAGIAN 2 dari 36: 0002_harden_atcell_schema
+-- BAGIAN 2 dari 39: 0002_harden_atcell_schema
 -- ###########################################################################
 
 create schema if not exists private;
@@ -1145,7 +1151,7 @@ grant select on public.v_public_inventory to service_role;
 grant usage, select, update on all sequences in schema public to service_role;
 
 -- ###########################################################################
--- BAGIAN 3 dari 36: 0003_lock_legacy_helpers
+-- BAGIAN 3 dari 39: 0003_lock_legacy_helpers
 -- ###########################################################################
 
 revoke execute on function public.get_my_role() from public, anon, authenticated;
@@ -1154,7 +1160,7 @@ grant execute on function public.get_my_role() to service_role;
 grant execute on function public.is_staff() to service_role;
 
 -- ###########################################################################
--- BAGIAN 4 dari 36: 0004_align_schema_contract
+-- BAGIAN 4 dari 39: 0004_align_schema_contract
 -- ###########################################################################
 
 do $$
@@ -1260,7 +1266,7 @@ on conflict (id) do nothing;
 
 
 -- ###########################################################################
--- BAGIAN 5 dari 36: 20260926025406_index_public_foreign_keys
+-- BAGIAN 5 dari 39: 20260926025406_index_public_foreign_keys
 -- ###########################################################################
 
 create index if not exists service_tickets_customer_id_idx
@@ -1280,7 +1286,7 @@ create index if not exists transactions_customer_id_idx
 
 
 -- ###########################################################################
--- BAGIAN 6 dari 36: 20260926103000_strengthen_ticket_codes
+-- BAGIAN 6 dari 39: 20260926103000_strengthen_ticket_codes
 -- ###########################################################################
 
 create or replace function public.generate_ticket_code()
@@ -1338,7 +1344,7 @@ alter table public.service_tickets
 
 
 -- ###########################################################################
--- BAGIAN 7 dari 36: 0006_store_social_urls
+-- BAGIAN 7 dari 39: 0006_store_social_urls
 -- ###########################################################################
 
 alter table public.store_settings add column if not exists social_facebook text;
@@ -1385,7 +1391,7 @@ end $$;
 
 
 -- ###########################################################################
--- BAGIAN 8 dari 36: 0007_audit_trail
+-- BAGIAN 8 dari 39: 0007_audit_trail
 -- ###########################################################################
 
 create table if not exists public.unit_status_audit (
@@ -1556,7 +1562,7 @@ grant usage, select on all sequences in schema public to service_role;
 
 
 -- ###########################################################################
--- BAGIAN 9 dari 36: 0005_username_login
+-- BAGIAN 9 dari 39: 0005_username_login
 -- ###########################################################################
 
 alter table public.profiles add column if not exists email text;
@@ -1700,7 +1706,7 @@ grant all on public.profiles to service_role;
 
 
 -- ###########################################################################
--- BAGIAN 10 dari 36: 20260927130000_product_image_registry
+-- BAGIAN 10 dari 39: 20260927130000_product_image_registry
 -- ###########################################################################
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -1781,7 +1787,7 @@ create policy product_images_admin_delete
   using ((select private.get_my_role()) = 'admin');
 
 -- ###########################################################################
--- BAGIAN 11 dari 36: 20260927120000_auto_enable_rls_on_new_tables
+-- BAGIAN 11 dari 39: 20260927120000_auto_enable_rls_on_new_tables
 -- ###########################################################################
 CREATE OR REPLACE FUNCTION rls_auto_enable()
 RETURNS EVENT_TRIGGER
@@ -1881,7 +1887,7 @@ EXECUTE FUNCTION rls_auto_enable();
 
 
 -- ###########################################################################
--- BAGIAN 12 dari 36: 20260927140000_store_owner_and_real_contact
+-- BAGIAN 12 dari 39: 20260927140000_store_owner_and_real_contact
 -- ###########################################################################
 alter table public.store_settings
   add column if not exists owner_name text not null default '';
@@ -1901,7 +1907,7 @@ where id = 1;
 
 
 -- ###########################################################################
--- BAGIAN 13 dari 36: 20260927150000_revoke_anon_write_on_product_images
+-- BAGIAN 13 dari 39: 20260927150000_revoke_anon_write_on_product_images
 -- ###########################################################################
 
 -- Hak tulis anon di registry gambar produk.
@@ -1934,7 +1940,7 @@ grant select on public.product_images to anon;
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 14 dari 36: 20260927160000_harden_storage_access
+-- BAGIAN 14 dari 39: 20260927160000_harden_storage_access
 -- ###########################################################################
 
 -- Akses Storage untuk foto pelanggan.
@@ -2015,7 +2021,7 @@ create policy storage_staff_read on storage.objects
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 15 dari 36: 20260927170000_demo_ticket_for_tracking_example
+-- BAGIAN 15 dari 39: 20260927170000_demo_ticket_for_tracking_example
 -- ###########################################################################
 
 -- Tiket demo untuk kode contoh di halaman lacak servis publik.
@@ -2100,7 +2106,7 @@ where ticket_code = 'SRV-20260912-7K4M2QX9' and repair_status = 'in_progress';
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 16 dari 36: 20260927180000_nullable_inventory_unit_product
+-- BAGIAN 16 dari 39: 20260927180000_nullable_inventory_unit_product
 -- ###########################################################################
 
 -- inventory_units.product_id jadi nullable, etalase publik tetap jujur.
@@ -2227,7 +2233,7 @@ select p.brand,
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 17 dari 36: 20260927190000_close_browser_role_write_grants
+-- BAGIAN 17 dari 39: 20260927190000_close_browser_role_write_grants
 -- ###########################################################################
 
 -- Menutup hak tulis yang masih bocor, lalu menutup akar masalahnya.
@@ -2337,7 +2343,7 @@ alter default privileges in schema public grant select on tables to anon, authen
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 18 dari 36: 20260927200000_remove_ocean_photo_from_reno11_gallery
+-- BAGIAN 18 dari 39: 20260927200000_remove_ocean_photo_from_reno11_gallery
 -- ###########################################################################
 
 -- Lepaskan foto laut dari galeri resmi Oppo Reno 11.
@@ -2431,7 +2437,7 @@ update public.product_images
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 19 dari 36: 20260927201000_clear_unparseable_product_image_url
+-- BAGIAN 19 dari 39: 20260927201000_clear_unparseable_product_image_url
 -- ###########################################################################
 
 -- Bersihkan image_url produk yang isinya bukan alamat foto.
@@ -2526,7 +2532,7 @@ update public.products p
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 20 dari 36: 20260927202000_trim_crop_duplicate_a55_photos
+-- BAGIAN 20 dari 39: 20260927202000_trim_crop_duplicate_a55_photos
 -- ###########################################################################
 
 -- Pangkas foto galeri Galaxy A55 yang saling potongan.
@@ -2638,7 +2644,7 @@ update public.products p
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 21 dari 36: 20260930100000_catalogue_apple_iphone_15_pro
+-- BAGIAN 21 dari 39: 20260930100000_catalogue_apple_iphone_15_pro
 -- ###########################################################################
 
 -- Masukkan Apple iPhone 15 Pro ke katalog tanpa membuat unit inventaris.
@@ -2750,7 +2756,7 @@ where not exists (
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 22 dari 36: 20260930101000_catalogue_samsung_galaxy_s24_ultra
+-- BAGIAN 22 dari 39: 20260930101000_catalogue_samsung_galaxy_s24_ultra
 -- ###########################################################################
 
 -- Masukkan Samsung Galaxy S24 Ultra ke katalog tanpa membuat unit inventaris.
@@ -2870,7 +2876,7 @@ where not exists (
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 23 dari 36: 20260930102000_catalogue_xiaomi_14
+-- BAGIAN 23 dari 39: 20260930102000_catalogue_xiaomi_14
 -- ###########################################################################
 
 -- Masukkan Xiaomi 14 ke katalog tanpa membuat unit inventaris.
@@ -2993,7 +2999,7 @@ where not exists (
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 24 dari 36: 20260930103000_catalogue_vivo_v30
+-- BAGIAN 24 dari 39: 20260930103000_catalogue_vivo_v30
 -- ###########################################################################
 
 -- Masukkan Vivo V30 ke katalog tanpa membuat unit inventaris.
@@ -3103,7 +3109,7 @@ where not exists (
 -- ###########################################################################
 
 -- ###########################################################################
--- BAGIAN 25 dari 36: 20260930104000_catalogue_iphone_14_plus_for_tradein_unit_9
+-- BAGIAN 25 dari 39: 20260930104000_catalogue_iphone_14_plus_for_tradein_unit_9
 -- ###########################################################################
 
 -- Katalogkan unit trade-in id 9 sebagai Apple iPhone 14 Plus.
@@ -3276,7 +3282,7 @@ update public.inventory_units u
 -- ###########################################################################
 -- ###########################################################################
 
--- BAGIAN 26 dari 36: 20261001120000_hide_unidentified_product_6
+-- BAGIAN 26 dari 39: 20261001120000_hide_unidentified_product_6
 -- ###########################################################################
 
 update public.products p
@@ -3291,7 +3297,7 @@ update public.products p
 -- ###########################################################################
 -- ###########################################################################
 
--- BAGIAN 27 dari 36: 20261013000000_index_inventory_units_created
+-- BAGIAN 27 dari 39: 20261013000000_index_inventory_units_created
 -- ###########################################################################
 
 -- Index untuk urutan etalase publik (KP-1, timeout statement 2 Okt 2026).
@@ -3306,7 +3312,7 @@ create index if not exists inventory_units_created_idx
 -- ###########################################################################
 -- ###########################################################################
 
--- BAGIAN 28 dari 36: 20261013120000_redact_store_contact
+-- BAGIAN 28 dari 39: 20261013120000_redact_store_contact
 -- ###########################################################################
 
 -- Kontak toko keluar dari repo. Lihat
@@ -3324,7 +3330,7 @@ update public.store_settings
 -- ###########################################################################
 -- ###########################################################################
 
--- BAGIAN 29 dari 36: 20261015000000_service_ticket_picked_up_at
+-- BAGIAN 29 dari 39: 20261015000000_service_ticket_picked_up_at
 -- ###########################################################################
 
 -- Lihat supabase/migrations/20261015000000_service_ticket_picked_up_at.sql
@@ -3364,7 +3370,7 @@ $$;
 
 -- ###########################################################################
 
--- BAGIAN 30 dari 36: 20261016081500_current_actor_id_search_path
+-- BAGIAN 30 dari 39: 20261016081500_current_actor_id_search_path
 -- ###########################################################################
 
 -- Lihat supabase/migrations/20261016081500_current_actor_id_search_path.sql
@@ -3377,7 +3383,7 @@ alter function private.current_actor_id()
 
 -- ###########################################################################
 
--- BAGIAN 31 dari 36: 20261023111914_add_is_demo_flag
+-- BAGIAN 31 dari 39: 20261023111914_add_is_demo_flag
 -- ###########################################################################
 
 -- Lihat supabase/migrations/20261023111914_add_is_demo_flag.sql
@@ -3416,7 +3422,7 @@ grant select on public.v_public_inventory to service_role;
 
 -- ###########################################################################
 
--- BAGIAN 32 dari 36: 20261023112316_demo_inventory_imei_nullable
+-- BAGIAN 32 dari 39: 20261023112316_demo_inventory_imei_nullable
 -- ###########################################################################
 
 -- Lihat supabase/migrations/20261023112316_demo_inventory_imei_nullable.sql
@@ -3443,7 +3449,7 @@ alter table public.inventory_units
 
 -- ###########################################################################
 
--- BAGIAN 33 dari 36: 20261024110000_products_sales_update
+-- BAGIAN 33 dari 39: 20261024110000_products_sales_update
 -- ###########################################################################
 
 -- Lihat supabase/migrations/20261024110000_products_sales_update.sql
@@ -3459,7 +3465,7 @@ create policy products_sales_update on public.products
 
 -- ###########################################################################
 
--- BAGIAN 34 dari 36: 20261024120000_products_sales_column_guard
+-- BAGIAN 34 dari 39: 20261024120000_products_sales_column_guard
 -- ###########################################################################
 
 -- Lihat supabase/migrations/20261024120000_products_sales_column_guard.sql
@@ -3495,7 +3501,7 @@ create trigger products_sales_column_guard
 
 -- ###########################################################################
 
--- BAGIAN 35 dari 36: 20261122101041_fix_handle_new_user_lower_order
+-- BAGIAN 35 dari 39: 20261122101041_fix_handle_new_user_lower_order
 -- ###########################################################################
 
 -- Lihat supabase/migrations/20261122101041_fix_handle_new_user_lower_order.sql
@@ -3587,7 +3593,7 @@ $$;
 
 -- ###########################################################################
 
--- BAGIAN 36 dari 36: 20261209120000_trade_in_config
+-- BAGIAN 36 dari 39: 20261209120000_trade_in_config
 -- ###########################################################################
 
 -- Lihat supabase/migrations/20261209120000_trade_in_config.sql
@@ -3654,5 +3660,775 @@ comment on column public.products.trade_in_price_idr is
   'Override basis taksiran tukar tambah. Null berarti pakai default_price.';
 comment on column public.store_settings.trade_in_rules is
   'Aturan taksiran tukar tambah yang bisa diubah admin: faktor storage, penalti kondisi, minimum, dan langkah pembulatan.';
+
+-- ###########################################################################
+
+-- BAGIAN 37 dari 39: 20261209130000_db_integrity
+-- ###########################################################################
+
+-- ============================================================================
+-- INTEGRITAS DATA DAN AUDIT AT CELL (LOOP AUDIT WAVE 1-2)
+-- ============================================================================
+-- Promosi dari draf docs/operasional/migrations-proposed/20261025090000_db_integrity.sql
+-- setelah loop audit 9 Desember 2026. Bagian A-M dipertahankan apa adanya
+-- kecuali J yang diperluas ke kolom pengerjaan sales (BIZ-06), ditambah:
+--   N. Fallback aktor audit ke auth.uid() untuk jalur PostgREST (keputusan D3 opsi A)
+--   O. Kolom completed_at tiket servis untuk laporan teknisi (keputusan D2 jalur data)
+--
+-- PREFLIGHT WAJIB sebelum menjalankan di database mana pun:
+--   1. Duplikat transaction_items(unit_id) harus 0 (bagian A membuat unique index):
+--        select unit_id, count(*) from public.transaction_items
+--         group by unit_id having count(*) > 1;
+--   2. Baris lama yang melanggar constraint NOT VALID (F, G, M) memang dibiarkan
+--      sampai dibersihkan; constraint tetap menegakkan baris baru/di-update.
+--   3. Uji di staging/PostgreSQL lokal dulu (tests DB opt-in), bukan langsung production.
+--
+-- Semua pernyataan idempoten sejauh perilaku PostgreSQL memungkinkan.
+-- ============================================================================
+
+
+-- ----------------------------------------------------------------------------
+-- A. Satu unit hanya boleh muncul di satu transaction_items
+-- ----------------------------------------------------------------------------
+-- Ini jaring pengaman terakhir anti double-sell. Aplikasi sudah memakai
+-- SELECT ... FOR UPDATE dengan filter status = 'available' di pos.ts, tetapi
+-- jalur SQL langsung tetap bisa menulis dua baris untuk unit yang sama.
+-- Preflight wajib: query duplikat di docs/DB-INTEGRITY.md harus 0.
+create unique index if not exists transaction_items_unit_id_key
+  on public.transaction_items (unit_id);
+
+-- ----------------------------------------------------------------------------
+-- B. transaction_items hanya untuk unit available, bukan demo, harga DB
+-- ----------------------------------------------------------------------------
+-- Aplikasi POS membaca selling_price dari database, bukan payload browser.
+-- Trigger ini menegakkan aturan yang sama untuk semua jalur tulis, termasuk
+-- PostgREST langsung. POS dan RPC yang ada sudah memakai harga DB, jadi lolos.
+create or replace function private.guard_transaction_item()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+declare
+  v_price numeric;
+  v_status public.unit_status;
+  v_is_demo boolean;
+begin
+  select u.selling_price, u.status, u.is_demo
+    into v_price, v_status, v_is_demo
+    from public.inventory_units u
+   where u.id = new.unit_id
+   for share;
+
+  if not found then
+    raise exception 'UNIT_NOT_FOUND';
+  end if;
+  if v_status <> 'available' then
+    raise exception 'UNIT_NOT_AVAILABLE';
+  end if;
+  if v_is_demo then
+    raise exception 'UNIT_IS_DEMO';
+  end if;
+  if new.unit_price is distinct from v_price then
+    raise exception 'UNIT_PRICE_MISMATCH';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_guard_transaction_item on public.transaction_items;
+create trigger trg_guard_transaction_item
+  before insert or update of unit_id, unit_price on public.transaction_items
+  for each row execute function private.guard_transaction_item();
+
+-- ----------------------------------------------------------------------------
+-- C. Item transaksi langsung menandai unit sold
+-- ----------------------------------------------------------------------------
+-- Tanpa ini, penulis SQL langsung bisa membuat transaction_items untuk unit
+-- available lalu meninggalkan unit itu tetap available. Aplikasi POS tetap
+-- melakukan update status setelah insert; update kedua menjadi no-op dan tidak
+-- menggandakan audit karena status lama dan baru sama.
+create or replace function private.mark_unit_sold_from_item()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+begin
+  update public.inventory_units
+     set status = 'sold'
+   where id = new.unit_id
+     and status = 'available';
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_mark_unit_sold_from_item on public.transaction_items;
+create trigger trg_mark_unit_sold_from_item
+  after insert on public.transaction_items
+  for each row execute function private.mark_unit_sold_from_item();
+
+-- ----------------------------------------------------------------------------
+-- D. Status sold wajib punya transaction_items
+-- ----------------------------------------------------------------------------
+-- Melengkapi arah sebaliknya: unit tidak boleh menjadi sold hanya karena
+-- UPDATE status langsung. Aplikasi POS memasukkan item lebih dulu, jadi
+-- trigger ini lolos. Jalur SQL manual tanpa nota akan ditolak.
+create or replace function private.require_transaction_item_for_sold()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+begin
+  if new.status = 'sold' and old.status is distinct from 'sold' then
+    if not exists (
+      select 1 from public.transaction_items where unit_id = new.id
+    ) then
+      raise exception 'SOLD_REQUIRES_POS_TRANSACTION';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_require_transaction_item_for_sold on public.inventory_units;
+create trigger trg_require_transaction_item_for_sold
+  before update of status on public.inventory_units
+  for each row execute function private.require_transaction_item_for_sold();
+
+-- ----------------------------------------------------------------------------
+-- E. Unit sold tidak boleh diubah harga, kondisi, atau identitasnya
+-- ----------------------------------------------------------------------------
+-- updateUnitDetails() sudah menolak unit sold, tetapi trigger lama hanya
+-- menyala untuk perubahan status. Trigger ini menutup update harga/kondisi
+-- langsung yang tidak menyentuh kolom status.
+create or replace function private.prevent_sold_unit_edit()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+begin
+  if old.status = 'sold' and (
+    new.imei is distinct from old.imei
+    or new.product_id is distinct from old.product_id
+    or new.condition is distinct from old.condition
+    or new.purchase_cost is distinct from old.purchase_cost
+    or new.selling_price is distinct from old.selling_price
+    or new.is_demo is distinct from old.is_demo
+  ) then
+    raise exception 'SOLD_UNIT_IMMUTABLE';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_prevent_sold_unit_edit on public.inventory_units;
+create trigger trg_prevent_sold_unit_edit
+  before update on public.inventory_units
+  for each row execute function private.prevent_sold_unit_edit();
+
+-- ----------------------------------------------------------------------------
+-- F. final_payment harus sama dengan rumus yang dipakai aplikasi
+-- ----------------------------------------------------------------------------
+-- pricing.ts: max(0, total_amount - trade_in_deduction).
+-- NOT VALID berarti baris lama tidak langsung diperiksa, tetapi baris baru
+-- dan baris yang di-update tetap wajib lolos. Validasi penuh dilakukan setelah
+-- query pelanggaran bersih.
+alter table public.transactions
+  drop constraint if exists transactions_final_payment_formula_chk;
+alter table public.transactions
+  add constraint transactions_final_payment_formula_chk
+  check (final_payment = greatest(total_amount - trade_in_deduction, 0)) not valid;
+
+-- ----------------------------------------------------------------------------
+-- G. total_fee tiket servis harus sama dengan sparepart + labor
+-- ----------------------------------------------------------------------------
+-- service.ts selalu menulis totalFee = sparepart + labor. Trigger/check ini
+-- menutup update langsung yang membuat tiga angka itu berbeda.
+alter table public.service_tickets
+  drop constraint if exists service_tickets_total_fee_formula_chk;
+alter table public.service_tickets
+  add constraint service_tickets_total_fee_formula_chk
+  check (total_fee = sparepart_fee + labor_fee) not valid;
+
+-- ----------------------------------------------------------------------------
+-- H. total_amount transaksi harus sama dengan jumlah item
+-- ----------------------------------------------------------------------------
+-- Constraint trigger ditunda sampai COMMIT supaya transaksi boleh insert
+-- header dulu, item kemudian. Aplikasi POS dan RPC selalu satu item, jadi
+-- lolos. Transaksi tanpa item ditolak.
+create or replace function private.check_transaction_total()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+declare
+  v_tx_id bigint;
+  v_total numeric;
+  v_sum numeric;
+begin
+  if tg_table_name = 'transactions' then
+    v_tx_id := new.id;
+  elsif tg_op = 'DELETE' then
+    v_tx_id := old.transaction_id;
+  else
+    v_tx_id := new.transaction_id;
+  end if;
+
+  select t.total_amount into v_total
+    from public.transactions t
+   where t.id = v_tx_id;
+  if not found then
+    return null;
+  end if;
+
+  if not exists (
+    select 1 from public.transaction_items ti where ti.transaction_id = v_tx_id
+  ) then
+    raise exception 'TRANSACTION_ITEMS_REQUIRED';
+  end if;
+
+  select coalesce(sum(ti.unit_price), 0) into v_sum
+    from public.transaction_items ti
+   where ti.transaction_id = v_tx_id;
+
+  if v_total is distinct from v_sum then
+    raise exception 'TRANSACTION_TOTAL_MISMATCH';
+  end if;
+  return null;
+end;
+$$;
+
+drop trigger if exists trg_check_transaction_total_tx on public.transactions;
+create constraint trigger trg_check_transaction_total_tx
+  after insert or update on public.transactions
+  deferrable initially deferred
+  for each row execute function private.check_transaction_total();
+
+drop trigger if exists trg_check_transaction_total_items on public.transaction_items;
+create constraint trigger trg_check_transaction_total_items
+  after insert or update on public.transaction_items
+  deferrable initially deferred
+  for each row execute function private.check_transaction_total();
+
+-- ----------------------------------------------------------------------------
+-- I. Teknisi tiket wajib punya role technician
+-- ----------------------------------------------------------------------------
+-- createTicket() hanya otomatis mengisi teknisi bila pembuatnya technician;
+-- updateTicket() saat ini hanya memvalidasi UUID, bukan role. Trigger ini
+-- menjadi jaring pengaman untuk kedua jalur dan untuk PostgREST langsung.
+create or replace function private.guard_ticket_technician()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+begin
+  if new.technician_id is not null then
+    if not exists (
+      select 1 from public.profiles p
+       where p.id = new.technician_id
+         and p.role = 'technician'
+    ) then
+      raise exception 'TECHNICIAN_ROLE_REQUIRED';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_guard_ticket_technician on public.service_tickets;
+create trigger trg_guard_ticket_technician
+  before insert or update of technician_id on public.service_tickets
+  for each row execute function private.guard_ticket_technician();
+
+-- ----------------------------------------------------------------------------
+-- J. Sales tidak boleh mengubah biaya atau status tiket servis
+-- ----------------------------------------------------------------------------
+-- service.ts sudah menolak sales untuk sparepartFee, laborFee, dan
+-- repairStatus. RLS tickets_staff_update masih mengizinkan semua staf lewat
+-- PostgREST, jadi aturan yang sama ditegakkan di database.
+-- Diperluas mengikuti perbaikan Server Action (BIZ-06): kolom hasil
+-- pengerjaan lain juga dikunci untuk sales, bukan hanya fee/status.
+create or replace function private.service_ticket_sales_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+begin
+  if (select private.get_my_role()) = 'sales' then
+    if old.sparepart_fee is distinct from new.sparepart_fee
+      or old.labor_fee is distinct from new.labor_fee
+      or old.total_fee is distinct from new.total_fee
+      or old.cost_breakdown is distinct from new.cost_breakdown
+      or old.technician_notes is distinct from new.technician_notes
+      or old.warranty_days is distinct from new.warranty_days
+      or old.technician_id is distinct from new.technician_id
+      or old.repair_status is distinct from new.repair_status then
+      raise exception 'SALES_CANNOT_EDIT_SERVICE_FEES';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_service_ticket_sales_guard on public.service_tickets;
+create trigger trg_service_ticket_sales_guard
+  before update on public.service_tickets
+  for each row execute function private.service_ticket_sales_guard();
+
+-- ----------------------------------------------------------------------------
+-- K. Transaksi baru dari sesi pengguna harus memakai sales_id sendiri
+-- ----------------------------------------------------------------------------
+-- RPC process_trade_in_sale() sudah memeriksa p_sales_id = auth.uid().
+-- Trigger ini menutup jalur INSERT langsung ke tabel transactions oleh sesi
+-- sales/admin. Server Action memakai koneksi service role (auth.uid() NULL),
+-- jadi tidak terpengaruh.
+create or replace function private.guard_transaction_actor()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+begin
+  if (select auth.uid()) is not null
+     and new.sales_id is distinct from (select auth.uid()) then
+    raise exception 'SALES_ACTOR_MISMATCH';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_guard_transaction_actor on public.transactions;
+create trigger trg_guard_transaction_actor
+  before insert on public.transactions
+  for each row execute function private.guard_transaction_actor();
+
+-- ----------------------------------------------------------------------------
+-- L. Minimal satu admin dan larangan ubah peran sendiri
+-- ----------------------------------------------------------------------------
+-- auth.ts sudah memeriksa wouldLeaveNoAdmin(), tetapi pemeriksaannya tidak
+-- atomik dan RLS profiles_admin_write mengizinkan admin mengubah role langsung.
+-- Advisory lock membuat dua demosi bersamaan tidak bisa sama-sama melihat dua
+-- admin lalu sama-sama lolos.
+create or replace function private.guard_profile_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+declare
+  v_admin_count int;
+begin
+  if tg_op = 'DELETE' then
+    if old.role = 'admin' then
+      perform pg_advisory_xact_lock(hashtext('atcell-last-admin'));
+      select count(*) into v_admin_count
+        from public.profiles where role = 'admin';
+      if v_admin_count <= 1 then
+        raise exception 'LAST_ADMIN_REQUIRED';
+      end if;
+    end if;
+    return old;
+  end if;
+
+  if old.role = 'admin' and new.role <> 'admin' then
+    perform pg_advisory_xact_lock(hashtext('atcell-last-admin'));
+    select count(*) into v_admin_count
+      from public.profiles where role = 'admin';
+    if v_admin_count <= 1 then
+      raise exception 'LAST_ADMIN_REQUIRED';
+    end if;
+  end if;
+
+  if (select auth.uid()) is not null
+     and (select auth.uid()) = old.id
+     and new.role is distinct from old.role then
+    raise exception 'SELF_ROLE_CHANGE';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_guard_profile_role on public.profiles;
+create trigger trg_guard_profile_role
+  before update of role or delete on public.profiles
+  for each row execute function private.guard_profile_role();
+
+-- ----------------------------------------------------------------------------
+-- M. OPSIONAL: harga jual tidak boleh di bawah modal
+-- ----------------------------------------------------------------------------
+-- Keputusan owner. updateUnitDetails() sudah menolak harga baru <= modal,
+-- tetapi registerUnits() belum memeriksa. Constraint ini menolak harga di
+-- bawah modal untuk baris baru/updated, dan membiarkan harga impas (sama
+-- dengan modal) karena action lama memang mengizinkan impas yang tidak diubah.
+-- Hapus blok ini kalau owner sengaja mengizinkan loss leader.
+alter table public.inventory_units
+  drop constraint if exists inventory_units_selling_price_not_below_cost_chk;
+alter table public.inventory_units
+  add constraint inventory_units_selling_price_not_below_cost_chk
+  check (selling_price >= purchase_cost) not valid;
+
+-- ----------------------------------------------------------------------------
+-- N. Fallback aktor audit ke auth.uid() untuk jalur terautentikasi (D3 opsi A)
+-- ----------------------------------------------------------------------------
+-- Server Action tetap menulis atcell.actor_id dan nilainya selalu menang.
+-- Jalur PostgREST sebagai pengguna terautentikasi tidak bisa menulis GUC itu,
+-- jadi tanpa fallback aktornya NULL. service_role dan sesi psql tetap NULL
+-- karena auth.role() mereka bukan 'authenticated'.
+create or replace function private.current_actor_id()
+returns uuid
+language plpgsql
+stable
+as $$
+declare
+  v_raw text;
+begin
+  v_raw := nullif(current_setting('atcell.actor_id', true), '');
+  if v_raw is not null and v_raw <> '' then
+    return v_raw::uuid;
+  end if;
+  if coalesce(auth.role(), 'anon') = 'authenticated' then
+    return auth.uid();
+  end if;
+  return null;
+exception when others then
+  -- String yang bukan UUID tidak boleh menggagalkan pencatatan audit.
+  return null;
+end;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- O. completed_at tiket servis: waktu masuk completed, bukan updated_at
+-- ----------------------------------------------------------------------------
+-- Laporan performa teknisi sebelumnya memakai updated_at yang berubah pada
+-- setiap update (termasuk picked_up), sehingga durasi selalu mengembung.
+-- Kolom ini dicap trigger transisi status dan coalesce membuatnya sekali saja.
+alter table public.service_tickets
+  add column if not exists completed_at timestamptz;
+
+create or replace function public.validate_service_ticket_transition()
+returns trigger
+language plpgsql
+set search_path = public, private, pg_temp
+as $$
+begin
+  if new.repair_status = old.repair_status then
+    return new;
+  end if;
+
+  if not (
+    (old.repair_status = 'received' and new.repair_status in ('diagnosing', 'cancelled')) or
+    (old.repair_status = 'diagnosing' and new.repair_status in ('waiting_approval', 'cancelled')) or
+    (old.repair_status = 'waiting_approval' and new.repair_status in ('in_progress', 'cancelled')) or
+    (old.repair_status = 'in_progress' and new.repair_status in ('testing', 'cancelled')) or
+    (old.repair_status = 'testing' and new.repair_status in ('completed', 'in_progress', 'cancelled')) or
+    (old.repair_status = 'completed' and new.repair_status = 'picked_up')
+  ) then
+    raise exception 'INVALID_REPAIR_TRANSITION';
+  end if;
+
+  if new.repair_status = 'completed' then
+    new.completed_at := coalesce(new.completed_at, now());
+  end if;
+
+  if new.repair_status = 'picked_up' then
+    new.picked_up_at := coalesce(new.picked_up_at, now());
+  end if;
+
+  return new;
+end;
+$$;
+
+-- Backfill dari audit trail: pertama kali tiket masuk completed.
+update public.service_tickets t
+   set completed_at = a.first_completed_at
+  from (
+    select ticket_id, min(created_at) as first_completed_at
+      from public.service_ticket_audit
+     where new_status = 'completed'
+     group by ticket_id
+  ) a
+ where a.ticket_id = t.id
+   and t.completed_at is null;
+
+create index if not exists service_tickets_completed_at_idx
+  on public.service_tickets (completed_at)
+  where completed_at is not null;
+
+-- ============================================================================
+-- ROLLBACK (jalankan dalam urutan ini bila migrasi sudah diterapkan)
+-- ============================================================================
+-- drop index if exists public.service_tickets_completed_at_idx;
+-- update public.service_tickets set completed_at = null; -- lalu drop column bila perlu
+-- alter table public.service_tickets drop column if exists completed_at;
+-- (kembalikan current_actor_id ke definisi 0007 bila fallback auth.uid() dicabut;
+--  kembalikan validate_service_ticket_transition ke definisi 20261015 bila O dicabut)
+-- alter table public.inventory_units
+--   drop constraint if exists inventory_units_selling_price_not_below_cost_chk;
+-- drop trigger if exists trg_guard_profile_role on public.profiles;
+-- drop function if exists private.guard_profile_role();
+-- drop trigger if exists trg_guard_transaction_actor on public.transactions;
+-- drop function if exists private.guard_transaction_actor();
+-- drop trigger if exists trg_service_ticket_sales_guard on public.service_tickets;
+-- drop function if exists private.service_ticket_sales_guard();
+-- drop trigger if exists trg_guard_ticket_technician on public.service_tickets;
+-- drop function if exists private.guard_ticket_technician();
+-- drop trigger if exists trg_check_transaction_total_items on public.transaction_items;
+-- drop trigger if exists trg_check_transaction_total_tx on public.transactions;
+-- drop function if exists private.check_transaction_total();
+-- alter table public.service_tickets
+--   drop constraint if exists service_tickets_total_fee_formula_chk;
+-- alter table public.transactions
+--   drop constraint if exists transactions_final_payment_formula_chk;
+-- drop trigger if exists trg_prevent_sold_unit_edit on public.inventory_units;
+-- drop function if exists private.prevent_sold_unit_edit();
+-- drop trigger if exists trg_require_transaction_item_for_sold on public.inventory_units;
+-- drop function if exists private.require_transaction_item_for_sold();
+-- drop trigger if exists trg_mark_unit_sold_from_item on public.transaction_items;
+-- drop function if exists private.mark_unit_sold_from_item();
+-- drop trigger if exists trg_guard_transaction_item on public.transaction_items;
+-- drop function if exists private.guard_transaction_item();
+-- drop index if exists public.transaction_items_unit_id_key;
+-- ============================================================================
+
+-- ###########################################################################
+
+-- BAGIAN 38 dari 39: 20261209220000_current_actor_search_path
+-- ###########################################################################
+
+-- Kembalikan pin search_path pada private.current_actor_id().
+--
+-- Migrasi 20261209130000 mengganti badan fungsi lewat CREATE OR REPLACE
+-- tanpa klausul SET search_path, sehingga pin '' dari
+-- 20261016081500_current_actor_id_search_path hilang dan advisor
+-- function_search_path_mutable aktif lagi.
+--
+-- Sengaja memakai ALTER FUNCTION seperti preseden 20261016081500: hanya
+-- atribut search_path yang diubah; badan fungsi, sifat STABLE, dan ACL
+-- tidak ditulis ulang. Badan fungsi versi 20261209130000 hanya merujuk
+-- current_setting(), auth.role(), auth.uid(), dan cast ::uuid dari
+-- pg_catalog, jadi search_path kosong aman dan tidak mengubah perilaku.
+--
+-- Idempoten dan non-destruktif. File ini disiapkan di repo saja;
+-- penerapan ke staging/production menunggu preflight dan jendela
+-- maintenance owner, pola yang sama dengan 20261209130000.
+alter function private.current_actor_id()
+  set search_path = '';
+
+-- ###########################################################################
+
+-- BAGIAN 39 dari 39: 20261211120000_harden_storage_folder_grants
+-- ###########################################################################
+
+-- Perketat permukaan Storage dan hak eksekusi fungsi trigger.
+--
+-- Temuan audit 2026-12-11:
+--
+-- 1. Policy tulis/ baca storage.objects di 0002 dan 20260927160000 hanya
+--    memeriksa private.is_staff(). Aturan folder per staf (unggah hanya ke
+--    folder berisi id profil pemanggil) selama ini hanya ditegakkan di
+--    Server Action uploadPhoto/signPhotoPaths. JWT staf mana pun bisa
+--    memanggil Storage API langsung untuk membaca semua objek privat,
+--    menulis ke folder staf lain, atau menghapus foto bukti, melewati
+--    pemeriksaan magic-byte aplikasi. Policy di bawah menegakkan aturan
+--    yang sama di database: tulis/hapus hanya folder sendiri; baca hanya
+--    folder sendiri atau path yang memang terpasang di photo_urls tiket /
+--    trade-in (cermin aturan signPhotoPaths).
+--
+-- 2. Fungsi trigger SECURITY DEFINER dari 20261209130000 (db_integrity) dan
+--    private.products_sales_column_guard tidak pernah di-revoke dari
+--    PUBLIC/anon/authenticated, tidak seperti pola di 0002. EXECUTE dicabut
+--    dari ketiganya; pemicu trigger tetap berjalan karena PostgreSQL tidak
+--    menuntut hak EXECUTE dari pemicu untuk menjalankan fungsi trigger.
+--
+-- 3. generate_ticket_code() dan generate_invoice_number() mempertahankan
+--    kode/nomor yang dikirim pemanggil bila tidak kosong. Jalur aplikasi
+--    selalu mengirim kosong, jadi hanya inserter lain (mis. PostgREST
+--    dengan policy tickets_staff_write) yang bisa memanfaatkan celah itu
+--    untuk mencetak kode tebakan. Fungsi dibuat ulang agar kode selalu
+--    digenerate, kecuali pemanggil adalah owner 'postgres' (seed migrasi
+--    demo dan operator SQL tetap bisa memasok kode).
+--
+-- Prasyarat: migrasi ini diterapkan SETELAH 20261209130000_db_integrity
+-- (fungsi-fungsi yang di-revoke dibuat di sana). Idempoten: policy
+-- di-drop-if-exists lalu dibuat ulang dengan nama yang sama.
+
+-- ---------------------------------------------------------------------------
+-- 1) Folder-scope untuk bucket privat service-photos dan trade-in-photos.
+--    Folder pertama pada nama objek adalah id profil pemilik folder,
+--    sama seperti buildPhotoObjectKey di aplikasi. string_to_array dipakai
+--    alih-alih storage.foldername() supaya migrasi juga jalan di PostgreSQL
+--    polos tanpa schema storage terkelola (CI database-tests).
+-- ---------------------------------------------------------------------------
+
+drop policy if exists storage_staff_write on storage.objects;
+create policy storage_staff_write on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id in ('trade-in-photos', 'service-photos')
+    and (select private.is_staff())
+    and position('/' in name) > 0
+    and (string_to_array(name, '/'))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists storage_staff_update on storage.objects;
+create policy storage_staff_update on storage.objects
+  for update to authenticated
+  using (
+    bucket_id in ('trade-in-photos', 'service-photos')
+    and (select private.is_staff())
+    and position('/' in name) > 0
+    and (string_to_array(name, '/'))[1] = (select auth.uid()::text)
+  )
+  with check (
+    bucket_id in ('trade-in-photos', 'service-photos')
+    and (select private.is_staff())
+    and position('/' in name) > 0
+    and (string_to_array(name, '/'))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists storage_staff_delete on storage.objects;
+create policy storage_staff_delete on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id in ('trade-in-photos', 'service-photos')
+    and (select private.is_staff())
+    and position('/' in name) > 0
+    and (string_to_array(name, '/'))[1] = (select auth.uid()::text)
+  );
+
+drop policy if exists storage_staff_read on storage.objects;
+create policy storage_staff_read on storage.objects
+  for select to authenticated
+  using (
+    bucket_id in ('trade-in-photos', 'service-photos')
+    and (select private.is_staff())
+    and (
+      (
+        position('/' in name) > 0
+        and (string_to_array(name, '/'))[1] = (select auth.uid()::text)
+      )
+      or exists (
+        select 1 from public.service_tickets t
+         where t.photo_urls @> to_jsonb(name)
+      )
+      or exists (
+        select 1 from public.trade_in_records t
+         where t.photo_urls @> to_jsonb(name)
+      )
+    )
+  );
+
+-- ---------------------------------------------------------------------------
+-- 2) Cabut EXECUTE fungsi trigger dari peran browser, pola yang sama
+--    dengan process_trade_in_sale di 0002.
+-- ---------------------------------------------------------------------------
+
+revoke execute on function private.guard_transaction_item() from public, anon, authenticated;
+grant execute on function private.guard_transaction_item() to service_role;
+
+revoke execute on function private.mark_unit_sold_from_item() from public, anon, authenticated;
+grant execute on function private.mark_unit_sold_from_item() to service_role;
+
+revoke execute on function private.require_transaction_item_for_sold() from public, anon, authenticated;
+grant execute on function private.require_transaction_item_for_sold() to service_role;
+
+revoke execute on function private.prevent_sold_unit_edit() from public, anon, authenticated;
+grant execute on function private.prevent_sold_unit_edit() to service_role;
+
+revoke execute on function private.check_transaction_total() from public, anon, authenticated;
+grant execute on function private.check_transaction_total() to service_role;
+
+revoke execute on function private.guard_ticket_technician() from public, anon, authenticated;
+grant execute on function private.guard_ticket_technician() to service_role;
+
+revoke execute on function private.service_ticket_sales_guard() from public, anon, authenticated;
+grant execute on function private.service_ticket_sales_guard() to service_role;
+
+revoke execute on function private.guard_transaction_actor() from public, anon, authenticated;
+grant execute on function private.guard_transaction_actor() to service_role;
+
+revoke execute on function private.guard_profile_role() from public, anon, authenticated;
+grant execute on function private.guard_profile_role() to service_role;
+
+revoke execute on function private.products_sales_column_guard() from public, anon, authenticated;
+grant execute on function private.products_sales_column_guard() to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 3) Kode tiket dan nomor invoice selalu digenerate fungsi trigger,
+--    kecuali pemanggil adalah owner 'postgres'.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.generate_ticket_code()
+returns trigger
+language plpgsql
+set search_path = public, private, pg_temp
+as $$
+declare
+  -- Alfabet base32 tanpa I, L, O, U supaya easy dibaca dan ditulis di nota.
+  alphabet constant text := '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  d text := to_char(now(), 'YYYYMMDD');
+  raw bigint;
+  suffix text := '';
+  candidate text;
+  g int;
+begin
+  -- Kode dari pemanggil hanya dihormati dari owner 'postgres' (seed migrasi
+  -- demo dan operator SQL). Inserter lain selalu mendapat kode generate,
+  -- supaya kode tebakan tidak bisa dicetak lewat jalur di luar aplikasi.
+  if new.ticket_code is not null and new.ticket_code <> '' and current_user = 'postgres' then
+    return new;
+  end if;
+
+  -- Serialisasi generator per hari tetap, dan unique index menjadi jaring pengaman.
+  perform pg_advisory_xact_lock(hashtextextended('atcell-ticket-' || d, 0));
+  loop
+    -- gen_random_uuid() milik pg_catalog, jadi selalu tersedia tanpa extension
+    -- dan tanpa menambah schema ke search_path fungsi ini, yang sengaja di-pin
+    -- untuk mencegah search_path hijacking. 10 karakter hex pertama = 40 bit,
+    -- cukup untuk 8 karakter base32. random() dihindari karena bisa diprediksi
+    -- dari urutan pemanggilan.
+    raw := ('x' || substr(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 1, 10))::bit(40)::bigint;
+    suffix := '';
+    for g in 0..7 loop
+      suffix := suffix || substr(alphabet, (((raw >> (35 - 5 * g)) & 31)::int + 1), 1);
+    end loop;
+
+    candidate := 'SRV-' || d || '-' || suffix;
+    exit when not exists (
+      select 1 from public.service_tickets where ticket_code = candidate
+    );
+  end loop;
+  new.ticket_code := candidate;
+  return new;
+end;
+$$;
+
+create or replace function public.generate_invoice_number()
+returns trigger
+language plpgsql
+set search_path = public, private, pg_temp
+as $$
+declare d text := to_char(now(), 'YYYYMMDD'); candidate text;
+begin
+  -- Nomor dari pemanggil hanya dihormati dari owner 'postgres', sama seperti
+  -- generate_ticket_code di atas.
+  if new.invoice_number is not null and new.invoice_number <> '' and current_user = 'postgres' then
+    return new;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('atcell-invoice-' || d, 0));
+  loop
+    candidate := 'INV-' || d || '-'
+      || lpad(floor(random()*900000+100000)::int::text, 6, '0');
+    exit when not exists (select 1 from public.transactions where invoice_number = candidate);
+  end loop;
+  new.invoice_number := candidate;
+  return new;
+end $$;
 
 -- ###########################################################################

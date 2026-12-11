@@ -602,3 +602,40 @@ test("store.ts hanya memuat modul demo lewat import() dinamis", async () => {
   // Jalur demo tetap ada, tapi dimuat saat runtime ketika mode demo aktif.
   assert.match(sumber, /import\("\.\/store-demo\.ts"\)/);
 });
+
+test("hydrate mengganti simpanan berbentuk salah, bukan hanya JSON rusak", () => {
+  const isi = pasangStorageAwal();
+  isi.set("atcell_data_version", DATA_VERSION);
+  // JSON valid tapi bentuk salah: produk objek (bukan array), settings
+  // tanpa opening_hours, dan peran tidak dikenal. Sebelumnya ketiganya
+  // lolos sebagai cast dan crash berulang di setiap pemuatan demo.
+  isi.set(STORAGE_KEYS.PRODUCTS, JSON.stringify({ bukan: "array" }));
+  isi.set(STORAGE_KEYS.STORE_SETTINGS, JSON.stringify({ store_name: "Setengah" }));
+  isi.set(STORAGE_KEYS.CURRENT_ROLE, "superadmin");
+  const barang = penampung<Product[]>([]);
+  const pengaturan = penampung<StoreSettings>(demoInitialState.storeSettings);
+  const peran = penampung<UserRole>("customer" as UserRole);
+  hydrateDemoFromLocalStorage({
+    setCurrentRole: peran.set as never,
+    setCurrentProfile: (() => {}) as never,
+    setStoreSettings: pengaturan.set as never,
+    setProducts: barang.set as never,
+    setInventoryUnits: (() => {}) as never,
+    setTransactions: (() => {}) as never,
+    setServiceTickets: (() => {}) as never,
+    setProfiles: (() => {}) as never,
+    setMounted: (() => {}) as never,
+  });
+  assert.deepEqual(
+    barang.nilai().map((p) => p.id),
+    demoInitialState.products.map((p) => p.id),
+    "produk bukan array harus jatuh ke data awal"
+  );
+  assert.deepEqual(
+    pengaturan.nilai().opening_hours,
+    demoInitialState.storeSettings.opening_hours,
+    "settings tanpa opening_hours harus diisi dari bawaan"
+  );
+  assert.equal(peran.nilai(), demoInitialState.role, "peran tak dikenal harus kembali ke bawaan");
+  assert.equal(isi.get(STORAGE_KEYS.CURRENT_ROLE), demoInitialState.role);
+});

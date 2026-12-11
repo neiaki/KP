@@ -16,16 +16,36 @@
  * Demo lokal tetap jalan tanpa overhead.
  */
 
-import * as Sentry from "@sentry/nextjs";
 // Ekstensi .ts eksplisit, sama seperti src/lib/login-redirect.ts dan
 // src/db/client.ts: runner test node tidak bisa resolve alias "@/".
 import { sentryRelease } from "./lib/sentry-release.ts";
 import { isSentryDsn } from "./lib/sentry-dsn.ts";
 
+/** Samarkan pola data pelanggan di teks bebas; pola sama dengan scrub breadcrumb server. */
+function samarkanPolaSensitif(teks: string): string {
+  return teks
+    .replace(/\bSRV-\d{8}-[0-9A-Za-z]{4,8}\b/g, "[KODE-TIKET]")
+    .replace(/\b\d{15}\b/g, "[IMEI]")
+    .replace(/(\+?62|0)[\s-]?8\d{1,2}[\s-]?\d{3,4}[\s-]?\d{3,4}/g, "[TELEPON]");
+}
+
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 if (isSentryDsn(dsn)) {
-  Sentry.init({
+  /*
+   * SDK dimuat dinamis dan ditunda sesaat, bukan impor statis. Impor statis
+   * menaruh seluruh bundle Sentry browser ke chunk utama setiap halaman,
+   * termasuk halaman teks yang tidak pernah error. Dengan import() dinamis,
+   * chunk itu menjadi chunk async yang tidak menghambat hidrasi pertama, dan
+   * penundaan 1500ms memberi halaman waktu menampilkan etalase lebih dulu.
+   * Harga yang dibayar: galat yang terjadi selama jendela penundaan itu
+   * belum tercatat di Sentry. Itu ditukar dengan kecepatan tampil halaman
+   * publik, yang jauh lebih sering dilihat pengunjung daripada galat
+   * hidrasi sedetik pertama.
+   */
+  const muatSentry = () =>
+    import("@sentry/nextjs").then((Sentry) => {
+      Sentry.init({
     dsn,
     environment:
       process.env.NODE_ENV === "production" ? "production" : "development",
@@ -55,6 +75,7 @@ if (isSentryDsn(dsn)) {
      * dibutuhkan, syaratnya halaman tanpa data pelanggan yang bisa direkam
      * secara terpisah, bukan merekam portal.
      */
+    dataCollection: { urlQueryParams: false, userInfo: false },
     replaysOnErrorSampleRate: 0,
     replaysSessionSampleRate: 0,
 
@@ -111,7 +132,24 @@ if (isSentryDsn(dsn)) {
         return { ...breadcrumb, data: { ...data, from: potong(data.from), to: potong(data.to) } };
       }
 
-      return breadcrumb;
+      // Kategori lain, termasuk console: pesan dan nilai data bisa memuat
+      // IMEI, nomor telepon, atau kode tiket dari argumen log. Samarkan
+      // polanya di tempat, bukan membuang breadcrumb yang masih berguna.
+      const pesan =
+        typeof breadcrumb.message === "string"
+          ? samarkanPolaSensitif(breadcrumb.message)
+          : breadcrumb.message;
+      const dataMentah = breadcrumb.data as Record<string, unknown> | undefined;
+      const data =
+        dataMentah && typeof dataMentah === "object"
+          ? Object.fromEntries(
+              Object.entries(dataMentah).map(([kunci, isi]) => [
+                kunci,
+                typeof isi === "string" ? samarkanPolaSensitif(isi) : isi,
+              ])
+            )
+          : breadcrumb.data;
+      return { ...breadcrumb, message: pesan, data };
     },
 
     /*
@@ -133,18 +171,50 @@ if (isSentryDsn(dsn)) {
     ],
 
     /*
-     * beforeSend sisi client hanya membuang event, bukan menyaring nilainya.
-     * Penghapusan data sensitif ada di src/instrumentation.ts untuk event
-     * server, karena bentuk event browser berbeda. Yang di-filter di sini
-     * hanya breadcrumb lewat beforeBreadcrumb di atas; event-nya sendiri
-     * diteruskan apa adanya.
+     * beforeSend sisi client membuang event demo dan menyaring nilai
+     * event-nya sendiri sebatas pola data pelanggan di teks exception;
+     * saringan request lengkap tetap di src/instrumentation.ts untuk event
+     * server. Breadcrumb disaring lewat beforeBreadcrumb di atas.
      */
     beforeSend(event) {
       // Demo lokal tidak pernah melapor ke Sentry production. Tanpa ini,
       // satu kesalahan saat menguji development akan tercampur ke dashboard
       // production dan membuat nomor error tidak dipercaya.
       if (process.env.NODE_ENV !== "production") return null;
+      // URL halaman dan Referer browser ikut terbawa event client. Di
+      // halaman lacak keduanya bisa memuat ?ticket=SRV-... yang merupakan
+      // kredensial bearer status servis. Buang query string-nya sebagai
+      // pertahanan kedua setelah beforeBreadcrumb.
+      if (event.request) {
+        if (typeof event.request.url === "string") {
+          event.request.url = event.request.url.split("?")[0];
+        }
+        if (event.request.headers) {
+          delete event.request.headers.Referer;
+          delete event.request.headers.referer;
+        }
+      }
+      // Pesan exception bisa memuat nilai kiriman pengguna (IMEI, telepon,
+      // kode tiket) dari error driver/logika. Samarkan polanya sebelum
+      // event keluar; event tetap diteruskan (bukan dibuang).
+      const values = event.exception?.values;
+      if (Array.isArray(values)) {
+        for (const nilai of values) {
+          if (nilai && typeof nilai.value === "string") {
+            nilai.value = samarkanPolaSensitif(nilai.value);
+          }
+        }
+      }
       return event;
     },
-  });
+      });
+    });
+
+  // Di luar browser tidak ada fase idle untuk ditunggu, jadi muat langsung.
+  // Di browser, tunda sampai halaman pertama selesai tampil.
+  if (typeof window === "undefined") {
+    void muatSentry();
+  } else {
+    window.setTimeout(() => void muatSentry(), 1500);
+  }
 }

@@ -60,6 +60,10 @@ export async function GET() {
         databaseReachable,
         databaseSchemaReady,
         serviceRoleConfigured,
+        // Boolean konfigurasi saja, bukan gerbang 503: readiness tidak boleh
+        // mematikan situs hanya karena kunci Turnstile belum dipasang
+        // operator, tapi watchdog/owner bisa melihatnya dari sini.
+        turnstileConfigured: Boolean(process.env.TURNSTILE_SECRET_KEY?.trim()),
       },
       timestamp: new Date().toISOString(),
     },

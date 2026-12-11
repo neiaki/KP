@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { RoleBadge } from "@/components/portal/role-badge";
 
 export default function StoreSettingsPage() {
-  const { storeSettings, updateStoreSettings, isHydrating, currentRole } = useStore();
+  const { storeSettings, updateStoreSettings, isHydrating, mounted, currentRole } = useStore();
 
   const [storeName, setStoreName] = useState(storeSettings.store_name);
   const [descriptionId, setDescriptionId] = useState(storeSettings.description_id);
@@ -33,7 +33,10 @@ export default function StoreSettingsPage() {
   const settingsHydrated = useRef(false);
 
   useEffect(() => {
-    if (isHydrating || settingsHydrated.current) return;
+    // mounted ikut digerbang: di demo isHydrating awalnya false sebelum
+    // hydrate lokal selesai, jadi tanpa mounted form menyalin settings
+    // kosong bawaan dan menguncinya sebagai nilai form.
+    if (!mounted || isHydrating || settingsHydrated.current) return;
     const frame = window.requestAnimationFrame(() => {
       setStoreName(storeSettings.store_name);
       setDescriptionId(storeSettings.description_id);
@@ -54,7 +57,7 @@ export default function StoreSettingsPage() {
       settingsHydrated.current = true;
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [isHydrating, storeSettings]);
+  }, [mounted, isHydrating, storeSettings]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,7 +87,7 @@ export default function StoreSettingsPage() {
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Gagal menyimpan pengaturan toko.");
+      setSaveError(error instanceof Error ? error.message : "Gagal menyimpan pengaturan toko. Periksa lagi isian lalu coba lagi.");
     }
   };
 

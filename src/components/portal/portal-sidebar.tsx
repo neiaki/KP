@@ -45,10 +45,12 @@ export function PortalSidebar({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { currentRole, profiles, isLiveBackend, sessionSupersededRole } =
+  const { currentRole, currentProfile: profileAktif, isLiveBackend, sessionSupersededRole } =
     useStore();
 
-  const currentProfile = profiles.find((p) => p.role === currentRole) || {
+  // Identitas di sidebar adalah pengguna yang benar-benar login dari store
+  // (sudah diverifikasi sesi), bukan profil pertama dengan peran yang sama.
+  const currentProfile = profileAktif || {
     full_name: "Staf At Cell",
     role: currentRole,
     email: "staf@atcell.my.id",

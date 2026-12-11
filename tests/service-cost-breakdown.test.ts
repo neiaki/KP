@@ -247,3 +247,16 @@ test("nota servis benar-benar mencetak tiap baris rincian", () => {
   assert.match(withoutBreakdown, /Rp\s+550\.000/);
   assert.doesNotMatch(withoutBreakdown, /undefined/);
 });
+
+test("updateTicket menerima rincian kosong sebagai nota total saja", () => {
+  const sumber = readFileSync(
+    new URL("../src/lib/actions/service.ts", import.meta.url),
+    "utf8"
+  );
+  // Kontrak UI servis: fee diisi bebas dan rincian kosong berarti nota hanya
+  // baris total. Penjaga jumlah hanya boleh berlaku saat rincian diisi;
+  // tanpa syarat panjang ini tiket berfee tanpa rincian terkunci dan tidak
+  // bisa disimpan sama sekali di mode live.
+  assert.match(sumber, /v\.costBreakdown\.length > 0/);
+  assert.match(sumber, /tersimpan\.length > 0/);
+});

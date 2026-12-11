@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/portal/role-badge";
 
 export default function TechnicianReportsPage() {
-  const { serviceTickets, currentRole } = useStore();
+  const { serviceTickets, currentRole, snapshotTruncated } = useStore();
 
   const completedTickets = serviceTickets.filter(
     (t) => t.repair_status === "completed" || t.repair_status === "picked_up"
@@ -28,8 +28,10 @@ export default function TechnicianReportsPage() {
     totalTickets === 0
       ? 0
       : Math.round((completedTickets.length / totalTickets) * 100);
-  const totalSparepartRevenue = serviceTickets.reduce((acc, t) => acc + t.sparepart_fee, 0);
-  const totalLaborRevenue = serviceTickets.reduce((acc, t) => acc + t.labor_fee, 0);
+  // Omzet servis hanya tiket selesai/diambil: tiket berjalan dan batal
+  // belum menjadi pendapatan, jadi tidak ikut dijumlah sebagai omzet.
+  const totalSparepartRevenue = completedTickets.reduce((acc, t) => acc + t.sparepart_fee, 0);
+  const totalLaborRevenue = completedTickets.reduce((acc, t) => acc + t.labor_fee, 0);
   const totalServiceOmzet = totalSparepartRevenue + totalLaborRevenue;
 
   return (
@@ -109,7 +111,10 @@ export default function TechnicianReportsPage() {
             <div className="text-base font-black text-ink sm:text-2xl">
               {formatIDR(totalServiceOmzet)}
             </div>
-            <p className="mt-1 text-[11px] text-muted">Suku cadang + biaya pengerjaan</p>
+            <p className="mt-1 text-[11px] text-muted">
+              Suku cadang + biaya pengerjaan dari tiket selesai
+              {snapshotTruncated ? ", 500 tiket terakhir yang dimuat" : ""}
+            </p>
           </CardContent>
         </Card>
       </div>

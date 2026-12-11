@@ -38,8 +38,25 @@ import {
   IMEI_PATTERN,
   isAllowedTransition,
   registerUnitsSchema,
+  storeSettingsSchema,
+  pesanValidasiDariIssues,
 } from "./validations.ts";
 import { finalPaymentAmount, secondHandSellingPrice } from "./pricing.ts";
+
+/* Label status reparasi berbahasa Indonesia untuk pesan error, sama dengan
+   label di halaman meja kerja servis. Nilai enum mentah ("in_progress")
+   tidak boleh tampil di kalimat untuk staf. */
+const LABEL_STATUS_REPAIR: Record<string, string> = {
+  received: "Diterima",
+  diagnosing: "Pengecekan komponen",
+  waiting_approval: "Menunggu persetujuan biaya",
+  in_progress: "Sedang dikerjakan",
+  testing: "Uji fungsi QC",
+  completed: "Selesai reparasi",
+  picked_up: "Sudah diambil pelanggan",
+  cancelled: "Dibatalkan",
+};
+
 import type {
   InventoryUnit,
   PaymentMethod,
@@ -143,8 +160,17 @@ export function hydrateDemoFromLocalStorage(setters: DemoHydrateSetters) {
     }
 
     const savedRole = localStorage.getItem(STORAGE_KEYS.CURRENT_ROLE);
-    const role = (savedRole as UserRole | null) ?? demoInitialState.role;
-    if (!savedRole) localStorage.setItem(STORAGE_KEYS.CURRENT_ROLE, role);
+    // Nilai tersimpan yang bukan peran dikenal (hasil edit manual atau
+    // versi data lama) tidak boleh lolos sebagai UserRole: kembali ke
+    // peran bawaan demo dan timpa nilai buruknya.
+    const role: UserRole =
+      savedRole === "admin" ||
+      savedRole === "sales" ||
+      savedRole === "technician" ||
+      savedRole === "customer"
+        ? savedRole
+        : demoInitialState.role;
+    if (savedRole !== role) localStorage.setItem(STORAGE_KEYS.CURRENT_ROLE, role);
     setCurrentRole(role);
 
     const profiles = readSeed(STORAGE_KEYS.PROFILES, demoInitialState.profiles);
@@ -170,11 +196,49 @@ export function hydrateDemoFromLocalStorage(setters: DemoHydrateSetters) {
  * rusak diganti nilai bawaan dan ditulis kembali, supaya panggilan
  * berikutnya membaca bentuk yang sama seperti yang dilihat pengguna.
  */
+let demoIdTerakhir = 0;
+/** ID numerik demo yang monoton: Date.now() polos bisa tabrakan pada submit ganda dalam milidetik yang sama. */
+function demoIdBaru(): number {
+  demoIdTerakhir = Math.max(Date.now(), demoIdTerakhir + 1);
+  return demoIdTerakhir;
+}
+
 function readSeed<T>(key: string, fallback: T): T {
   const raw = localStorage.getItem(key);
   if (raw !== null) {
     try {
-      return JSON.parse(raw) as T;
+      const parsed = JSON.parse(raw) as T;
+      // JSON yang sintaksnya benar tapi bentuknya salah sama fatalnya:
+      // daftar bukan array membuat .find melempar di pemanggil, dan
+      // settings tanpa opening_hours membuat render crash permanen.
+      // Bentuk ditentukan dari fallback: array wajib array berisi objek,
+      // objek settings wajib objek dan opening_hours-nya objek (diisi dari
+      // fallback bila hilang, editan lain tetap dipertahankan).
+      if (Array.isArray(fallback)) {
+        if (
+          Array.isArray(parsed) &&
+          parsed.every((item) => item !== null && typeof item === "object")
+        ) {
+          return parsed;
+        }
+      } else if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const kandidat = parsed as Record<string, unknown>;
+        const jam = kandidat.opening_hours;
+        if (jam !== null && typeof jam === "object" && !Array.isArray(jam)) {
+          return parsed;
+        }
+        const fallbackJam = (fallback as Record<string, unknown>).opening_hours;
+        if (fallbackJam !== null && typeof fallbackJam === "object") {
+          return {
+            ...(fallback as Record<string, unknown>),
+            ...kandidat,
+            opening_hours: fallbackJam,
+          } as T;
+        }
+        return parsed;
+      }
+      // Bentuk salah: jatuh ke bawah dan ditimpa fallback supaya pemuatan
+      // berikutnya sembuh sendiri, bukan crash yang sama selamanya.
     } catch {
       // Data rusak ditimpa bawaan di bawah; simpan gagalnya tidak fatal.
     }
@@ -204,6 +268,13 @@ export function demoUpdateStoreSettings(
     ...newSettings,
     updated_at: new Date().toISOString(),
   };
+  // Simpan demo memakai schema yang sama dengan jalur live, supaya form
+  // kosong dari hydrate yang belum selesai tidak terkunci permanen ke
+  // localStorage. Gagal validasi dilempar agar pemanggil menampilkannya.
+  const parsed = storeSettingsSchema.safeParse(updated);
+  if (!parsed.success) {
+    throw new Error(pesanValidasiDariIssues(parsed.error.issues));
+  }
   setStoreSettings(updated);
   localStorage.setItem(STORAGE_KEYS.STORE_SETTINGS, JSON.stringify(updated));
   return updated;
@@ -215,7 +286,7 @@ export function demoAddProduct(
 ): Product {
   const product: Product = {
     ...newProduct,
-    id: Date.now(),
+    id: demoIdBaru(),
     created_at: new Date().toISOString(),
   };
   setProducts((prev) => {
@@ -261,7 +332,7 @@ export function demoAddInventoryUnits(
     imeis,
   });
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Data IMEI tidak valid.");
+    throw new Error(pesanValidasiDariIssues(parsed.error.issues));
   }
   const normalizedImeis = parsed.data.imeis;
   const existingImeis = new Set(inventoryUnits.map((unit) => unit.imei));
@@ -269,8 +340,8 @@ export function demoAddInventoryUnits(
     throw new Error("IMEI sudah terdaftar di inventaris.");
   }
 
-  const newUnits: InventoryUnit[] = normalizedImeis.map((imei, index) => ({
-    id: Date.now() + index,
+  const newUnits: InventoryUnit[] = normalizedImeis.map((imei) => ({
+    id: demoIdBaru(),
     product_id: productId,
     imei,
     condition,
@@ -295,12 +366,12 @@ export function demoUpdateUnitStatus(
   setInventoryUnits: DemoSetter<InventoryUnit[]>
 ): void {
   const current = inventoryUnits.find((unit) => unit.id === unitId);
-  if (!current) throw new Error("Unit tidak ditemukan.");
+  if (!current) throw new Error("Unit tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
   if (status === "sold") {
-    throw new Error("Status sold hanya boleh lewat transaksi POS agar nota tercatat.");
+    throw new Error("Status terjual hanya boleh diubah lewat transaksi POS agar nota tercatat.");
   }
   if (current.status === "sold") {
-    throw new Error("Unit sudah sold dan tidak dapat dikembalikan menjadi available.");
+    throw new Error("Unit ini sudah terjual dan tidak dapat dikembalikan ke status tersedia.");
   }
 
   setInventoryUnits((prev) => {
@@ -308,6 +379,37 @@ export function demoUpdateUnitStatus(
     localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(updated));
     return updated;
   });
+}
+
+/**
+ * Koreksi unit untuk mode demo, cermin aturan server updateUnitDetails:
+ * unit terjual tidak bisa dikoreksi, dan harga jual baru tidak boleh turun
+ * sampai menyamai modal kecuali harga itu memang harga tersimpan sekarang.
+ */
+export function demoUpdateUnitDetails(
+  inventoryUnits: InventoryUnit[],
+  unitId: number,
+  condition: UnitCondition,
+  sellingPrice: number,
+  setInventoryUnits: DemoSetter<InventoryUnit[]>
+): InventoryUnit {
+  const current = inventoryUnits.find((unit) => unit.id === unitId);
+  if (!current) throw new Error("Unit tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
+  if (current.status === "sold") {
+    throw new Error("Unit yang sudah terjual tidak dapat dikoreksi.");
+  }
+  if (sellingPrice !== current.selling_price && sellingPrice <= current.purchase_cost) {
+    throw new Error(
+      `Harga jual harus lebih besar dari harga beli (${current.purchase_cost}).`
+    );
+  }
+  const updated: InventoryUnit = { ...current, condition, selling_price: sellingPrice };
+  setInventoryUnits((prev) => {
+    const next = prev.map((unit) => (unit.id === unitId ? updated : unit));
+    localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(next));
+    return next;
+  });
+  return updated;
 }
 
 export type DemoPosSaleParams = {
@@ -340,7 +442,7 @@ export function demoExecutePosSale(
   setTransactions: DemoSetter<Transaction[]>
 ): Transaction {
   const unit = inventoryUnits.find((u) => u.id === params.unitId);
-  if (!unit) throw new Error("Unit fisik tidak ditemukan!");
+  if (!unit) throw new Error("Unit tidak ditemukan. Pilih unit lain yang tersedia.");
   if (unit.is_demo) {
     throw new Error("Unit demo tidak bisa dijual lewat kasir. Pilih unit stok asli.");
   }
@@ -352,10 +454,10 @@ export function demoExecutePosSale(
   const tradeIn = params.tradeIn;
   if (tradeIn) {
     if (!IMEI_PATTERN.test(tradeIn.imei.trim())) {
-      throw new Error("Nomor IMEI unit tukar tambah wajib tepat 15 digit angka!");
+      throw new Error("Nomor IMEI unit tukar tambah wajib tepat 15 digit angka.");
     }
     if (inventoryUnits.some((u) => u.imei === tradeIn.imei.trim())) {
-      throw new Error("IMEI unit tukar tambah sudah terdaftar di inventaris!");
+      throw new Error("IMEI unit tukar tambah sudah terdaftar di inventaris.");
     }
   }
 
@@ -457,11 +559,11 @@ export function demoCreateServiceTicket(
       break;
     }
   }
-  if (!ticketCode) throw new Error("Gagal membuat kode tiket unik, silakan coba lagi.");
+  if (!ticketCode) throw new Error("Kode tiket unik gagal dibuat. Coba lagi sebentar.");
 
   const now = new Date().toISOString();
   const newTicket: ServiceTicket = {
-    id: Date.now(),
+    id: demoIdBaru(),
     ticket_code: ticketCode,
     customer_id: null,
     technician_id: ticketData.technicianId || "prof-tech-01",
@@ -473,8 +575,10 @@ export function demoCreateServiceTicket(
     repair_status: "received",
     photo_urls: ticketData.photoUrls || [],
     sparepart_fee: 0,
-    labor_fee: 100000,
-    total_fee: 100000,
+    // Tiket baru lahir tanpa biaya, sama seperti default database: biaya
+    // jasa seharusnya muncul setelah diagnosis, bukan sejak diterima.
+    labor_fee: 0,
+    total_fee: 0,
     warranty_days: 30,
     created_at: now,
     updated_at: now,
@@ -495,12 +599,12 @@ export function demoUpdateServiceTicket(
   opts?: { notaConfirmed?: boolean }
 ): void {
   const current = serviceTickets.find((ticket) => String(ticket.id) === String(ticketId));
-  if (!current) throw new Error("Tiket servis tidak ditemukan.");
+  if (!current) throw new Error("Tiket servis tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
   const target = updates.repair_status;
   const berpindah = target !== undefined && target !== current.repair_status;
   if (berpindah && !isAllowedTransition(current.repair_status, target)) {
     throw new Error(
-      `Transisi ${current.repair_status} ke ${target} tidak diizinkan. Ikuti alur reparasi resmi.`
+      `Perubahan status dari ${LABEL_STATUS_REPAIR[current.repair_status] ?? current.repair_status} ke ${LABEL_STATUS_REPAIR[target] ?? target} tidak diizinkan. Ikuti urutan status reparasi yang berlaku.`
     );
   }
   // FR-B-04: mode demo menegakkan gerbang yang sama dengan jalur live, supaya

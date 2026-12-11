@@ -109,7 +109,7 @@ test("halaman servis memakai store, bukan Server Action langsung", async () => {
   // store, supaya salinan tiket di store ikut terbarui dan tidak ada Half
   // update. Kontrol unit baru harus mengikuti pola yang sama.
   const halaman = await baca(SERVICE);
-  assert.match(halaman, /const \{ serviceTickets, updateServiceTicket, inventoryUnits, updateUnitStatus, currentRole \} =\n?\s*useStore\(\);/);
+  assert.match(halaman, /const \{ serviceTickets, updateServiceTicket, inventoryUnits, updateUnitStatus, currentRole, isLiveBackend \} =\n?\s*useStore\(\);/);
   assert.equal(
     /import\s+\{[^}]*updateUnitStatus[^}]*\}\s+from\s+"@\/lib\/actions\/inventory"/.test(halaman),
     false,

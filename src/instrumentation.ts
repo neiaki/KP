@@ -120,6 +120,34 @@ function samarkanKodeTiket(query: string): string {
     .join("&");
 }
 
+/** Samarkan pola data pelanggan di teks bebas (pesan exception dan extras). Pola mengikuti scrubServerBreadcrumb di bawah. */
+function samarkanPolaSensitif(teks: string): string {
+  return teks
+    .replace(/\bSRV-\d{8}-[0-9A-Za-z]{4,8}\b/g, "[KODE-TIKET]")
+    .replace(/\b\d{15}\b/g, "[IMEI]")
+    .replace(/(\+?62|0)[\s-]?8\d{1,2}[\s-]?\d{3,4}[\s-]?\d{3,4}/g, "[TELEPON]");
+}
+
+function samarkanTeksEvent(event: unknown): void {
+  if (!event || typeof event !== "object") return;
+  const rekam = event as Record<string, unknown>;
+  const exception = rekam.exception as { values?: Array<Record<string, unknown>> } | undefined;
+  if (Array.isArray(exception?.values)) {
+    for (const nilai of exception.values) {
+      if (typeof nilai?.value === "string") nilai.value = samarkanPolaSensitif(nilai.value);
+    }
+  }
+  const extra = rekam.extra as Record<string, unknown> | undefined;
+  if (extra && typeof extra === "object") {
+    for (const [kunci, isi] of Object.entries(extra)) {
+      if (typeof isi === "string") extra[kunci] = samarkanPolaSensitif(isi);
+    }
+  }
+  if (typeof rekam.message === "string") {
+    rekam.message = samarkanPolaSensitif(rekam.message);
+  }
+}
+
 /**
  * Buang kunci yang bisa memuat data pelanggan atau kredensial.
  *
@@ -130,6 +158,7 @@ function samarkanKodeTiket(query: string): string {
  * di src/instrumentation-client.ts lewat beforeBreadcrumb, bukan di sini.
  */
 function scrubEvent<T extends { request?: unknown }>(event: T): T {
+  samarkanTeksEvent(event);
   if (!event.request || typeof event.request !== "object") return event;
   const request = event.request as Record<string, unknown>;
 

@@ -249,7 +249,7 @@ test("koreksi ditolak untuk unit sold dan tetap boleh untuk unit lain", () => {
 
 test("pesan tolak sold menjelaskan kenapa unit itu tidak bisa diubah", () => {
   const body = actionBody();
-  assert.match(body, /Unit sudah sold dan tidak dapat dikoreksi/);
+  assert.match(body, /Unit ini sudah terjual dan tidak bisa dikoreksi/);
   assert.match(
     body,
     /nota penjualan/,
@@ -295,7 +295,13 @@ test("koreksi mendaftarkan ulang path yang sama dengan mutasi inventaris lain", 
 
 test("koreksi bisa dijangkau staf dari halaman inventaris", () => {
   // Action tanpa tombol tidak memperbaiki apa pun, jadi UI wajib punya jalan.
-  assert.match(page, /import \{ updateUnitDetails \} from "@\/lib\/actions\/inventory"/);
+  // Halaman memakai dispatch store (live/demo), bukan action live langsung:
+  // impor langsung membuat koreksi selalu gagal di mode demo.
+  assert.doesNotMatch(page, /import \{ updateUnitDetails \} from "@\/lib\/actions\/inventory"/);
+  assert.match(page, /updateUnitDetails, refresh \} = useStore\(\)/);
+  const store = readFileSync(new URL("../src/lib/store.ts", import.meta.url), "utf8");
+  assert.match(store, /updateUnitDetails as updateUnitDetailsAction/);
+  assert.match(store, /demo\.demoUpdateUnitDetails\(/);
   assert.match(page, /const openCorrection = \(unitId: number\) => \{/);
   assert.match(page, /onClick=\{\(\) => openCorrection\(unit\.id\)\}/);
   assert.match(page, /Koreksi kondisi dan harga/);

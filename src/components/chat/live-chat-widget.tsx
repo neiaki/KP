@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { useStore } from "@/context/store-context";
 import { formatIDR } from "@/lib/utils";
-import { TICKET_CODE_EXAMPLE } from "@/lib/validations";
+import { TICKET_CODE_EXAMPLE } from "@/lib/ticket-code";
 import { cleanWaNumber } from "@/lib/wa";
 import {
   MessageCircle,
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/button-link";
+import { trackTicketPublic } from "@/lib/actions/service";
 
 interface ChatMessage {
   id: string;
@@ -30,7 +31,7 @@ interface ChatMessage {
 }
 
 export function LiveChatWidget() {
-  const { storeSettings, serviceTickets, inventoryUnits } = useStore();
+  const { storeSettings, serviceTickets, inventoryUnits, isLiveBackend } = useStore();
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"livechat" | "whatsapp">("livechat");
@@ -49,6 +50,9 @@ export function LiveChatWidget() {
   const [isTyping, setIsTyping] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  // Jumlah balasan bot yang masih menunggu: indikator mengetik hanya mati
+  // bila semua balasan selesai, bukan balasan pertama yang selesai.
+  const balasanPendingRef = useRef(0);
 
   useEffect(() => {
     if (isOpen) {
@@ -72,10 +76,12 @@ export function LiveChatWidget() {
 
     setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInputMessage("");
+    balasanPendingRef.current += 1;
     setIsTyping(true);
 
     // Smart Bot response processing
     setTimeout(() => {
+      void (async () => {
       const lower = text.toLowerCase();
       let reply = "";
       let actionLink: { label: string; href: string } | undefined;
@@ -84,17 +90,35 @@ export function LiveChatWidget() {
       const ticketMatch = text.match(/SRV-\d{8}-(?:\d{4}|[0-9A-HJKMNP-TV-Z]{8})/i);
       if (ticketMatch) {
         const ticketCode = ticketMatch[0].toUpperCase();
-        const ticket = serviceTickets.find((t) => t.ticket_code.toUpperCase() === ticketCode);
-        if (ticket) {
-          reply = `Ditemukan tiket [${ticket.ticket_code}] untuk unit ${ticket.device_model}. Status saat ini: ${ticket.repair_status.toUpperCase()}. Total biaya perbaikan: ${formatIDR(
-            ticket.total_fee
-          )}.`;
-          actionLink = {
-            label: "Buka Detail Pelacakan Linimasa",
-            href: `/id/tracking?ticket=${ticket.ticket_code}`,
-          };
+        if (isLiveBackend) {
+          // Pengunjung live tidak pernah punya serviceTickets di store, jadi
+          // pencarian lokal selalu kosong. Pakai endpoint lacak publik yang
+          // sama dengan halaman tracking: hasilnya bertopeng dan tanpa fee.
+          const hasil = await trackTicketPublic(ticketCode);
+          if (hasil.ok) {
+            reply = `Ditemukan tiket [${hasil.data.ticket_code}] untuk unit ${hasil.data.device_model}. Status saat ini: ${hasil.data.repair_status.toUpperCase()}. Rincian biaya ada di halaman pelacakan.`;
+            actionLink = {
+              label: "Buka Detail Pelacakan Linimasa",
+              href: `/id/tracking?ticket=${hasil.data.ticket_code}`,
+            };
+          } else if (hasil.error.includes("tidak ditemukan")) {
+            reply = `Maaf, kode tiket ${ticketCode} tidak ditemukan di database Meja Servis At Cell. Mohon periksa kembali nomor tiket pada nota penerimaan Anda.`;
+          } else {
+            reply = hasil.error;
+          }
         } else {
-          reply = `Maaf, kode tiket ${ticketCode} tidak ditemukan di database Meja Servis At Cell. Mohon periksa kembali nomor tiket pada nota penerimaan Anda.`;
+          const ticket = serviceTickets.find((t) => t.ticket_code.toUpperCase() === ticketCode);
+          if (ticket) {
+            reply = `Ditemukan tiket [${ticket.ticket_code}] untuk unit ${ticket.device_model}. Status saat ini: ${ticket.repair_status.toUpperCase()}. Total biaya perbaikan: ${formatIDR(
+              ticket.total_fee
+            )}.`;
+            actionLink = {
+              label: "Buka Detail Pelacakan Linimasa",
+              href: `/id/tracking?ticket=${ticket.ticket_code}`,
+            };
+          } else {
+            reply = `Maaf, kode tiket ${ticketCode} tidak ditemukan di database Meja Servis At Cell. Mohon periksa kembali nomor tiket pada nota penerimaan Anda.`;
+          }
         }
       } else if (lower.includes("servis") || lower.includes("service") || lower.includes("rusak") || lower.includes("ganti")) {
         reply = `Untuk layanan servis, kami menyediakan garansi pengerjaan resmi hingga 90 hari dengan suku cadang original. Anda juga bisa melacak progres reparasi secara real-time.`;
@@ -130,7 +154,9 @@ export function LiveChatWidget() {
       };
 
       setMessages((prev) => [...prev, botMsg]);
-      setIsTyping(false);
+      balasanPendingRef.current -= 1;
+      if (balasanPendingRef.current <= 0) setIsTyping(false);
+      })();
     }, 700);
   };
 

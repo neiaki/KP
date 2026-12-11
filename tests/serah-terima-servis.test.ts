@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { serviceWarrantyEnd } from "../src/lib/warranty.ts";
+import { addMonthsClamped, serviceWarrantyEnd } from "../src/lib/warranty.ts";
 import { demoUpdateServiceTicket } from "../src/lib/store-demo.ts";
 import type { ServiceTicket } from "../src/types/index.ts";
 
@@ -194,4 +194,19 @@ test("halaman lacak menampilkan tanggal akhir garansi setelah unit diambil", () 
   assert.match(tracking, /picked_up_at: data\.picked_up_at/);
   assert.match(tracking, /serviceWarrantyEnd\(activeTicket\.picked_up_at/);
   assert.match(tracking, /Berlaku sampai \{formatDateOnly\(warrantyEnd, locale\)\}/);
+});
+
+test("addMonthsClamped tidak melompat bulan untuk tanggal akhir bulan", () => {
+  // 31 Jan + 1 bulan dengan setMonth polos menjadi 2/3 Maret; garansi unit
+  // harus berakhir di hari terakhir Februari, bukan meleset beberapa hari.
+  const jan31 = addMonthsClamped(new Date(2026, 0, 31), 1);
+  assert.equal(jan31.getFullYear(), 2026);
+  assert.equal(jan31.getMonth(), 1);
+  assert.equal(jan31.getDate(), 28);
+  const jan31Leap = addMonthsClamped(new Date(2028, 0, 31), 1);
+  assert.equal(jan31Leap.getDate(), 29);
+  const setahun = addMonthsClamped(new Date(2026, 0, 31), 12);
+  assert.equal(setahun.getFullYear(), 2027);
+  assert.equal(setahun.getMonth(), 0);
+  assert.equal(setahun.getDate(), 31);
 });

@@ -22,6 +22,7 @@ import {
   backendOffline,
   fail,
   ok,
+  pesanValidasiDariIssues,
   requireRole,
   requireWriteAccess,
   setAuditActor,
@@ -34,6 +35,21 @@ type TicketUpdateResult =
   | { error: string; updated?: never }
   | { error?: never; updated: ServiceTicketRow };
 
+/* Label status reparasi berbahasa Indonesia untuk pesan error, sama dengan
+   label di halaman meja kerja servis. Nilai enum mentah ("in_progress")
+   tidak boleh tampil di kalimat untuk staf. */
+const LABEL_STATUS_REPAIR: Record<string, string> = {
+  received: "Diterima",
+  diagnosing: "Pengecekan komponen",
+  waiting_approval: "Menunggu persetujuan biaya",
+  in_progress: "Sedang dikerjakan",
+  testing: "Uji fungsi QC",
+  completed: "Selesai reparasi",
+  picked_up: "Sudah diambil pelanggan",
+  cancelled: "Dibatalkan",
+};
+
+
 /** Daftarkan tiket servis masuk (kasir/teknisi). Kode dibuat trigger DB. FR-B-01. */
 export async function createTicket(raw: CreateTicketInput): Promise<ActionResult<ServiceTicket>> {
   const write = requireWriteAccess();
@@ -41,7 +57,7 @@ export async function createTicket(raw: CreateTicketInput): Promise<ActionResult
   const guard = await requireRole(["admin", "sales", "technician"]);
   if ("error" in guard) return fail(guard.error);
   const parsed = createTicketSchema.safeParse(raw);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Input tiket tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const v = parsed.data;
   const db = getDb();
   if (!db) return backendOffline();
@@ -78,7 +94,7 @@ export async function createTicket(raw: CreateTicketInput): Promise<ActionResult
         photoUrls: v.photoUrls,
       })
       .returning();
-    if (!created) return fail("Gagal membuat tiket.");
+    if (!created) return fail("Gagal membuat tiket servis. Coba lagi.");
     revalidatePath("/portal/service");
     return ok(mapDrizzleServiceTicket(created));
   } catch {
@@ -96,7 +112,7 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
   const guard = await requireRole(["admin", "technician", "sales"]);
   if ("error" in guard) return fail(guard.error);
   const parsed = updateTicketSchema.safeParse(raw);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Input update tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const v = parsed.data;
   const db = getDb();
   if (!db) return backendOffline();
@@ -118,12 +134,12 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
         .from(serviceTickets)
         .where(eq(serviceTickets.id, v.ticketId))
         .for("update");
-      if (!current) return { error: "Tiket tidak ditemukan." } as const;
+      if (!current) return { error: "Tiket tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah." } as const;
 
       const from = current.status as RepairStatus;
       if (v.repairStatus !== from && !isAllowedTransition(from, v.repairStatus)) {
         return {
-          error: `Transisi ${from} ke ${v.repairStatus} tidak diizinkan. Ikuti alur reparasi resmi.`,
+          error: `Perubahan status dari ${LABEL_STATUS_REPAIR[from]} ke ${LABEL_STATUS_REPAIR[v.repairStatus]} tidak diizinkan. Ikuti urutan status reparasi yang berlaku.`,
         } as const;
       }
       // Hanya teknisi/admin yang boleh mengubah biaya dan status pengerjaan.
@@ -141,7 +157,7 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
           v.technicianId !== undefined)
       ) {
         return {
-          error: "Peran sales hanya boleh mencatat tiket masuk, bukan biaya/status pengerjaan.",
+          error: "Sales hanya boleh mencatat tiket masuk, bukan mengubah biaya atau status pengerjaan.",
         } as const;
       }
       // Teknisi hanya mengerjakan tiket yang ditugaskan kepadanya. Tiket
@@ -155,7 +171,7 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
       }
       // Pergantian penugasan hanya oleh admin, dan targetnya wajib teknisi.
       if (v.technicianId !== undefined && guard.profile.role !== "admin") {
-        return { error: "Hanya admin yang boleh menugaskan teknisi." } as const;
+        return { error: "Hanya Admin yang boleh menugaskan teknisi." } as const;
       }
       if (v.technicianId) {
         const [target] = await tx
@@ -183,14 +199,28 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
 
       const sparepart = v.sparepartFee ?? toNumber(current.sparepart);
       const labor = v.laborFee ?? toNumber(current.labor);
-      // Rincian biaya di nota harus berjumlah sama dengan fee yang
+      // Rincian biaya (bila diisi) harus berjumlah sama dengan fee yang
       // menggerakkan total_fee, supaya pelanggan tidak melihat angka
-      // yang berbeda antara rincian dan total.
-      if (v.costBreakdown !== undefined) {
+      // yang berbeda antara rincian dan total. Rincian kosong adalah
+      // kontrak lama yang dijanjikan UI servis: nota hanya menampilkan
+      // baris total, dan fee tetap otoritatif, jadi tiket lama berfee
+      // tanpa rincian tidak boleh terkunci tidak bisa disimpan sama sekali.
+      if (v.costBreakdown !== undefined && v.costBreakdown.length > 0) {
         const jumlahRincian = v.costBreakdown.reduce((acc, item) => acc + item.cost, 0);
         if (jumlahRincian !== sparepart + labor) {
           return {
             error: "Rincian biaya harus berjumlah sama dengan biaya sparepart dan jasa.",
+          } as const;
+        }
+<      } else if (v.sparepartFee !== undefined || v.laborFee !== undefined) {
+        // Fee berubah tanpa rincian baru: rincian tersimpan bisa basi dan
+        // akan tercetak di nota dengan angka lama. Tolak sampai rincian
+        // dikirim ulang yang cocok dengan fee efektif.
+        const tersimpan = (current.breakdown ?? []) as Array<{ cost: number }>;
+        const jumlahTersimpan = tersimpan.reduce((acc, item) => acc + item.cost, 0);
+        if (tersimpan.length > 0 && jumlahTersimpan !== sparepart + labor) {
+          return {
+            error: "Rincian biaya tersimpan tidak cocok dengan fee baru. Kirim ulang rincian biaya.",
           } as const;
         }
       }
@@ -216,11 +246,11 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
         })
         .where(eq(serviceTickets.id, v.ticketId))
         .returning();
-      if (!updated) return { error: "Tiket tidak ditemukan." } as const;
+      if (!updated) return { error: "Tiket tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah." } as const;
       return { updated } as const;
     })) as TicketUpdateResult;
     if (result.error || !result.updated) {
-      return fail(result.error ?? "Tiket tidak ditemukan.");
+      return fail(result.error ?? "Tiket tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
     }
     revalidatePath("/portal/service");
     revalidatePath("/portal/dashboard");

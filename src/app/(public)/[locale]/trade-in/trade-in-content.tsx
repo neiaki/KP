@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
 import { Locale } from "@/lib/translations";
 import { cn, formatIDR } from "@/lib/utils";
 import { cleanWaNumber } from "@/lib/wa";
@@ -43,17 +42,22 @@ function SectionTitle({ className, children }: { className?: string; children: R
 
 type Photo = { url: string; name: string };
 
-export function TradeInContent({ locale }: { locale: Locale }) {
+export function TradeInContent({
+  locale,
+  unitParam,
+}: {
+  locale: Locale;
+  // Nilai ?unit= dari server page. Dulu dibaca di sini dengan hook
+  // pencarian URL bawaan Next, yang keuntungannya tidak ada untuk satu
+  // param ini tetapi biayanya adalah batas Suspense yang membuat konten
+  // menyusul shell dan menggeser footer (CLS U2).
+  unitParam: string | null;
+}) {
   const { storeSettings, products, inventoryUnits } = useStore();
-  const searchParams = useSearchParams();
   // Handset etalase yang sedang dilihat sebelum menekan "Tukar tambah" di
   // kartu produk. Null kalau halaman dibuka dari navbar atau footer, yang
   // memang tidak punya unit etalase di belakangnya.
-  const target = resolveTradeInTarget(
-    searchParams.get("unit"),
-    inventoryUnits,
-    products
-  );
+  const target = resolveTradeInTarget(unitParam, inventoryUnits, products);
   const en = locale === "en";
 
   const [deviceModel, setDeviceModel] = useState("iPhone 12");
@@ -66,6 +70,12 @@ export function TradeInContent({ locale }: { locale: Locale }) {
   const [boxIncluded, setBoxIncluded] = useState(true);
   const [imei, setImei] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
+  // Cermin photos terbaru untuk cleanup unmount: effect dengan deps kosong
+  // hanya melihat isi awal (kosong), jadi blob yang dibuat belakangan bocor.
+  const photosRef = useRef<Photo[]>([]);
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
   const [error, setError] = useState("");
 
   // Pilihan model berasal dari katalog yang bisa diubah staf. Selama
@@ -127,9 +137,8 @@ export function TradeInContent({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     return () => {
-      photos.forEach((p) => URL.revokeObjectURL(p.url));
+      photosRef.current.forEach((p) => URL.revokeObjectURL(p.url));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const calculateValuation = () =>

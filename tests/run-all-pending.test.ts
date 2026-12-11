@@ -145,6 +145,18 @@ const SECTIONS: { label: string; source: string }[] = [
     label: "20261209120000_trade_in_config",
     source: "20261209120000_trade_in_config.sql",
   },
+  {
+    label: "20261209130000_db_integrity",
+    source: "20261209130000_db_integrity.sql",
+  },
+  {
+    label: "20261209220000_current_actor_search_path",
+    source: "20261209220000_current_actor_search_path.sql",
+  },
+  {
+    label: "20261211120000_harden_storage_folder_grants",
+    source: "20261211120000_harden_storage_folder_grants.sql",
+  },
 ];
 
 /** Setiap berkas di supabase/migrations/ wajib muncul, tanpa kecuali. */

@@ -21,7 +21,7 @@ import {
   updateProduct as updateProductAction,
   updateProductListing as updateProductListingAction,
 } from "@/lib/actions/products";
-import { registerUnits, updateUnitStatus as updateUnitStatusAction } from "@/lib/actions/inventory";
+import { registerUnits, updateUnitStatus as updateUnitStatusAction, updateUnitDetails as updateUnitDetailsAction } from "@/lib/actions/inventory";
 import { executeSale as executeSaleAction } from "@/lib/actions/pos";
 import {
   createTicket as createTicketAction,
@@ -144,6 +144,7 @@ function applyPortalSnapshot(
   setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>,
   setServiceTickets: React.Dispatch<React.SetStateAction<ServiceTicket[]>>,
   setProfiles: React.Dispatch<React.SetStateAction<Profile[]>>,
+  setSnapshotTruncated: React.Dispatch<React.SetStateAction<boolean>>,
 ) {
   setCurrentRole(snapshot.profile.role);
   setCurrentProfile(snapshot.profile);
@@ -153,6 +154,7 @@ function applyPortalSnapshot(
   setTransactions(snapshot.transactions);
   setServiceTickets(snapshot.serviceTickets);
   setProfiles(snapshot.profiles);
+  setSnapshotTruncated(snapshot.truncated ?? false);
 }
 
 /*
@@ -173,7 +175,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
   // membuat aturan ini terlihat seperti dua aturan terpisah.
   const seed = publicSeed;
   const [mounted, setMounted] = useState(false);
-  const [isHydrating, setIsHydrating] = useState(liveBackendEnabled);
+  const [isHydrating, setIsHydrating] = useState(true);
   const [backendError, setBackendError] = useState<string | null>(null);
   // Mode demo juga mulai dari kosong, seperti mode live. Isinya baru datang
   // dari hydrateDemoFromLocalStorage di effect. "admin" hanya tebakan awal
@@ -200,7 +202,17 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [serviceTickets, setServiceTickets] = useState<ServiceTicket[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  // Snapshot portal membatasi jumlah baris yang dimuat (500 transaksi/tiket
+  // terbaru). Flag ini diteruskan ke UI supaya total di dashboard/laporan
+  // tidak disajikan sebagai total sepanjang masa bila data terpotong.
+  const [snapshotTruncated, setSnapshotTruncated] = useState(false);
   const loadRequestId = useRef(0);
+  // Seed publik dibaca lewat ref supaya loadLiveData bisa memutuskan
+  // melewati pengambilan kedua tanpa seed ikut masuk dependency callback.
+  // StoreProvider di root layout tidak pernah mengganti seed setelah mount,
+  // jadi nilai awal ref ini adalah nilai yang benar untuk seluruh umur tab.
+  const publicSeedRef = useRef<PublicSnapshot | null | undefined>(seed);
+  const sudahLewatMuatAwalRef = useRef(false);
   // Identitas tab ini untuk penanda sesi antar-tab (src/lib/session-tab.ts).
   // Cookie sesi adalah satu untuk seluruh browser, jadi login di tab lain
   // mengganti sesi tab ini diam-diam sampai tab ini memuat ulang snapshot.
@@ -249,6 +261,25 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
     }
 
     const bacaSnapshotPortal = isPortalPath || isPortalHost;
+
+    /*
+     * Pengambilan publik pertama dilewati kalau layout sudah mengirim seed.
+     * Seed itu hasil getPublicSnapshot() yang sama di server, jadi memanggil
+     * action yang sama dari browser hanya menggandakan query database dan
+     * memicu satu render ulang penuh sesaat setelah halaman tampil.
+     * Panggilan berikutnya (tombol coba lagi pada banner galat) tetap
+     * mengambil data segar karena penanda muat awal sudah terlewati.
+     * Jalur portal tidak ikut dilewati: seed publik tidak pernah berisi
+     * data terproteksi yang dibutuhkan portal.
+     */
+    const muatAwal = !sudahLewatMuatAwalRef.current;
+    sudahLewatMuatAwalRef.current = true;
+    if (muatAwal && !bacaSnapshotPortal && publicSeedRef.current) {
+      setMounted(true);
+      setIsHydrating(false);
+      return;
+    }
+
     let result: SnapshotResult;
     try {
       result = bacaSnapshotPortal ? await getPortalSnapshot() : await getPublicSnapshot();
@@ -257,6 +288,17 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
       appliedProfileIdRef.current = null;
       setSessionSupersededRole(null);
       setBackendError("Backend sedang tidak dapat dihubungi. Coba lagi sebentar.");
+      // Seed publik yang sudah tampil tidak boleh dikosongkan karena
+      // pengambilan ulang gagal. Pengunjung tetap melihat etalase terakhir
+      // yang sah, dan banner galat memberi tahu bahwa data itu mungkin
+      // sudah tidak terbaru. Portal tetap dikosongkan: snapshot portal yang
+      // gagal berarti sesi atau peran tidak terverifikasi, jadi data
+      // terproteksi lama tidak boleh bertahan di layar.
+      if (!bacaSnapshotPortal && publicSeedRef.current) {
+        setMounted(true);
+        setIsHydrating(false);
+        return;
+      }
       setStoreSettings(emptyStoreSettings);
       clearProtectedState(setProducts, setInventoryUnits, setTransactions, setServiceTickets, setProfiles, setCurrentProfile);
       setMounted(true);
@@ -268,6 +310,13 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
       appliedProfileIdRef.current = null;
       setSessionSupersededRole(null);
       setBackendError(result.error);
+      // Alasan yang sama seperti jalur catch di atas: seed publik tetap
+      // ditampilkan apa adanya, hanya portal yang dikosongkan.
+      if (!bacaSnapshotPortal && publicSeedRef.current) {
+        setMounted(true);
+        setIsHydrating(false);
+        return;
+      }
       setStoreSettings(emptyStoreSettings);
       clearProtectedState(setProducts, setInventoryUnits, setTransactions, setServiceTickets, setProfiles, setCurrentProfile);
       setMounted(true);
@@ -285,7 +334,8 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
         setInventoryUnits,
         setTransactions,
         setServiceTickets,
-        setProfiles
+        setProfiles,
+        setSnapshotTruncated
       );
       // Snapshot ini baru saja membaca cookie sesi yang berlaku sekarang,
       // jadi identitas inilah yang sah untuk tab ini hari ini. Menulisnya
@@ -566,6 +616,36 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
     return demo.demoUpdateUnitStatus(inventoryUnits, unitId, status, setInventoryUnits);
   };
 
+  const updateUnitDetails = async (input: {
+    unitId: number;
+    condition: UnitCondition;
+    sellingPrice: number;
+  }): Promise<BackendResult<InventoryUnit>> => {
+    if (liveBackendEnabled) {
+      const result = await updateUnitDetailsAction(input);
+      if (result.ok) {
+        setInventoryUnits((prev) => prev.map((unit) => (unit.id === result.data.id ? result.data : unit)));
+      }
+      return result;
+    }
+    const demo = await loadDemoModule();
+    try {
+      const updated = demo.demoUpdateUnitDetails(
+        inventoryUnits,
+        input.unitId,
+        input.condition,
+        input.sellingPrice,
+        setInventoryUnits
+      );
+      return { ok: true, data: updated };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Gagal memperbaiki data unit. Coba lagi.",
+      };
+    }
+  };
+
   const executePosSale = async (params: DemoPosSaleParams): Promise<Transaction> => {
     if (liveBackendEnabled) {
       const transaction = unwrap(
@@ -633,7 +713,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
   ): Promise<void> => {
     if (liveBackendEnabled) {
       const current = serviceTickets.find((ticket) => String(ticket.id) === String(ticketId));
-      if (!current) throw new Error("Tiket servis tidak ditemukan.");
+      if (!current) throw new Error("Tiket servis tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
       const updated = unwrap(
         await updateTicketAction({
           ticketId: Number(ticketId),
@@ -781,6 +861,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
   return {
     mounted,
     isHydrating,
+    snapshotTruncated,
     backendError,
     sessionSupersededRole,
     isLiveBackend: liveBackendEnabled,
@@ -799,6 +880,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
     addInventoryUnits,
     addBatchIMEI,
     updateUnitStatus,
+    updateUnitDetails,
     transactions,
     executePosSale,
     processSale: executePosSale,

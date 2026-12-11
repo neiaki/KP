@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useStore } from "@/context/store-context";
 import { formatIDR, formatDate } from "@/lib/utils";
 import { openNotaPrintWindow, buildWarrantyCardHtml } from "@/lib/print-nota";
+import { addMonthsClamped } from "@/lib/warranty";
 import {
   ShieldCheck,
   Wrench,
@@ -87,10 +88,13 @@ export default function CustomerAccountPage() {
       const unit = inventoryUnits.find((u) => u.id === item.unit_id) || item.unit;
       const product = unit ? products.find((p) => p.id === unit.product_id) : null;
 
-      // Calculate warranty expiration
+      // Calculate warranty expiration. Nol bulan yang tersimpan adalah
+      // "tanpa garansi" yang sah, jadi hanya null/undefined yang jatuh ke 12.
       const purchaseDate = new Date(tx.created_at);
-      const expiryDate = new Date(purchaseDate);
-      expiryDate.setMonth(expiryDate.getMonth() + (item.warranty_duration_months || 12));
+      const expiryDate = addMonthsClamped(
+        purchaseDate,
+        item.warranty_duration_months ?? 12
+      );
 
       const now = new Date();
       const diffTime = expiryDate.getTime() - now.getTime();
@@ -105,7 +109,7 @@ export default function CustomerAccountPage() {
         imei: unit?.imei ?? "IMEI tidak tersedia",
         condition: unit?.condition || "new",
         price: item.unit_price,
-        warrantyMonths: item.warranty_duration_months || 12,
+        warrantyMonths: item.warranty_duration_months ?? 12,
         expiryDate,
         remainingDays,
         isWarrantyActive,

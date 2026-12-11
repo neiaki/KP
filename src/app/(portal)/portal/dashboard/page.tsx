@@ -20,7 +20,7 @@ import { RoleBadge } from "@/components/portal/role-badge";
 import { ButtonLink } from "@/components/button-link";
 
 export default function AdminDashboardPage() {
-  const { products, inventoryUnits, transactions, serviceTickets, currentRole } =
+  const { products, inventoryUnits, transactions, serviceTickets, currentRole, snapshotTruncated } =
     useStore();
   const [stockThreshold, setStockThreshold] = useState<number>(2);
 
@@ -116,6 +116,11 @@ export default function AdminDashboardPage() {
                   setiap harga lain di portal ini. */}
               Termasuk potongan trade-in {formatIDR(totalTradeInDeductions)}
             </div>
+            {snapshotTruncated && (
+              <div className="mt-1 text-[11px] font-medium text-muted">
+                Dari 500 transaksi terakhir yang dimuat
+              </div>
+            )}
           </CardContent>
         </Card>
 
