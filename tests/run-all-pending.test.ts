@@ -157,6 +157,10 @@ const SECTIONS: { label: string; source: string }[] = [
     label: "20261211120000_harden_storage_folder_grants",
     source: "20261211120000_harden_storage_folder_grants.sql",
   },
+  {
+    label: "20261211130000_app_role_atcell_app",
+    source: "20261211130000_app_role_atcell_app.sql",
+  },
 ];
 
 /** Setiap berkas di supabase/migrations/ wajib muncul, tanpa kecuali. */

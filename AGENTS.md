@@ -215,9 +215,11 @@ lengkap ada di `docs/agents/polyglot-architecture.md`; ringkasannya:
   menarik image aplikasi. Memindahkan database saja ke VPS tidak viable
   (FK `profiles -> auth.users`, trigger `handle_new_user`, 13 situs
   PostgREST, otorisasi Storage membaca `profiles` di database yang sama).
-  Jalur resmi: selesaikan migrasi tertunda bagian 35-39 (verifikasi ledger
+  Jalur resmi: selesaikan migrasi tertunda bagian 35-40 (verifikasi ledger
   production dulu; snapshot repo berhenti di 34), Drizzle-ifikasi sisa
-  PostgREST, baru full move termasuk Auth + Storage. Rincian:
+  PostgREST, baru full move termasuk Auth + Storage. Role aplikasi
+  non-owner `atcell_app` disiapkan di `20261211130000` (password hanya di
+  platform, tidak di repo). Rincian:
   `docs/operasional/MIGRASI-POSTGRES-VPS.md`. Cutover database adalah
   keputusan owner terpisah, bukan bagian perbaikan bug.
 

@@ -185,6 +185,7 @@ bergantung pada objek dari file sebelumnya.
 <| `20261209130000_db_integrity.sql` | Integritas data A-M (usulan DB-INTEGRITY), fallback aktor audit `auth.uid()`, dan kolom `service_tickets.completed_at`; wajib preflight duplikat `transaction_items` dan uji staging dulu |
 | `20261209220000_current_actor_search_path.sql` | Kembalikan pin `search_path = ''` pada `private.current_actor_id()` yang hilang saat fungsi itu dibuat ulang; hanya atribut fungsi, tanpa perubahan perilaku |
 | `20261211120000_harden_storage_folder_grants.sql` | Folder-scope policy `storage.objects` untuk bucket privat (tulis/hapus hanya folder profil sendiri; baca folder sendiri atau path yang terpasang di `photo_urls`), revoke EXECUTE fungsi trigger db_integrity dari peran browser, dan kode tiket/nomor invoice selalu digenerate kecuali pemanggil owner `postgres`; wajib diterapkan setelah `20261209130000` |
+| `20261211130000_app_role_atcell_app.sql` | Role aplikasi non-owner `atcell_app` (`BYPASSRLS`, hanya DML `public`, tanpa akses schema `auth`). Password sengaja tidak di berkas: setelah migration diterapkan, operator memasang password lewat Dashboard (Database > Roles), lalu mengganti user `DATABASE_URL` menjadi `atcell_app.<PROJECT-REF>` di platform. Jangan commit password ke repo mana pun |
 
 `0001` aman dijalankan ulang. Versi lama `0001` memberi `EXECUTE` pada
 `public.get_my_role()` dan `public.is_staff()` ke `anon` dan `authenticated`,
@@ -237,7 +238,7 @@ menjalankan ulang berkas yang sudah diterapkan. Terapkan lewat SQL Editor atau
 psql, lalu catat di ledger manual.
 
 `supabase/RUN-ALL-PENDING.sql` menggabungkan seluruh migrasi menjadi satu berkas
-urut, 39 bagian, untuk project kosong. Isi tiap bagian harus identik dengan
+urut, 40 bagian, untuk project kosong. Isi tiap bagian harus identik dengan
 berkas aslinya; `tests/run-all-pending.test.ts` menjaga kecocokan isi dan
 memastikan setiap berkas muncul tepat sekali. Jangan menjalankan kedua sumber
 sekaligus. Jangan menjalankan `supabase/drizzle/0000_*.sql` sebagai migration
