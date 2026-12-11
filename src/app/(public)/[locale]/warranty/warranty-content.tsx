@@ -1,10 +1,7 @@
-"use client";
-
 import React from "react";
-import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
-import { cleanWaNumber } from "@/lib/wa";
 import { ButtonLink } from "@/components/button-link";
+import { WaCta } from "@/components/public/wa-cta";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   ShieldCheck,
@@ -15,20 +12,16 @@ import {
   ScanBarcode,
   PackageCheck,
   Store,
-  MessageCircle,
   CircleCheck,
   CircleX,
   ChevronDown,
 } from "lucide-react";
 
 export function WarrantyContent({ locale }: { locale: Locale }) {
-  const { storeSettings } = useStore();
-  const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
-  const waClaim = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
+  const waClaimMessage =
     locale === "en"
       ? "Hello At Cell, I want to claim store warranty. My invoice number is:"
-      : "Halo At Cell, saya mau klaim garansi toko. Nomor nota saya:"
-  )}`;
+      : "Halo At Cell, saya mau klaim garansi toko. Nomor nota saya:";
 
   const durations = [
     {
@@ -195,15 +188,10 @@ export function WarrantyContent({ locale }: { locale: Locale }) {
           {locale === "en" ? "Last updated: September 2026" : "Terakhir diperbarui: September 2026"}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <ButtonLink
-            href={waClaim}
-            target="_blank"
-            rel="noreferrer"
-            variant="wa"
-          >
-            <MessageCircle className="h-4 w-4" />
-            {locale === "en" ? "Claim via WhatsApp" : "Klaim via WhatsApp"}
-          </ButtonLink>
+          <WaCta
+            message={waClaimMessage}
+            label={locale === "en" ? "Claim via WhatsApp" : "Klaim via WhatsApp"}
+          />
           <ButtonLink href={`/${locale}/tracking`} variant="outline">
             {locale === "en" ? "Track a service claim" : "Lacak klaim servis"}
           </ButtonLink>
@@ -333,16 +321,11 @@ export function WarrantyContent({ locale }: { locale: Locale }) {
                 : "Kirim nomor nota dan foto kerusakannya dulu."}
             </p>
           </div>
-          <ButtonLink
-            href={waClaim}
-            target="_blank"
-            rel="noreferrer"
-            variant="wa"
+          <WaCta
+            message={waClaimMessage}
             className="shrink-0"
-          >
-            <MessageCircle className="h-4 w-4" />
-            {locale === "en" ? "Ask on WhatsApp" : "Tanya via WhatsApp"}
-          </ButtonLink>
+            label={locale === "en" ? "Ask on WhatsApp" : "Tanya via WhatsApp"}
+          />
         </div>
       </div>
     </div>

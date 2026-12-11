@@ -45,7 +45,7 @@ export default function NewServiceTicketPage() {
       // kedaluwarsa sepuluh menit lagi, sedangkan path tidak pernah basi.
       setPhotoUrls((prev) => [...prev, result.data.path]);
     } catch {
-      setNotice({ type: "error", text: "Gagal mengunggah foto. Coba lagi." });
+      setNotice({ type: "error", text: "Foto belum berhasil diunggah. Periksa koneksi lalu coba lagi." });
     } finally {
       setUploadingPhoto(false);
     }
@@ -53,8 +53,12 @@ export default function NewServiceTicketPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName || !deviceModel || !issueNotes) {
-      setNotice({ type: "error", text: "Mohon lengkapi Nama Pelanggan, Model Handphone, dan Keluhan!" });
+    const fieldKosong: string[] = [];
+    if (!customerName) fieldKosong.push("nama pelanggan");
+    if (!deviceModel) fieldKosong.push("model handphone");
+    if (!issueNotes) fieldKosong.push("keluhan");
+    if (fieldKosong.length > 0) {
+      setNotice({ type: "error", text: `Isi dulu: ${fieldKosong.join(", ")}.` });
       return;
     }
 
@@ -72,7 +76,7 @@ export default function NewServiceTicketPage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal membuat tiket servis.",
+        text: error instanceof Error ? error.message : "Gagal membuat tiket servis. Periksa lagi isian lalu coba lagi.",
       });
     } finally {
       setIsSubmitting(false);

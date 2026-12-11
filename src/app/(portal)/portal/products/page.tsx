@@ -85,7 +85,7 @@ export default function MasterProductsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modelName.trim()) {
-      setNotice({ type: "error", text: "Nama model handphone wajib diisi!" });
+      setNotice({ type: "error", text: "Nama model handphone wajib diisi." });
       return;
     }
     // Nol itu sah, negatif dan kosong tidak. default_price 0 berarti "belum
@@ -129,7 +129,7 @@ export default function MasterProductsPage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal menyimpan produk.",
+        text: error instanceof Error ? error.message : "Gagal menyimpan produk. Periksa lagi isian lalu coba lagi.",
       });
     } finally {
       setIsSaving(false);

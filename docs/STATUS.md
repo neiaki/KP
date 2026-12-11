@@ -12,9 +12,11 @@ sini.
   `main` di `0a3b31a`. `Z-file/folder sensitif/LAPORAN/` tetap lokal dan
   tidak dilacak Git.
 - `Dockerfile.coolify` kini dipin ke image
-  `sha-2e6e33843987b094d5ca7128de163eb8f8897047`, yang berhasil dibangun di
-  GHCR. Perubahan pin menyiapkan rollout, tetapi belum membuktikan deployment
-  Coolify production sudah diperbarui.
+  `sha-4e4e8d22cc39560a97c663776117c8bc24f80604` (commit fix sesi
+  antar-tab, ditetapkan oleh commit `d6b7216`), yang berhasil dibangun
+  di GHCR dan keempat workflow CI-nya hijau. Perubahan pin menyiapkan
+  rollout, tetapi belum membuktikan deployment Coolify production
+  sudah diperbarui.
 - Jangan menganggap perubahan lokal sudah masuk remote sebelum
   `git status --short --branch` diperiksa.
 - Pin image production ada di baris `FROM` `Dockerfile.coolify`. Pin itu belum
@@ -52,6 +54,14 @@ sini.
   dan sengaja di luar image production sampai syarat aktivasi berbasis
   benchmark di README crate terpenuhi. Perbaikan algoritma yang sama
   sudah diterapkan langsung di `src/lib/shop.ts`.
+- Snapshot publik kini di-cache 60 detik di memori proses server
+  (`src/lib/public-snapshot-cache.ts`): `getPublicSnapshot()` tidak lagi
+  membaca empat query database pada setiap render. Semua mutasi portal yang
+  mengubah etalase (produk, inventaris, POS, pengaturan toko) memanggil
+  `invalidatePublicSnapshotCache()` supaya perubahan staf tidak menunggu TTL.
+  Kuota publik tetap dipotong sebelum cache dibaca. Seperti rate limiter,
+  cache ini mengasumsikan satu container; kalau replika ditambah, cache harus
+  pindah ke tempat bersama. Dijaga `tests/public-snapshot-cache.test.ts`.
 - Arsitektur polyglot resmi ditetapkan di
   `docs/agents/polyglot-architecture.md`: TypeScript tetap inti,
   Go untuk daemon/CLI operasional, Rust untuk komputasi CPU dan PDF,
@@ -69,6 +79,29 @@ sini.
   Rust, dan Python (`ops-go.yml`, `shop-rs.yml`, `ai-py.yml`) masih
   lokal menunggu tindakan owner karena token sesi pembangunan tidak
   memiliki scope `workflow`.
+- Roadmap marketplace disiapkan di `docs/produk/ROADMAP-MARKETPLACE.md`
+  atas saran dosen owner. Statusnya draf menunggu keputusan owner atas
+  delapan hal di akhir dokumen itu (model kurasi, komisi, gateway
+  escrow, kebijakan retur, legalitas dan verifikasi penjual, kapasitas
+  moderasi, dan urutan terhadap antrean fondasi). Marketplace pertama
+  dibangun di atas Supabase yang ada; migrasi database bukan bagian
+  dari program ini.
+- Trade-in dinamis Fase 1 selesai: pilihan model dan basis taksiran
+  halaman publik dan POS berasal dari katalog produk (harga acuan
+  admin/sales), dengan mesin hitung murni di
+  `src/lib/trade-in-pricing.ts` dan migration penyiapan kolom
+  `20261209120000_trade_in_config.sql`. Fase 2 (toggle/override per
+  model dan aturan JSON di halaman pengaturan) menunggu branch
+  etalase-profesional selesai karena file action yang disentuhnya
+  sedang berubah di sesi paralel. Rancangan di
+  `docs/produk/trade-in-dinamis.md`.
+- Cloudflare tahap 1 terimplementasi di kode: Turnstile di form masuk
+  dengan verifikasi server fail-closed bila secret terpasang, CSP
+  mengizinkan host widget, dan kunci tinggal diisi owner dari
+  dashboard Cloudflare ke environment production lalu deploy ulang.
+  Tahap berikutnya adalah R2 untuk backup off-site (N7), baru DNS
+  proxied dan WAF setelah asal dikunci. Detail di
+  `docs/operasional/CLOUDFLARE.md`.
 
 ## 2. Task aktif
 
@@ -76,8 +109,8 @@ sini.
 
 | ID | Task | Alasan ditunda | Langkah berikutnya |
 |---|---|---|---|
-| U1 | Banner `BackendStatus` menyebabkan CLS 0.733-0.878 saat snapshot publik gagal | Mengubah perilaku dan posisi banner di semua halaman | Owner pilih overlay `fixed`, slot tinggi tetap, atau pindah ke widget chat |
-| U2 | Footer bergeser intermiten di `/id/trade-in` (CLS 0.878-1.000 pada 2/3 run) | Akar belum terverifikasi | Rekam trace DevTools atau video Lighthouse sebelum mengubah CSS |
+| U1 | Banner `BackendStatus` menyebabkan CLS 0.733-0.878 saat snapshot publik gagal | Selesai: overlay `fixed` yang bisa ditutup dipilih dan diterapkan; CLS lab `/id` dan `/en` 0.000 pada pengukuran 9 Desember 2026 | Tidak ada; verifikasi ulang bila banner berubah lagi |
+| U2 | Footer bergeser intermiten di `/id/trade-in` (CLS 0.878-1.000 pada 2/3 run) | Selesai: trace Lighthouse menunjuk shell `<Suspense>` tanpa fallback yang terdorong konten yang menyusul. Trade-in kini membaca `?unit=` di server; katalog memakai fallback beruang cadangan. CLS 0 pada 2 run Lighthouse tiap halaman, 9 Desember 2026 | Tidak ada; telusuri lagi bila CLS muncul di halaman lain |
 | U3 | Migrasi halaman portal lain ke `NoticeBanner`/`ModalShell` bersama | Refactor sukarela, sebagian menyentuh `components/ui/` | Satu halaman per PR setelah owner setuju |
 | U4 | Grafik omzet harian/bulanan di dashboard (D1-A) | Fitur baru dan perubahan UI | Owner pilih A (grafik), B (ubah PRD), atau C (tunda) |
 | U5 | Laporan performa per teknisi dengan rata-rata durasi (D2-A) | Butuh `completed_at`, migrasi, dan UI laporan | Owner pilih A, B, atau C sebelum schema disentuh |
@@ -117,11 +150,17 @@ sini.
 | N14 | Validasi lead rate limit `cred-user` | Butuh fakta deployment: jumlah replika/container Coolify, kepercayaan `X-Forwarded-For` di Traefik, dan ada-tidaknya WAF. Tanpa itu tetap `needs_validation` |
 
 - Draf migrasi dari Supabase ke PostgreSQL dan storage di VPS disiapkan
-  di `docs/operasional/MIGRASI-POSTGRES-VPS.md`. Statusnya draf
-  menunggu sintesis tujuh agen penilai dan keputusan owner atas daftar
-  di akhir dokumen itu; belum ada fase migrasi yang dijalankan.
-  Pertanyaan pendamping yang ikut dinilai agen: adopsi Cloudflare dan
-  kecukupan Tailwind plus shadcn saat ini.
+  di `docs/operasional/MIGRASI-POSTGRES-VPS.md` dan sudah dinilai tujuh
+  agen. Sintesisnya: belum migrasi sekarang. Dua belas gerbang wajib
+  (bukti restore off-site N7, staging N1, fix N13, schema beku lewat
+  keputusan D1-D4/M, RPO tertulis, memori terukur, security group dan
+  konfigurasi DB di repo, role terpisah, runbook disk penuh, pager
+  watchdog hidup, ekonomi jujur, dan rehearsal dengan titik balik)
+  harus lolos dulu; bila kelak dijalankan, bentuk yang direkomendasikan
+  adalah PostgreSQL polos + auth di Next.js + berkas lokal, bertahap,
+  bukan self-host stack Supabase di VPS 2 GB. Cloudflare dinilai layak
+  terbatas (R2 untuk backup off-site lebih dulu), dan UI dinilai cukup
+  dengan Tailwind + shadcn bertahap tanpa design system kedua.
 
 ## 3. Keputusan owner
 

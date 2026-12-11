@@ -228,7 +228,7 @@ test("isRealPhoto tetap menerima URL Storage dan path lokal", () => {
     "https://abcdefgh.supabase.co/storage/v1/object/public/product-images/products/iphone-13-1.jpg",
     "http://localhost:3000/products/iphone-13-1.jpg",
     "/products/iphone-13-1.jpg",
-    "/products/oppo-reno11-1.png",
+    "/products/oppo-reno11-1.jpg",
   ];
   for (const nilai of diterima) {
     assert.equal(isRealPhoto(nilai), true, `isRealPhoto harusnya menerima ${nilai}`);

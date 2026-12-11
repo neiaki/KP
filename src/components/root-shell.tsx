@@ -5,6 +5,7 @@ import { DemoRoleBar } from "@/components/demo-role-bar";
 import { BackendStatus } from "@/components/backend-status";
 import { ThemeInit } from "@/components/theme-init";
 import type { PublicSnapshot } from "@/lib/actions/public";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 /*
  * Root layout sekarang ada dua: area publik di bawah [locale] dan portal
@@ -51,11 +52,14 @@ export function RootProviders({
   /* Hanya layout area publik yang mengisinya. Portal sengaja tidak. */
   publicSeed?: PublicSnapshot | null;
 }) {
+  const modeDemo =
+    process.env.NODE_ENV !== "production" && !isSupabaseConfigured();
   return (
     <>
       <ThemeInit />
       <StoreProvider publicSeed={publicSeed}>
-        <DemoRoleBar />
+        {/* Mode live: DemoRoleBar selalu null, jadi tidak perlu render agar chunk client-nya tidak dimuat. */}
+        {modeDemo && <DemoRoleBar />}
         <BackendStatus />
         {children}
       </StoreProvider>

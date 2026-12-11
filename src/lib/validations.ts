@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { phoneDigits } from "./wa.ts";
+import { TICKET_CODE_EXAMPLE } from "./ticket-code.ts";
+
+export { TICKET_CODE_EXAMPLE };
 import type { RepairStatus } from "@/types";
 
 /**
@@ -21,20 +24,8 @@ export const imeiSchema = z
 const TICKET_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 export const TICKET_CODE_PATTERN = /^SRV-\d{8}-(?:\d{4}|[0-9A-HJKMNP-TV-Z]{8})$/i;
 
-/* Satu-satunya contoh kode tiket di seluruh situs.
- *
- * Nilai ini dulu ditulis ulang di tujuh tempat dan tidak semuanya sama: kolom
- * validasi memakai 20260913 sementara placeholder di halaman lacak, landing
- * page, dan widget live chat memakai 20260912. Pelanggan yang salah ketik
- * diarahkan ke kode SRV-YYYYMMDD-XXXXXXXX, lalu diklik "Cek nota", lalu diberi
- * pesan yang menyodorkan contoh berbeda dari yang tadi dia baca. Formatnya
- * sama, jadi kesalahannya tidak kelihatan sampai kode itu ditolak.
- *
- * Kode ini bukan contoh karangan. Migrasi 20260927170000 membuatkannya sebagai
- * tiket demo sungguhan yang sudah berjalan sampai status testing, jadi siapa
- * pun yang mengikutinya mendapat halaman lacak yang benar-benar berfungsi.
- */
-export const TICKET_CODE_EXAMPLE = "SRV-20260912-7K4M2QX9";
+// TICKET_CODE_EXAMPLE tinggal di lib/ticket-code.ts (modul daun bebas Zod)
+// dan diexport ulang di atas. Penjelasannya pindah ke sana.
 
 /**
  * Sufiks 8 karakter untuk mode lokal tanpa Supabase. Di produksi kode ini
@@ -56,6 +47,197 @@ export const ticketCodeSchema = z
     TICKET_CODE_PATTERN,
     `Format kode tiket: SRV-YYYYMMDD-XXXXXXXX, contoh ${TICKET_CODE_EXAMPLE}.`
   );
+
+/*
+ * Satu gaya pesan untuk semua galat validasi yang sampai ke layar.
+ *
+ * Sebelumnya belasan action hanya meneruskan `issues[0]`, jadi kesalahan
+ * kedua dan seterusnya hilang dan pengguna tidak tahu field mana yang
+ * ditolak, padahal `path` dari Zod tersedia. Helper ini menyebut fieldnya
+ * dengan label Bahasa Indonesia, menyebut syaratnya (pesan schema yang
+ * sudah kustom dipakai apa adanya, pesan bawaan Zod berbahasa Inggris
+ * diterjemahkan ke kebutuhan fieldnya), lalu menutup dengan langkah
+ * perbaikan. Nama kolom DB dan nilai yang dikirim pengguna tidak pernah
+ * ikut ke layar: token snake_case diganti labelnya dan deret 15 digit
+ * dibuang, supaya `default_price`, `purchase_cost`, dan IMEI utuh tidak
+ * bocor lewat pesan.
+ */
+const LABEL_FIELD_VALIDASI: Record<string, string> = {
+  brand: "Merek",
+  bucket: "Penyimpanan foto",
+  condition: "Kondisi unit",
+  contentType: "Format foto",
+  costBreakdown: "Rincian modal",
+  customerId: "Akun pelanggan",
+  customerName: "Nama pelanggan",
+  customerPhone: "Nomor telepon",
+  default_price: "Harga acuan",
+  defaultPrice: "Harga acuan",
+  description_en: "Deskripsi Inggris",
+  description_id: "Deskripsi Indonesia",
+  deviceModel: "Merek dan tipe perangkat",
+  deviceName: "Nama perangkat",
+  email: "Email",
+  fileName: "Nama file foto",
+  fullName: "Nama lengkap",
+  id: "ID",
+  image_url: "URL gambar",
+  imei: "IMEI",
+  imeiOrSn: "IMEI/SN",
+  imeis: "IMEI",
+  is_active: "Status aktif",
+  issueNotes: "Keluhan",
+  latitude: "Titik lintang",
+  longitude: "Titik bujur",
+  maps_url: "URL peta",
+  model: "Model",
+  model_name: "Nama model",
+  name: "Nama",
+  notaConfirmed: "Konfirmasi nota servis",
+  official_images: "Foto unit baru",
+  opening_hours: "Jam buka",
+  originalBrandModel: "Merek dan tipe awal",
+  owner_name: "Nama pemilik",
+  password: "Kata sandi",
+  paymentMethod: "Metode pembayaran",
+  phoneNumber: "Nomor telepon",
+  phone_number: "Nomor telepon toko",
+  productId: "Katalog produk",
+  purchaseCost: "Modal beli",
+  purchase_cost: "Modal beli",
+  repairStatus: "Status tiket",
+  role: "Peran",
+  second_images: "Foto unit second",
+  sellingPrice: "Harga jual",
+  size: "Ukuran foto",
+  social_facebook: "Facebook",
+  social_instagram: "Instagram",
+  social_tiktok: "TikTok",
+  social_x: "X",
+  specs: "Spesifikasi",
+  status: "Status",
+  store_name: "Nama toko",
+  technicianId: "Teknisi",
+  technicianNotes: "Catatan teknisi",
+  ticketId: "Tiket servis",
+  type: "Jenis",
+  unitId: "Unit fisik",
+  username: "Username",
+  warrantyDays: "Masa garansi",
+  warrantyDurationMonths: "Masa garansi",
+  whatsapp_number: "Nomor WhatsApp",
+};
+
+export interface IssueValidasi {
+  readonly path?: readonly PropertyKey[];
+  readonly code?: string;
+  readonly message?: string;
+  readonly expected?: unknown;
+}
+
+function labelFieldValidasi(segment: string): string {
+  const known = LABEL_FIELD_VALIDASI[segment];
+  if (known) return known;
+  const words = segment
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replaceAll("_", " ")
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function labelDariPathValidasi(
+  path: readonly PropertyKey[] | undefined,
+): string {
+  if (!path?.length) return "";
+  let label = "";
+  let nomorItem: number | undefined;
+  for (const segment of path) {
+    if (typeof segment === "number") {
+      nomorItem = segment + 1;
+      continue;
+    }
+    if (typeof segment !== "string") continue;
+    label = labelFieldValidasi(segment);
+  }
+  if (!label) label = "Item";
+  return nomorItem === undefined ? label : `${label} item ke-${nomorItem}`;
+}
+
+function bersihkanPesanValidasi(pesan: string): string {
+  return pesan
+    .replace(/\b\d{15}\b/g, "15 digit")
+    .replace(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/gi, (token) =>
+      LABEL_FIELD_VALIDASI[token] ?? token.replaceAll("_", " "),
+    )
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.\s]+$/, "");
+}
+
+function isPesanBawaanZod(pesan: string): boolean {
+  return (
+    /^(Invalid input|Invalid (email|uuid|format|option|value)|Expected |String must contain|Number must be|Too (small|big)|Must be)/i.test(
+      pesan,
+    ) || /character\(s\)|element\(s\)/i.test(pesan)
+  );
+}
+
+function pesanKebutuhanValidasi(label: string, issue: IssueValidasi): string {
+  const subjek = label || "Isian";
+  if (issue.code === "invalid_type") {
+    if (issue.expected === "number") {
+      const segmenTerakhir = [...(issue.path ?? [])]
+        .reverse()
+        .find((s) => typeof s === "string");
+      if (typeof segmenTerakhir === "string" && segmenTerakhir.endsWith("Id")) {
+        return `${subjek} wajib dipilih dulu`;
+      }
+      return `${subjek} wajib berupa angka`;
+    }
+    if (issue.expected === "string") return `${subjek} wajib berupa teks`;
+    if (issue.expected === "boolean") return `${subjek} wajib dipilih ya atau tidak`;
+    return `${subjek} wajib diisi dengan benar`;
+  }
+  const pesan = issue.message ?? "";
+  const minMatch = pesan.match(/at least (\d+)/i);
+  if (minMatch) return `${subjek} minimal ${minMatch[1]} karakter`;
+  const maxMatch = pesan.match(/at most (\d+)/i);
+  if (maxMatch) return `${subjek} maksimal ${maxMatch[1]} karakter`;
+  if (issue.code === "invalid_format") return `${subjek} formatnya belum benar`;
+  if (issue.code === "invalid_value") return `${subjek} pilihannya belum benar`;
+  return `${subjek} belum benar`;
+}
+
+export function pesanValidasiDariIssues(
+  issues: readonly IssueValidasi[],
+): string {
+  if (!issues.length) {
+    return "Input tidak valid. Perbaiki isian yang ditandai, lalu kirim ulang.";
+  }
+  const bagian: string[] = [];
+  for (const issue of issues) {
+    const label = labelDariPathValidasi(issue.path);
+    const pesanMentah = (issue.message ?? "").trim();
+    const pesan =
+      !pesanMentah || isPesanBawaanZod(pesanMentah)
+        ? pesanKebutuhanValidasi(label, issue)
+        : bersihkanPesanValidasi(pesanMentah);
+    if (!pesan) continue;
+    const sudahBerlabel =
+      label !== "" && pesan.toLowerCase().startsWith(label.toLowerCase());
+    const kalimat =
+      sudahBerlabel || label === "" ? pesan : `${label}: ${pesan}`;
+    if (!bagian.includes(kalimat)) bagian.push(kalimat);
+  }
+  if (!bagian.length) {
+    return "Input tidak valid. Perbaiki isian yang ditandai, lalu kirim ulang.";
+  }
+  const ditampilkan = bagian.slice(0, 3);
+  const sisa = bagian.length - ditampilkan.length;
+  const inti = ditampilkan.map((p) => `${p}.`).join(" ");
+  const sisaTeks = sisa > 0 ? ` Ada ${sisa} masalah lain.` : "";
+  return `${inti}${sisaTeks} Perbaiki isian yang ditandai, lalu kirim ulang.`;
+}
 
 /**
  * Nomor telepon pelanggan dan staf.
@@ -130,7 +312,7 @@ export type CustomerCreateInput = z.infer<typeof customerCreateSchema>;
 
 export const staffInviteSchema = customerSignUpSchema.extend({
   username: usernameSchema,
-  role: z.enum(["admin", "sales", "technician"]),
+  role: z.enum(["admin", "sales", "technician"], "Peran tidak dikenal."),
 });
 
 const rupiah = (label: string) =>
@@ -188,7 +370,7 @@ export function hargaAcuanLayak(value: unknown): boolean {
 export const registerUnitsSchema = z
   .object({
     productId: z.coerce.number().int().positive("Pilih katalog produk dulu."),
-    condition: z.enum(["new", "second"]),
+    condition: z.enum(["new", "second"], "Kondisi harus Baru atau Seken."),
     purchaseCost: rupiah("Modal beli"),
     sellingPrice: rupiah("Harga jual"),
     imeis: z
@@ -212,7 +394,7 @@ export type RegisterUnitsInput = z.infer<typeof registerUnitsSchema>;
 // Mutasi status unit fisik (reserved/sold/in_service/returned/dll).
 export const updateUnitStatusSchema = z.object({
   unitId: z.coerce.number().int().positive(),
-  status: z.enum(["available", "reserved", "sold", "in_service", "returned"]),
+  status: z.enum(["available", "reserved", "sold", "in_service", "returned"], "Status unit tidak dikenal."),
 });
 export type UnitStatusInput = z.infer<typeof updateUnitStatusSchema>;
 export type UpdateUnitStatusInput = UnitStatusInput;
@@ -298,8 +480,8 @@ export const posSaleSchema = z.object({
   customerId: z.string().uuid("Akun pelanggan tidak valid.").optional().nullable(),
   customerName: z.string().trim().min(2, "Nama pelanggan minimal 2 huruf."),
   customerPhone: phoneSchema,
-  paymentMethod: z.enum(["cash", "transfer", "qris", "debit", "credit"]),
-  warrantyDurationMonths: z.coerce.number().int().min(0).max(36).default(3),
+  paymentMethod: z.enum(["cash", "transfer", "qris", "debit", "credit"], "Metode pembayaran tidak dikenal."),
+  warrantyDurationMonths: z.coerce.number().int().min(0, "Masa garansi tidak boleh negatif.").max(36, "Masa garansi maksimal 36 bulan.").default(3),
   tradeIn: tradeInGradingSchema.optional(),
 });
 export type PosSaleInput = z.infer<typeof posSaleSchema>;
@@ -309,7 +491,7 @@ export const createTicketSchema = z.object({
   customerName: z.string().trim().min(2, "Nama pelanggan minimal 2 huruf."),
   customerPhone: phoneSchema,
   deviceModel: z.string().trim().min(2, "Isi merek dan tipe perangkat."),
-  deviceName: z.string().trim().max(120).optional(),
+  deviceName: z.string().trim().max(120, "Nama perangkat maksimal 120 karakter.").optional(),
   imeiOrSn: z.string().trim().max(20, "IMEI/SN maksimal 20 karakter.").default(""),
   issueNotes: z.string().trim().min(5, "Jelaskan keluhan minimal 5 huruf."),
   technicianId: z.string().uuid("ID teknisi tidak valid.").optional(),
@@ -337,7 +519,7 @@ const costItemSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(2, "Nama biaya minimal 2 huruf."),
   cost: rupiah("Nominal biaya"),
-  type: z.enum(["sparepart", "labor"]),
+  type: z.enum(["sparepart", "labor"], "Jenis biaya tidak dikenal."),
 });
 
 export const updateTicketSchema = z.object({
@@ -351,13 +533,13 @@ export const updateTicketSchema = z.object({
     "completed",
     "picked_up",
     "cancelled",
-  ]),
+  ], "Status reparasi tidak dikenal."),
   technicianId: z.string().uuid("ID teknisi tidak valid.").optional(),
-  technicianNotes: z.string().trim().max(2000).optional(),
+  technicianNotes: z.string().trim().max(2000, "Catatan teknisi maksimal 2000 karakter.").optional(),
   sparepartFee: rupiah("Biaya sparepart").optional(),
   laborFee: rupiah("Biaya jasa").optional(),
-  warrantyDays: z.coerce.number().int().min(0).max(365).optional(),
-  costBreakdown: z.array(costItemSchema).max(50).optional(),
+  warrantyDays: z.coerce.number().int().min(0, "Masa garansi tidak boleh negatif.").max(365, "Masa garansi maksimal 365 hari.").optional(),
+  costBreakdown: z.array(costItemSchema).max(50, "Rincian biaya maksimal 50 item.").optional(),
   // Foto progres perbaikan ditambahkan dari meja kerja, bukan hanya saat intake,
   // jadi update perlu bisa menambah URL tanpa menimpa daftar yang ada.
   photoUrls: photoRefsSchema.optional(),
@@ -461,8 +643,8 @@ const productGalleryImage = z
   .max(2048, "Alamat foto terlalu panjang.")
   .refine(alamatFotoSah, "Foto harus berupa URL http/https atau path yang diawali /.");
 
-const productOfficialImages = z.array(productGalleryImage).max(10);
-const productSecondImages = z.array(productGalleryImage).max(10);
+const productOfficialImages = z.array(productGalleryImage).max(10, "Maksimal 10 foto.");
+const productSecondImages = z.array(productGalleryImage).max(10, "Maksimal 10 foto.");
 
 export const productSchema = z.object({
   brand: productBrand,
@@ -493,12 +675,12 @@ const storeName = z.string().trim().min(3, "Nama toko minimal 3 huruf.");
 const storeDescriptionId = z.string().trim().min(10, "Deskripsi ID minimal 10 huruf.");
 const storeDescriptionEn = z.string().trim().min(10, "Deskripsi EN minimal 10 huruf.");
 const storeAddress = z.string().trim().min(5, "Alamat minimal 5 huruf.");
-const storeLatitude = z.coerce.number().min(-90).max(90).nullable().optional();
-const storeLongitude = z.coerce.number().min(-180).max(180).nullable().optional();
+const storeLatitude = z.coerce.number().min(-90, "Titik lintang harus antara -90 dan 90.").max(90, "Titik lintang harus antara -90 dan 90.").nullable().optional();
+const storeLongitude = z.coerce.number().min(-180, "Titik bujur harus antara -180 dan 180.").max(180, "Titik bujur harus antara -180 dan 180.").nullable().optional();
 const storeMapsUrl = z
   .string()
   .trim()
-  .max(500)
+  .max(500, "URL peta maksimal 500 karakter.")
   .refine(
     (v) => {
       if (v === "") return true;
@@ -512,17 +694,17 @@ const storeMapsUrl = z
     { message: "URL peta harus diawali http:// atau https://." }
   );
 const storePhone = z.string().trim().min(5, "Nomor telepon toko wajib diisi.");
-const storeWhatsapp = z.string().trim().max(16);
+const storeWhatsapp = z.string().trim().max(16, "Nomor WhatsApp maksimal 16 karakter.");
 // Menerima format apa pun yang diketik staf, termasuk 0812..., lalu
 // cleanWaNumber yang menormalkan ke 62812... untuk link wa.me. Validasi di sini
 // hanya menjaga panjang masuk akal, bukan menolak format lokal.
-const storeOwnerName = z.string().trim().max(80);
+const storeOwnerName = z.string().trim().max(80, "Nama pemilik maksimal 80 karakter.");
 // Hanya http dan https. Menolak skema lain mencegah form settings dipakai
 // menyuntik javascript: atau data: lewat kolom URL.
 const socialUrl = z
   .string()
   .trim()
-  .max(300)
+  .max(300, "URL sosmed maksimal 300 karakter.")
   .refine(
     (v) => {
       if (v === "") return true;
@@ -588,9 +770,9 @@ export const UPLOAD_BUCKETS = ["trade-in-photos", "service-photos"] as const;
 
 // Upload foto kondisi (trade-in / servis). Validasi ringan di server.
 export const uploadPhotoSchema = z.object({
-  bucket: z.enum(UPLOAD_BUCKETS),
-  fileName: z.string().trim().min(3).max(160),
-  contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+  bucket: z.enum(UPLOAD_BUCKETS, "Jenis penyimpanan foto tidak dikenal."),
+  fileName: z.string().trim().min(3, "Nama file foto minimal 3 karakter.").max(160, "Nama file foto maksimal 160 karakter."),
+  contentType: z.enum(["image/jpeg", "image/png", "image/webp"], "Format foto harus JPG, PNG, atau WebP."),
   size: z.coerce.number().int().positive().max(5 * 1024 * 1024, "Maksimal 5MB per foto."),
 });
 export type UploadPhotoInput = z.infer<typeof uploadPhotoSchema>;
@@ -723,7 +905,7 @@ export function bolehTeknisiSetUnitStatus(status: UnitStatusInput["status"]): bo
 }
 
 /** Nilai yang boleh tersimpan di profiles.role, sama dengan enum user_role. */
-export const staffRoleSchema = z.enum(["admin", "sales", "technician", "customer"]);
+export const staffRoleSchema = z.enum(["admin", "sales", "technician", "customer"], "Peran tidak dikenal.");
 export type StaffRoleInput = z.infer<typeof staffRoleSchema>;
 
 /**

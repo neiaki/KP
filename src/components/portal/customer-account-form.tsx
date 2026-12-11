@@ -39,8 +39,13 @@ export function CustomerAccountForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!name.trim() || !username.trim() || !phone.trim() || !password.trim()) {
-      setError("Nama, username, nomor HP, dan kata sandi wajib diisi.");
+    const kosong: string[] = [];
+    if (!name.trim()) kosong.push("nama");
+    if (!username.trim()) kosong.push("username");
+    if (!phone.trim()) kosong.push("nomor HP");
+    if (!password.trim()) kosong.push("kata sandi");
+    if (kosong.length > 0) {
+      setError(`Isi dulu: ${kosong.join(", ")}.`);
       return;
     }
     setIsSaving(true);
@@ -60,7 +65,7 @@ export function CustomerAccountForm({
       setPhone("");
       setPassword("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal membuat akun pelanggan.");
+      setError(err instanceof Error ? err.message : "Gagal membuat akun pelanggan. Periksa data lalu coba lagi.");
     } finally {
       setIsSaving(false);
     }

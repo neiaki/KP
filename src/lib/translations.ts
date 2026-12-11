@@ -1,4 +1,4 @@
-import { TICKET_CODE_EXAMPLE } from "@/lib/validations";
+import { TICKET_CODE_EXAMPLE } from "@/lib/ticket-code";
 
 export type Locale = "id" | "en";
 

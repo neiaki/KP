@@ -13,6 +13,8 @@ export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string
 export const ok = <T>(data: T): ActionResult<T> => ({ ok: true, data });
 export const fail = <T>(error: string): ActionResult<T> => ({ ok: false, error });
 
+export { pesanValidasiDariIssues } from "@/lib/validations";
+
 /**
  * Tandai aktor untuk trigger audit (NFR-07).
  *
@@ -74,19 +76,32 @@ export function requireWriteAccess(): { ok: true } | { error: string } {
   return access.allowed ? { ok: true } : { error: access.reason };
 }
 
+/* Label peran berbahasa Indonesia untuk pesan error. Nilai enum dari
+   database ("technician") tidak boleh bocor ke layar staf, sama seperti
+   peta ROLE_LABEL di portal-sidebar dan halaman staf. */
+const LABEL_PERAN: Record<UserRole, string> = {
+  admin: "Admin",
+  sales: "Sales",
+  technician: "Teknisi",
+  customer: "Pelanggan",
+};
+
 /** Guard peran untuk Server Action. Kembalikan { profile } atau { error }. */
 export async function requireRole(
   roles: UserRole[]
 ): Promise<{ profile: Profile } | { error: string }> {
   if (!isSupabaseConfigured()) {
     return {
-      error: "Backend Supabase belum dikonfigurasi. Terapkan migrasi lalu isi .env.local.",
+      error:
+        "Backend Supabase belum dikonfigurasi. Terapkan migrasi supabase/migrations lalu isi .env.local.",
     };
   }
   const profile = await getCurrentProfile();
   if (!profile) return { error: "Belum login. Masuk dulu lewat portal." };
   if (!roles.includes(profile.role)) {
-    return { error: `Peran ${profile.role} tidak berhak melakukan aksi ini.` };
+    return {
+      error: `Peran ${LABEL_PERAN[profile.role]} tidak berhak melakukan aksi ini.`,
+    };
   }
   return { profile };
 }

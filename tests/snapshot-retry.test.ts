@@ -109,7 +109,7 @@ test("pesan galat diteruskan kalau ada, cadangan dipakai kalau tidak ada", () =>
     "pesan dari action harus sampai ke staf apa adanya"
   );
   // TypeError dari balapan cache kolom tidak punya pesan yang layak dibaca.
-  assert.equal(pesanError(new TypeError("x is not a function"), "cadangan"), "x is not a function");
+  assert.equal(pesanError(new TypeError("x is not a function"), "cadangan"), "cadangan");
   assert.equal(pesanError(new Error("   "), "cadangan"), "cadangan", "pesan kosong pakai cadangan");
   assert.equal(pesanError("bukan Error", "cadangan"), "cadangan");
   assert.equal(pesanError(undefined, "cadangan"), "cadangan");

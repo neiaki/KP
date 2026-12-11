@@ -17,8 +17,9 @@ import type { StoreSettings } from "../src/types/index.ts";
  * layar bertuliskan Circle to Search. Nama file, alt teks, dan caption sama
  * sama menyebut iPhone 15 Pro, sementara yang terlihat Samsung.
  *
- * Slide hero punya kelas cacat yang sama dan lebih parah: foto
+ * Dulu slide hero punya kelas cacat yang sama dan lebih parah: foto
  * iphone-duo.jpg dengan caption "iPhone lipat pertama, layar dalam 7,6 inci".
+ * Carousel itu sudah dihapus dari beranda (lihat bagian Hero di bawah).
  *
  * Yang bisa dijaga runner: aset yang dipilih benar-benar ada di disk, bukan
  * berkas yang audit tandai isinya tidak sesuai namanya, caption tidak
@@ -173,54 +174,41 @@ test("caption halaman tentang tidak mengklaim foto itu diambil di konter", () =>
 });
 
 /* -------------------------------------------------------------------------- */
-/* Slide hero                                                                 */
+/* Hero beranda                                                               */
 /* -------------------------------------------------------------------------- */
 
-const curatedRaw =
-  landingSource.match(/const curatedSlides[\s\S]*?\n {2}\];/)?.[0] ?? "";
-// Komentar di dalam daftar slide menjelaskan slide yang sengaja dihapus dan
-// boleh menyebut "iPhone lipat pertama" sebagai kutipan. Pemindaian di bawah
-// harus melihat isi slide saja, bukan penjelasannya.
-const curated = curatedRaw
-  .split("\n")
-  .filter((l) => !l.trim().startsWith("//"))
-  .join("\n");
+/*
+ * Hero dulu carousel berisi model masa depan (iPhone 18 Pro, Galaxy S26,
+ * Z Fold 8, Z Flip 8) beserta tanggal rilis yang tidak bisa dibeli
+ * pengunjung hari itu. Keputusan redesign menggantinya dengan panel stok
+ * nyata: foto hero adalah foto unit tersedia pertama dari data live, jadi
+ * tidak ada daftar path manual yang bisa meleset dari isi berkasnya.
+ * Test di bawah mengunci dua hal itu supaya carousel spekulatif tidak
+ * kembali tanpa keputusan sadar.
+ */
 
-test("daftar slide hero terbaca", () => {
-  assert.ok(curated.length > 0, "curatedSlides tidak ditemukan di landing-content.tsx");
-});
-
-test("tidak ada slide hero yang memakai aset yang audit tandai salah", () => {
-  const salah = [...curated.matchAll(/photo:\s*"([^"]+)"/g)]
-    .map((m) => m[1] as string)
-    .filter((path) => ASET_SALAH[path]);
-  assert.deepEqual(salah, [], `slide hero masih memakai ${salah.join(", ")}`);
-});
-
-test("tidak ada slide hero yang menjanjikan iPhone lipat", () => {
-  // Galaxy Z Fold 8 dan Galaxy Z Flip 8 memang perangkat lipat dan foto
-  // mereka memang perangkat lipat. Yang dilarang adalah janji lipat untuk
-  // foto yang tidak menunjukkan engsel, dan repo tidak punya satu pun gambar
-  // perangkat lipat Apple.
-  const menjanjikanLipat = /lipat pertama|first foldable/i.test(curated);
-  const iphoneLipat = /iphone[^"']*lipat|lipat[^"']*iphone/i.test(curated);
-  assert.equal(
-    menjanjikanLipat && iphoneLipat,
-    false,
-    "masih ada slide yang menjanjikan iPhone lipat tanpa foto perangkat lipat"
+test("hero tidak lagi memakai carousel slide spekulatif", () => {
+  assert.doesNotMatch(
+    landingSource,
+    /curatedSlides|HeroCarousel|heroSlides/,
+    "landing-content.tsx masih memakai carousel hero lama"
+  );
+  assert.doesNotMatch(
+    landingSource,
+    /iphone-18-pro|galaxy-s26|galaxy-z-fold-8|galaxy-z-flip-8/,
+    "hero masih menampilkan model masa depan yang tidak dijual hari ini"
   );
 });
 
-test("slide perangkat lipat yang ada memang Samsung, dan fotonya ada", () => {
-  const lipatan = [...curated.matchAll(/photo:\s*"([^"]+)"/g)]
-    .map((m) => m[1] as string)
-    .filter((path) => /fold|flip/i.test(path));
-  assert.ok(lipatan.length > 0, "tidak ada slide perangkat lipat sama sekali");
-  for (const path of lipatan) {
-    assert.ok(
-      /galaxy-z/i.test(path),
-      `slide perangkat lipat memakai ${path}, yang bukan Samsung`
-    );
-    assert.ok(asetAda(path), `public/${path} tidak ada`);
-  }
+test("foto hero berasal dari unit tersedia hasil kurasi data live", () => {
+  assert.match(
+    landingSource,
+    /pickCuratedItems\(availableItems, 4\)/,
+    "kurasi hero harus berasal dari unit tersedia, bukan daftar manual"
+  );
+  assert.match(
+    landingSource,
+    /featuredItem\.images\[0\]/,
+    "foto hero harus foto unit pilihan pertama dari data"
+  );
 });

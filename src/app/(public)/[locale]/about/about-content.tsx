@@ -1,10 +1,8 @@
-"use client";
-
 import React from "react";
 import Image from "next/image";
-import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
-import { cleanWaNumber } from "@/lib/wa";
+import type { InventoryUnit, Product, StoreSettings } from "@/types";
+import { WaCta } from "@/components/public/wa-cta";
 import { ButtonLink } from "@/components/button-link";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -35,13 +33,21 @@ const STORE_PHOTO = "products/iphone-13-2.jpg";
 export function AboutContent({
   locale,
   imageUrls,
+  storeSettings,
+  products,
+  inventoryUnits,
 }: {
   locale: Locale;
   /** Peta path di product_images -> URL publik. Dikirim server component. */
   imageUrls: Record<string, string>;
+  // Pengaturan toko, produk, dan unit dikirim server component dari
+  // snapshot publik yang sama dengan seed layout. Halaman ini tidak punya
+  // interaksi sendiri; tombol WhatsApp di bawah adalah island client yang
+  // membaca nomor terbaru dari store.
+  storeSettings: StoreSettings;
+  products: Product[];
+  inventoryUnits: InventoryUnit[];
 }) {
-  const { storeSettings, products, inventoryUnits } = useStore();
-  const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
   const available = inventoryUnits.filter((u) => u.status === "available");
   const brandCount = new Set(
     available.map((u) => products.find((p) => p.id === u.product_id)?.brand ?? "")
@@ -217,20 +223,15 @@ export function AboutContent({
               </p>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <ButtonLink
-                href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+              <WaCta
+                size="sm"
+                message={
                   locale === "en"
                     ? "Hello At Cell, I want to ask about stock."
                     : "Halo At Cell, saya mau tanya stok HP."
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                variant="wa"
-                size="sm"
-              >
-                <MessageCircle className="h-4 w-4" />
-                Chat WhatsApp
-              </ButtonLink>
+                }
+                label="Chat WhatsApp"
+              />
               <ButtonLink
                 href={storeSettings.maps_url}
                 target="_blank"

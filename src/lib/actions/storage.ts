@@ -11,7 +11,7 @@ import {
   uploadPhotoSchema,
   UPLOAD_BUCKETS,
 } from "@/lib/validations";
-import { fail, ok, requireRole, requireWriteAccess, type ActionResult } from "./_helpers";
+import { fail, ok, pesanValidasiDariIssues, requireRole, requireWriteAccess, type ActionResult } from "./_helpers";
 
 /**
  * Bucket yang boleh dibaca lewat signed URL. Ketiganya boleh ditandatangani
@@ -81,7 +81,7 @@ export async function uploadPhoto(
   if ("error" in write) return fail(write.error);
   const guard = await requireRole(["admin", "sales", "technician"]);
   if ("error" in guard) return fail(guard.error);
-  if (!UPLOAD_BUCKETS.includes(opts.bucket)) return fail("Bucket tidak dikenal.");
+  if (!UPLOAD_BUCKETS.includes(opts.bucket)) return fail("Jenis penyimpanan foto tidak dikenal.");
   const file = formData.get("file");
   if (!(file instanceof File)) return fail("File foto wajib disertakan.");
   const parsed = uploadPhotoSchema.safeParse({
@@ -90,7 +90,7 @@ export async function uploadPhoto(
     contentType: file.type,
     size: file.size,
   });
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "File tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const supabase = await createClient();
   const randomPart =
     typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -225,14 +225,14 @@ export async function signPhotoPaths(
 ): Promise<ActionResult<Record<string, string>>> {
   const guard = await requireRole(["admin", "sales", "technician"]);
   if ("error" in guard) return fail(guard.error);
-  if (!ALLOWED_BUCKETS.includes(bucket)) return fail("Bucket tidak dikenal.");
+  if (!ALLOWED_BUCKETS.includes(bucket)) return fail("Jenis penyimpanan foto tidak dikenal.");
   if (!perluTandaTangan(bucket)) return ok({});
   // Batas jumlah path masuk bukan hiasan: filter di bawahnya jalan atas
   // seluruh array, dan array ini juga masuk ke query, jadi daftar yang sangat
   // panjang adalah beban gratis untuk pemanggil yang tidak punya hak atas satu
   // pun path di dalamnya.
   if (!Array.isArray(paths) || paths.length > 200) {
-    return fail("Terlalu banyak referensi foto.");
+    return fail("Foto yang dirujuk terlalu banyak. Kurangi jumlah foto lalu coba lagi.");
   }
   // Bentuknya diperiksa lebih dulu supaya yang masuk ke query dan ke Storage
   // hanya nilai yang memang bisa jadi object key.

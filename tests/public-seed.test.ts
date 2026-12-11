@@ -106,5 +106,9 @@ test("gagal membaca tidak menggagalkan halaman, hanya mengosongkan seed", () => 
   assert.equal(toPublicSeed(null), null);
   assert.equal(toPublicSeed(undefined), null);
   // Layout harus benar-benar memakai toPublicSeed, bukan logikanya sendiri.
-  assert.match(publicLayout, /toPublicSeed\(await getPublicSnapshot\(\)\.catch\(\(\) => null\)\)/);
+  assert.match(
+    publicLayout,
+    /const snapshotResult = await getPublicSnapshot\(\)\.catch\(\(\) => null\);\s*\n\s*const seed = toPublicSeed\(snapshotResult\);/,
+    "layout harus membaca snapshot sekali, lalu menurunkan seed dan cadangan footer dari hasil yang sama"
+  );
 });

@@ -226,10 +226,22 @@ function renderHalaman(halaman: keyof typeof HALAMAN, toko: Toko): string {
     | React.ComponentType<Record<string, unknown>>
     | undefined;
   assert.equal(typeof Komponen, "function", `${berkas} tidak mengekspor ${ekspor}`);
+  // Beranda sekarang Server Component yang menerima pengaturan, produk,
+  // dan unit sebagai prop dari page server, bukan dari useStore. Harness
+  // meneruskan toko yang sama lewat prop supaya data uji tetap satu sumber.
+  const propsRender =
+    halaman === "beranda"
+      ? {
+          ...props,
+          storeSettings: toko.storeSettings,
+          products: toko.products,
+          inventoryUnits: toko.inventoryUnits,
+        }
+      : props;
   return renderToStaticMarkup(
     React.createElement(
       Komponen as React.ComponentType<Record<string, unknown>>,
-      props
+      propsRender
     )
   );
 }

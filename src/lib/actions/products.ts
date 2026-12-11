@@ -4,6 +4,7 @@
 // (db.select/insert/update), bukan string SQL mentah dan bukan supabase.from().
 // Keuntungan: salah ketik nama kolom langsung ketahuan saat `tsc`.
 import { revalidatePath } from "next/cache";
+import { invalidatePublicSnapshotCache } from "@/lib/public-snapshot-cache";
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { products, type ProductRow } from "@/db/schema";
@@ -20,6 +21,7 @@ import {
   backendOffline,
   fail,
   ok,
+  pesanValidasiDariIssues,
   requireRole,
   requireWriteAccess,
   toISO,
@@ -71,7 +73,7 @@ export async function createProduct(raw: ProductInput): Promise<ActionResult<Pro
   const guard = await requireRole(["admin"]);
   if ("error" in guard) return fail(guard.error);
   const parsed = productSchema.safeParse(raw);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Input produk tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const db = getDb();
   if (!db) return backendOffline();
   const v = parsed.data;
@@ -91,10 +93,11 @@ export async function createProduct(raw: ProductInput): Promise<ActionResult<Pro
         isActive: v.is_active,
       })
       .returning();
-    if (!created) return fail("Gagal menambah produk.");
-   revalidatePath("/portal/products");
-   revalidatePath("/id", "layout");
-   return ok(mapRow(created));
+    if (!created) return fail("Gagal menambah produk. Coba lagi.");
+    revalidatePath("/portal/products");
+    revalidatePath("/id", "layout");
+    invalidatePublicSnapshotCache();
+    return ok(mapRow(created));
   } catch {
    return fail("Gagal menambah produk. Coba lagi.");
   }
@@ -109,7 +112,7 @@ export async function updateProduct(
   const guard = await requireRole(["admin"]);
   if ("error" in guard) return fail(guard.error);
   const parsed = productUpdateSchema.safeParse(raw);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Input produk tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const db = getDb();
   if (!db) return backendOffline();
   const v = parsed.data;
@@ -128,9 +131,10 @@ export async function updateProduct(
       })
       .where(eq(products.id, id))
       .returning();
-    if (!updated) return fail("Produk tidak ditemukan.");
+    if (!updated) return fail("Produk tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
     revalidatePath("/portal/products");
     revalidatePath("/id", "layout");
+    invalidatePublicSnapshotCache();
     return ok(mapRow(updated));
   } catch {
     return fail("Gagal memperbarui produk. Coba lagi.");
@@ -152,6 +156,7 @@ export async function setProductActive(
     await db.update(products).set({ isActive }).where(eq(products.id, id));
     revalidatePath("/portal/products");
     revalidatePath("/id", "layout");
+    invalidatePublicSnapshotCache();
     return ok({ id });
   } catch {
     return fail("Gagal mengubah status produk. Coba lagi.");
@@ -180,7 +185,7 @@ export async function updateProductListing(
   if ("error" in guard) return fail(guard.error);
   const parsed = productListingSchema.safeParse(raw);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Input etalase tidak valid.");
+    return fail(pesanValidasiDariIssues(parsed.error.issues));
   }
   const db = getDb();
   if (!db) return backendOffline();
@@ -194,10 +199,11 @@ export async function updateProductListing(
       })
       .where(eq(products.id, id))
       .returning();
-    if (!updated) return fail("Produk tidak ditemukan.");
+    if (!updated) return fail("Produk tidak ditemukan. Muat ulang halaman lalu cari lagi, data mungkin sudah berubah.");
     revalidatePath("/portal/listing");
     revalidatePath("/portal/products");
     revalidatePath("/id", "layout");
+    invalidatePublicSnapshotCache();
     return ok(mapRow(updated));
   } catch {
     return fail("Gagal memperbarui etalase. Coba lagi.");

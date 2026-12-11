@@ -1,0 +1,45 @@
+name: Ops Go pilot
+
+# Workflow ini sengaja aditif dan bukan required check: gate wajib repo
+# tetap test -> tsc -> lint -> build untuk aplikasi Next. Pelajaran dari
+# database-tests.yml adalah required check berbasis path filter bisa
+# memblokir merge selamanya, jadi pilot ini tidak boleh menjadi pagar
+# merge hanya untuk membuktikan binary-nya jalan.
+
+on:
+  push:
+    paths:
+      - "services/ops-go/**"
+      - ".github/workflows/ops-go.yml"
+  pull_request:
+    paths:
+      - "services/ops-go/**"
+      - ".github/workflows/ops-go.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: services/ops-go/go.mod
+          cache-dependency-path: services/ops-go/go.sum
+      - name: gofmt
+        working-directory: services/ops-go
+        run: test -z "$(gofmt -l cmd)"
+      - name: go vet
+        working-directory: services/ops-go
+        run: go vet ./...
+      - name: go test
+        working-directory: services/ops-go
+        run: go test ./...
+      - name: go build
+        working-directory: services/ops-go
+        run: go build -o /tmp/atcell-ops ./cmd/atcell-ops

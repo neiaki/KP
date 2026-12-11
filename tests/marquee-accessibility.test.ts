@@ -3,48 +3,54 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 /*
- * Marquee berjalan lebih dari 5 detik, jadi WCAG 2.2.2 menuntut mekanisme
- * jeda yang bisa dipakai tanpa hover. Tes ini menjaga tiga jalur:
- *   1. tombol jeda eksplisit dengan aria-pressed di kedua marquee,
- *   2. jeda saat hover dan saat fokus keyboard,
- *   3. prefers-reduced-motion benar-benar mematikan animasi.
+ * Beranda sekarang tidak memakai marquee berjalan. Strip merek menjadi
+ * daftar tautan statis ke katalog, dan ulasan menjadi grid statis, jadi
+ * tidak ada animasi endless yang butuh tombol jeda, tidak ada daftar yang
+ * digandakan untuk loop, dan tidak ada konten yang bergerak tanpa kendali
+ * pengguna. Test ini mengunci keputusan itu: kalau marquee berjalan
+ * kembali ke salah satu komponen, test gagal dan keputusan harus diambil
+ * ulang secara sadar, bukan tidak sengaja.
  *
- * Tes ini membaca sumber karena marquee dirender di client dan bergantung
- * pada kelas CSS; menjalankan browser sungguhan tidak tersedia di suite Node.
+ * Yang tetap dijaga dari versi sebelumnya: CSS global tetap mematikan
+ * animasi untuk pengguna yang meminta reduced motion. Komponen tombol
+ * jeda dan carousel hero lama sudah dihapus karena tidak ada pemakai lagi;
+ * test terakhir di bawah mengunci ketiadaannya supaya kode mati itu tidak
+ * kembali tanpa pemakai.
  */
 
-const baca = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
+const baca = (path: string) =>
+  readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("brand marquee punya tombol jeda dan fokus keyboard menjeda", async () => {
+test("strip merek adalah tautan katalog statis, bukan marquee berjalan", async () => {
   const sumber = await baca("src/components/public/brand-marquee.tsx");
-  assert.match(sumber, /MarqueePauseButton/, "brand marquee wajib memakai tombol jeda");
-  assert.match(sumber, /paused=\{paused\}/, "state jeda harus diteruskan ke tombol");
-  assert.match(
-    sumber,
-    /group-focus-within:\[animation-play-state:paused\]/,
-    "fokus keyboard di dalam marquee harus menjeda animasi"
-  );
-  assert.match(sumber, /motion-reduce:animate-none/, "prefers-reduced-motion harus mematikan animasi");
+  assert.match(sumber, /catalog\?brand=/, "merek harus menaut ke katalog terfilter");
+  assert.doesNotMatch(sumber, /animate-\[/, "strip merek tidak boleh beranimasi berjalan");
+  assert.doesNotMatch(sumber, /MarqueePauseButton/, "tanpa animasi tidak perlu tombol jeda");
 });
 
-test("review marquee punya tombol jeda dan fokus keyboard menjeda", async () => {
+test("ulasan adalah grid statis tanpa daftar ganda", async () => {
   const sumber = await baca("src/components/public/reviews-section.tsx");
-  assert.match(sumber, /MarqueePauseButton/, "review marquee wajib memakai tombol jeda");
-  assert.match(sumber, /paused=\{paused\}/, "state jeda harus diteruskan ke tombol");
-  assert.match(
-    sumber,
-    /group-focus-within:\[animation-play-state:paused\]/,
-    "fokus keyboard di dalam marquee harus menjeda animasi"
-  );
-  assert.match(sumber, /motion-reduce:animate-none/, "prefers-reduced-motion harus mematikan animasi");
+  assert.match(sumber, /list\.slice\(0, 4\)/, "ulasan menampilkan irisan tetap, bukan daftar ganda");
+  assert.doesNotMatch(sumber, /animate-\[/, "ulasan tidak boleh beranimasi berjalan");
+  assert.doesNotMatch(sumber, /\[\.\.\.list, \.\.\.list\]/, "daftar ulasan tidak boleh digandakan");
 });
 
-test("tombol jeda mengekspos status ke pembaca layar", async () => {
-  const sumber = await baca("src/components/public/marquee-pause-button.tsx");
-  assert.match(sumber, /aria-pressed=\{paused\}/, "status jeda harus diumumkan");
-  assert.match(sumber, /aria-label=/, "tombol ikon wajib punya nama aksesibel");
-  assert.match(sumber, /<Pause\b/, "ikon jeda wajib ada");
-  assert.match(sumber, /<Play\b/, "ikon lanjutkan wajib ada");
+test("komponen marquee lama dan carousel hero sudah dihapus", async () => {
+  const { existsSync } = await import("node:fs");
+  const root = new URL("../", import.meta.url);
+  assert.equal(
+    existsSync(new URL("src/components/public/marquee-pause-button.tsx", root)),
+    false,
+    "tombol jeda marquee tidak punya pemakai lagi dan harus tetap terhapus"
+  );
+  assert.equal(
+    existsSync(new URL("src/components/public/hero-carousel.tsx", root)),
+    false,
+    "carousel hero lama tidak punya pemakai lagi dan harus tetap terhapus"
+  );
+  const css = await baca("src/app/globals.css");
+  assert.doesNotMatch(css, /@keyframes (brand|review)-marquee/, "keyframes marquee tidak boleh kembali tanpa dipakai");
+  assert.doesNotMatch(css, /fade-swap/, "animasi fade-swap lama tidak boleh kembali tanpa dipakai");
 });
 
 test("CSS global mematikan animasi dan transisi di prefers-reduced-motion", async () => {

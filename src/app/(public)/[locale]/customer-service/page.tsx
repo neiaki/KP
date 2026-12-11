@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { buildRouteMetadata } from "@/app/sitemap";
 import { CustomerServiceContent } from "./customer-service-content";
 import { Locale } from "@/lib/translations";
+import { getServerPublicSnapshot } from "@/lib/public-settings-server";
 
 export async function generateMetadata({
   params,
@@ -21,5 +22,9 @@ export default async function CustomerServicePage({
   const resolvedParams = await params;
   const locale: Locale = resolvedParams.locale === "en" ? "en" : "id";
 
-  return <CustomerServiceContent locale={locale} />;
+  const snapshot = await getServerPublicSnapshot();
+
+  return (
+    <CustomerServiceContent locale={locale} storeSettings={snapshot.storeSettings} />
+  );
 }

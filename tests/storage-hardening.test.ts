@@ -138,7 +138,7 @@ test("batas bucket tidak melenceng dari validasi aplikasi", () => {
     .reduce((a, b) => a * b, 1);
   assert.equal(ukuranMaks, 5 * 1024 * 1024, "batas ukuran aplikasi berubah, sesuaikan migrasi");
 
-  const barisMime = validations.match(/contentType: z\.enum\(\[([^\]]+)\]\)/);
+  const barisMime = validations.match(/contentType: z\.enum\(\[([^\]]+)\](?:,[^)]*)?\)/);
   assert.ok(barisMime, "daftar contentType di uploadPhotoSchema tidak ditemukan");
   const mimeAplikasi = barisMime[1]
     .split(",")

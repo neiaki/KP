@@ -57,7 +57,18 @@ export async function attemptWithRetry<T>(
  * harus diteruskan, bukan diganti kalimat umum. Galat yang tidak membawa pesan
  * (TypeError dari balapan cache kolom, misalnya) memakai cadangan.
  */
+/*
+ * Penanda pesan internal yang tidak boleh sampai ke layar, terutama banner
+ * publik: nama konstruktor error, teks kegagalan mesin JS, alamat internal,
+ * path berkas konfigurasi, nama kolom DB, dan deret 15 digit. Pesan aman
+ * berbahasa pengguna tetap diteruskan apa adanya.
+ */
+const PENANDA_PESAN_INTERNAL =
+  /typeerror|is not a function|cannot read propert|undefined is not|fetch failed|econnrefused|enotfound|\.env|supabase\/migrations|purchase_cost|default_price|\bat\s+\S+:\d+:\d+|\b\d{15}\b|stack:/i;
+
 export function pesanError(error: unknown, cadangan: string): string {
-  if (error instanceof Error && error.message.trim() !== "") return error.message;
-  return cadangan;
+  if (!(error instanceof Error)) return cadangan;
+  const pesan = error.message.trim();
+  if (pesan === "" || PENANDA_PESAN_INTERNAL.test(pesan)) return cadangan;
+  return error.message;
 }

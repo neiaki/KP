@@ -78,7 +78,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
       ? Promise.resolve({ data: [], error: null })
       : profilesQuery,
   ]).catch(() => null);
-  if (!queryResults) return fail("Gagal memuat data portal.");
+  if (!queryResults) return fail("Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.");
   const [productsResult, unitsResult, transactionsResult, ticketsResult, profilesResult] =
     queryResults;
 
@@ -88,7 +88,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     transactionsResult.error ??
     ticketsResult.error ??
     profilesResult.error;
-  if (firstError) return fail("Gagal memuat data portal.");
+  if (firstError) return fail("Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.");
   if (
     !Array.isArray(productsResult.data) ||
     !Array.isArray(unitsResult.data) ||
@@ -96,7 +96,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     !Array.isArray(ticketsResult.data) ||
     (guard.profile.role !== "customer" && !Array.isArray(profilesResult.data))
   ) {
-    return fail("Gagal memuat data portal.");
+    return fail("Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.");
   }
 
   // Inventory tidak diexpos oleh RLS untuk customer. Public snapshot hanya
@@ -105,7 +105,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
   if (guard.profile.role === "customer") {
     const publicResult = await loadAdditionalSource(
       () => getPublicSnapshot(),
-      "Gagal memuat data portal."
+      "Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
     );
     if (!publicResult.ok) return fail(publicResult.error);
     portalInventoryUnits = publicResult.data.inventoryUnits;
@@ -163,7 +163,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     );
     if (unitIds.length > 0) {
       const db = getDb();
-      if (!db) return fail("Gagal memuat data portal.");
+      if (!db) return fail("Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.");
       let unitRows: Array<typeof inventoryUnits.$inferSelect>;
       try {
         unitRows = await db
@@ -171,7 +171,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
           .from(inventoryUnits)
           .where(inArray(inventoryUnits.id, unitIds));
       } catch {
-        return fail("Gagal memuat data portal.");
+        return fail("Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.");
       }
       const unitsById = new Map(
         unitRows.map((unit) => [
@@ -215,7 +215,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
 
   const settingsResult = await loadAdditionalSource(
     () => getPublicStoreSettings(),
-    "Gagal memuat pengaturan toko."
+    "Pengaturan toko belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
   );
   if (!settingsResult.ok) return fail(settingsResult.error);
 

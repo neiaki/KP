@@ -88,7 +88,7 @@ export default function EtalaseHargaPage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal memperbarui etalase.",
+        text: error instanceof Error ? error.message : "Gagal memperbarui etalase. Periksa lagi isian lalu coba lagi.",
       });
     } finally {
       setIsSaving(false);

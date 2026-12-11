@@ -1,10 +1,7 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
-import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
-import { cleanWaNumber } from "@/lib/wa";
+import { WaCta } from "@/components/public/wa-cta";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Banknote,
@@ -15,11 +12,8 @@ import {
   ShieldAlert,
   CircleCheck,
 } from "lucide-react";
-import { ButtonLink } from "@/components/button-link";
 
 export function PaymentContent({ locale }: { locale: Locale }) {
-  const { storeSettings } = useStore();
-  const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
 
   const methods = [
     {
@@ -155,19 +149,16 @@ export function PaymentContent({ locale }: { locale: Locale }) {
                 : "Simpan baik-baik. Itu bukti garansi Anda."}
             </p>
           </div>
-          <ButtonLink
-            href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+          <WaCta
+            className="shrink-0"
+            withIcon={false}
+            message={
               locale === "en"
                 ? "Hello At Cell, I want to ask about payment options."
                 : "Halo At Cell, saya mau tanya soal cara bayar."
-            )}`}
-            target="_blank"
-            rel="noreferrer"
-            variant="wa"
-            className="shrink-0"
-          >
-            {locale === "en" ? "Ask on WhatsApp" : "Tanya via WhatsApp"}
-          </ButtonLink>
+            }
+            label={locale === "en" ? "Ask on WhatsApp" : "Tanya via WhatsApp"}
+          />
         </div>
 
         <Link

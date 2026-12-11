@@ -1,11 +1,7 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
-import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
-import { cleanWaNumber } from "@/lib/wa";
-import { ButtonLink } from "@/components/button-link";
+import { WaCta } from "@/components/public/wa-cta";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Store,
@@ -18,13 +14,6 @@ import {
 } from "lucide-react";
 
 export function ShippingContent({ locale }: { locale: Locale }) {
-  const { storeSettings } = useStore();
-  const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
-  const waBook = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-    locale === "en"
-      ? "Hello At Cell, I want to reserve a unit. The model is:"
-      : "Halo At Cell, saya mau booking unit. Tipenya:"
-  )}`;
 
   const steps = [
     {
@@ -123,16 +112,15 @@ export function ShippingContent({ locale }: { locale: Locale }) {
                   : "Tanpa kirim ekspedisi, tanpa COD. Anda pegang unit persisnya sebelum bayar sepeser pun."}
               </p>
             </div>
-            <ButtonLink
-              href={waBook}
-              target="_blank"
-              rel="noreferrer"
-              variant="wa"
+            <WaCta
               className="shrink-0"
-            >
-              <MessageCircle className="h-4 w-4" />
-              {locale === "en" ? "Reserve a unit" : "Booking unit"}
-            </ButtonLink>
+              message={
+                locale === "en"
+                  ? "Hello At Cell, I want to reserve a unit. The model is:"
+                  : "Halo At Cell, saya mau booking unit. Tipenya:"
+              }
+              label={locale === "en" ? "Reserve a unit" : "Booking unit"}
+            />
           </div>
         </div>
 

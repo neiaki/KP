@@ -95,7 +95,7 @@ export default function CustomersPage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal mengubah kata sandi.",
+        text: error instanceof Error ? error.message : "Gagal mengubah kata sandi. Periksa koneksi lalu coba lagi.",
       });
     } finally {
       setIsResetting(false);
@@ -104,8 +104,13 @@ export default function CustomersPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !username.trim() || !phone.trim() || !password.trim()) {
-      setNotice({ type: "error", text: "Nama, username, nomor HP, dan kata sandi wajib diisi." });
+    const fieldKosong: string[] = [];
+    if (!name.trim()) fieldKosong.push("nama");
+    if (!username.trim()) fieldKosong.push("username");
+    if (!phone.trim()) fieldKosong.push("nomor HP");
+    if (!password.trim()) fieldKosong.push("kata sandi");
+    if (fieldKosong.length > 0) {
+      setNotice({ type: "error", text: `Isi dulu: ${fieldKosong.join(", ")}.` });
       return;
     }
     setIsSaving(true);
@@ -129,7 +134,7 @@ export default function CustomersPage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal membuat akun pelanggan.",
+        text: error instanceof Error ? error.message : "Gagal membuat akun pelanggan. Periksa data lalu coba lagi.",
       });
     } finally {
       setIsSaving(false);

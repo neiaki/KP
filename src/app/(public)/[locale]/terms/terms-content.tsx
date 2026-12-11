@@ -1,15 +1,9 @@
-"use client";
-
 import React from "react";
-import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
-import { cleanWaNumber } from "@/lib/wa";
 import { ButtonLink } from "@/components/button-link";
-import { MessageCircle } from "lucide-react";
+import { WaCta } from "@/components/public/wa-cta";
 
 export function TermsContent({ locale }: { locale: Locale }) {
-  const { storeSettings } = useStore();
-  const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
 
   const sections = (
     locale === "en"
@@ -186,20 +180,15 @@ export function TermsContent({ locale }: { locale: Locale }) {
               {locale === "en" ? "Ask before you buy, not after." : "Tanya sebelum beli, bukan sesudahnya."}
             </p>
           </div>
-          <ButtonLink
-            href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+          <WaCta
+            className="shrink-0"
+            message={
               locale === "en"
                 ? "Hello At Cell, I want to ask about the store terms."
                 : "Halo At Cell, saya mau tanya soal aturan toko."
-            )}`}
-            target="_blank"
-            rel="noreferrer"
-            variant="wa"
-            className="shrink-0"
-          >
-            <MessageCircle className="h-4 w-4" />
-            {locale === "en" ? "Ask on WhatsApp" : "Tanya via WhatsApp"}
-          </ButtonLink>
+            }
+            label={locale === "en" ? "Ask on WhatsApp" : "Tanya via WhatsApp"}
+          />
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidatePublicSnapshotCache } from "@/lib/public-snapshot-cache";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
@@ -19,6 +20,7 @@ import {
   backendOffline,
   fail,
   ok,
+  pesanValidasiDariIssues,
   requireRole,
   requireWriteAccess,
   setAuditActor,
@@ -43,12 +45,12 @@ export async function executeSale(raw: PosSaleInput): Promise<ActionResult<Trans
   const guard = await requireRole(["admin", "sales"]);
   if ("error" in guard) return fail(guard.error);
   const parsed = posSaleSchema.safeParse(raw);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Input kasir tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const v = parsed.data;
   const db = getDb();
   if (!db) return backendOffline();
 
-  const tradeVal = v.tradeIn?.offeredPrice ?? 0;
+  let tradeVal = v.tradeIn?.offeredPrice ?? 0;
   let txId: number;
   let committedUnit: InventoryUnitRow | null = null;
   let committedCustomerName = v.customerName;
@@ -69,6 +71,11 @@ export async function executeSale(raw: PosSaleInput): Promise<ActionResult<Trans
         .for("update");
       const unit = found[0];
       if (!unit) throw new Error("UNIT_NOT_AVAILABLE");
+      // Deduksi trade-in tidak boleh melebihi harga unit yang dijual.
+      // Nilai taksiran dari client dibatasi invarian ini di server sebelum
+      // dipakai untuk final_payment, modal unit second, dan harga jualnya.
+      const hargaUnit = Number(unit.sellingPrice);
+      if (tradeVal > hargaUnit) tradeVal = hargaUnit;
       // Unit demo hanya untuk riwayat akun contoh. UI sudah menyembunyikannya
       // dari daftar kasir, tapi Server Action bisa dipanggil langsung, jadi
       // penolakan wajib ada di sini juga.
@@ -262,11 +269,13 @@ export async function executeSale(raw: PosSaleInput): Promise<ActionResult<Trans
     revalidatePath("/portal/pos");
     revalidatePath("/portal/inventory");
     revalidatePath("/portal/dashboard");
+    invalidatePublicSnapshotCache();
     return ok(fallback);
   }
   revalidatePath("/portal/pos");
   revalidatePath("/portal/inventory");
   revalidatePath("/portal/dashboard");
+  invalidatePublicSnapshotCache();
   return ok(mapTransaction(data as unknown as TransactionRow));
 }
 

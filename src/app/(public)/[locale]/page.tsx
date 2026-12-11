@@ -5,6 +5,7 @@ import { LandingContent } from "./landing-content";
 import { Locale } from "@/lib/translations";
 import { getPublicImageUrls } from "@/lib/actions/public";
 import { dbBatch } from "@/db/client";
+import { getServerPublicSnapshot } from "@/lib/public-settings-server";
 
 export async function generateMetadata({
   params,
@@ -39,5 +40,19 @@ export default async function LocalePage({
     () => getPublicImageUrls().catch((): Record<string, string> => ({})),
   ]);
 
-  return <LandingContent locale={locale} imageUrls={imageUrls} />;
+  // Berurutan setelah peta gambar dengan alasan pool yang sama seperti di
+  // atas. Snapshot publik di-cache 60 detik di proses server dan dibaca
+  // bersamaan dengan layout, jadi panggilan ini biasanya menjawab dari
+  // memori.
+  const snapshot = await getServerPublicSnapshot();
+
+  return (
+    <LandingContent
+      locale={locale}
+      imageUrls={imageUrls}
+      storeSettings={snapshot.storeSettings}
+      products={snapshot.products}
+      inventoryUnits={snapshot.inventoryUnits}
+    />
+  );
 }

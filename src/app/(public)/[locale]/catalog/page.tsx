@@ -22,7 +22,33 @@ export default async function CatalogPage({
   const locale: Locale = resolvedParams.locale === "en" ? "en" : "id";
 
   return (
-    <Suspense>
+    <Suspense
+      fallback={
+        // Ruang cadangan setinggi konten pertama katalog. useSearchParams()
+        // di CatalogContent memaksa Next mengirim shell lebih dulu; tanpa
+        // cadangan ini footer langsung di bawah header pada HTML pertama,
+        // lalu terdorong sejauh tinggi grid saat konten menyusul. Itu
+        // sumber CLS katalog 0,654 di Lighthouse (U2). Dengan tinggi
+        // cadangan ini footer mulai di luar viewport, jadi kedatangan
+        // konten tidak menggeser apa pun yang terlihat. Berbeda dengan
+        // trade-in, katalog tidak bisa melepas useSearchParams() karena
+        // seluruh filter adalah URL yang ditulis balik dari client.
+        <div
+          className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
+          aria-hidden="true"
+        >
+          <div className="min-h-[1150px]">
+            <div className="h-9 w-64 rounded-lg bg-line/60" />
+            <div className="mt-6 h-11 w-full rounded-lg bg-line/60" />
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="h-72 rounded-xl bg-line/60" />
+              <div className="h-72 rounded-xl bg-line/60" />
+              <div className="h-72 rounded-xl bg-line/60" />
+            </div>
+          </div>
+        </div>
+      }
+    >
       <CatalogContent locale={locale} />
     </Suspense>
   );

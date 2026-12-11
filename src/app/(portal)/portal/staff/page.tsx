@@ -45,8 +45,11 @@ export default function StaffManagementPage() {
 
   const handleAddStaffSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) {
-      setNotice({ type: "error", text: "Nama dan email wajib diisi!" });
+    const fieldKosong: string[] = [];
+    if (!name.trim()) fieldKosong.push("nama");
+    if (!email.trim()) fieldKosong.push("email");
+    if (fieldKosong.length > 0) {
+      setNotice({ type: "error", text: `Isi dulu: ${fieldKosong.join(", ")}.` });
       return;
     }
     if (isLiveBackend && !username.trim()) {
@@ -73,7 +76,7 @@ export default function StaffManagementPage() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal membuat akun staf.",
+        text: error instanceof Error ? error.message : "Gagal membuat akun staf. Periksa lagi isian lalu coba lagi.",
       });
     } finally {
       setIsSaving(false);

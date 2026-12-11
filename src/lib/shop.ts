@@ -146,6 +146,11 @@ export function toCardItem(
     monthly: Math.round(price / 12),
     created_at: unit.created_at,
     tag: tagForUnit(unit, allUnits),
+    // Penanda bahwa foto yang tampil untuk unit second berasal dari
+    // second_images, bukan foto resmi model. Kartu memakainya untuk menulis
+    // keterangan foto di bawah gambar, supaya pembeli tahu foto itu foto
+    // stok second toko, bukan render resmi.
+    secondPhoto: unit.condition !== "new" && secondReal.length > 0,
   };
 }
 
@@ -355,6 +360,42 @@ export function filterItems(
       item.specs.toLowerCase().includes(q)
     );
   });
+}
+
+/*
+ * Kurasi beranda: tiga sampai empat unit dari daftar yang sudah lolos
+ * sellableUnits, dipilih dari sinyal yang memang ada di data.
+ *
+ * Urutan prioritasnya disengaja. Unit second termurah lebih dulu karena
+ * harga itu yang ditulis hero ("Second mulai RpX"), jadi foto dan harga di
+ * hero selalu cocok dengan kartu pertamanya. Lalu unit bertag terlaris,
+ * unit sisa satu, dan unit baru termurah. Sisa slot diisi unit terbaru.
+ * Fungsi ini tidak menyaring status sendiri: pemanggil wajib memberi daftar
+ * dari sellableUnits, sama seperti filterItems dan sortItems.
+ */
+export function pickCuratedItems(
+  items: ProductCardItem[],
+  limit = 4
+): ProductCardItem[] {
+  if (limit <= 0 || items.length === 0) return [];
+  const picks: ProductCardItem[] = [];
+  const seen = new Set<number>();
+  const take = (item: ProductCardItem | undefined) => {
+    if (!item || seen.has(item.unitId)) return;
+    seen.add(item.unitId);
+    picks.push(item);
+  };
+  const byPriceAsc = [...items].sort((a, b) => a.price - b.price);
+  take(byPriceAsc.find((i) => i.condition === "second"));
+  take(items.find((i) => i.tag === "bestseller"));
+  take(items.find((i) => i.tag === "laststock"));
+  take(byPriceAsc.find((i) => i.condition === "new"));
+  take(byPriceAsc[0]);
+  for (const item of sortItems(items, "newest")) {
+    if (picks.length >= limit) break;
+    take(item);
+  }
+  return picks.slice(0, limit);
 }
 
 export function sortItems(items: ProductCardItem[], order: SortOrder) {

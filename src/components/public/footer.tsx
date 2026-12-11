@@ -1,15 +1,22 @@
-"use client";
-
 import React, { type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useStore } from "@/context/store-context";
 import { translations, Locale } from "@/lib/translations";
+import type { StoreSettings } from "@/types";
 import { cleanWaNumber } from "@/lib/wa";
 import { MapPin, Phone, Clock, MessageCircle, Banknote, Landmark, CreditCard } from "lucide-react";
 
-export function PublicFooter({ locale }: { locale: Locale }) {
-  const { storeSettings } = useStore();
+export function PublicFooter({
+  locale,
+  storeSettings,
+}: {
+  locale: Locale;
+  // Pengaturan toko dikirim layout publik dari snapshot yang sama dengan
+  // seed store. Footer tidak punya interaksi sendiri, jadi tidak perlu
+  // menjadi komponen client hanya untuk membaca satu objek ini. Di mode
+  // demo nilainya data awal contoh, sama seperti halaman info server lain.
+  storeSettings: StoreSettings;
+}) {
   const t = translations[locale];
 
   const description =

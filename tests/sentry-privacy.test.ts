@@ -89,7 +89,15 @@ async function opsiClient(): Promise<OpsiSentry> {
   process.env.NEXT_PUBLIC_SENTRY_DSN = "https://abc123@example.invalid/1";
   sedangDimuat = "client";
   await import("../src/instrumentation-client.ts");
-  const slot = slots.filter((s) => s.from === "client").at(-1);
+  // SDK dimuat lewat import() dinamis di instrumentation-client.ts, jadi
+  // Sentry.init berjalan beberapa tick setelah modul selesai dimuat. Test
+  // menunggu slot itu muncul daripada membaca teks sumber, supaya urutan
+  // async ini tidak mengunci bentuk kode.
+  let slot = slots.filter((s) => s.from === "client").at(-1);
+  for (let i = 0; i < 100 && !slot; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    slot = slots.filter((s) => s.from === "client").at(-1);
+  }
   assert.ok(slot, "Sentry.init tidak dipanggil di src/instrumentation-client.ts");
   return slot.options;
 }

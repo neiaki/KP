@@ -6,7 +6,7 @@ import type {
   Transaction,
   ServiceTicket,
 } from "@/types";
-import { TICKET_CODE_EXAMPLE } from "./validations.ts";
+import { TICKET_CODE_EXAMPLE } from "./ticket-code.ts";
 
 export const initialProfiles: Profile[] = [
   {
@@ -190,12 +190,12 @@ export const initialProducts: Product[] = [
     model_name: "Reno11 5G 8/256GB",
     specs: "Wave Green, AMOLED 6.7\" 120Hz, Dimensity 8200, 50MP OIS, 67W SUPERVOOC",
     default_price: 5999000,
-    image_url: "/products/oppo-reno11-1.png",
+    image_url: "/products/oppo-reno11-1.jpg",
     // oppo-reno11-2.jpg sengaja tidak dipakai: frame itu hanya laut dan
     // langit tanpa perangkat di dalamnya, jadi shopper yang membukanya
     // tidak mendapat informasi produk apa pun.
     official_images: [
-      "/products/oppo-reno11-1.png",
+      "/products/oppo-reno11-1.jpg",
       "/products/oppo-reno11-3.png",
       "/products/oppo-reno11-4.jpg",
     ],

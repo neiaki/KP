@@ -1,9 +1,8 @@
-"use client";
-
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { formatIDR } from "@/lib/utils";
-import { MessageCircle, ArrowLeftRight, Check, BadgeCheck, CreditCard, ChevronLeft, ChevronRight, Flame } from "lucide-react";
+import { MessageCircle, ArrowLeftRight, Check, BadgeCheck, CreditCard, Flame, ShieldCheck } from "lucide-react";
 import { ButtonLink } from "@/components/button-link";
 import { BrandLogo } from "@/components/public/brand-mark";
 import { BrandPhotoFallback } from "@/components/public/photo-fallback";
@@ -23,8 +22,23 @@ export interface ProductCardItem {
   imeiTail: string;
   created_at: string;
   tag?: UnitTag;
+  // Diisi toCardItem di src/lib/shop.ts: foto unit second memakai
+  // second_images, bukan foto resmi model. Opsional supaya pemanggil lama
+  // yang menyusun item sendiri tidak ikut berubah.
+  secondPhoto?: boolean;
 }
 
+/*
+ * Kartu produk versi tenang.
+ *
+ * Versi sebelumnya menumpuk sinyal yang bersaing di satu kartu: carousel
+ * dengan panah dan dots di atas foto, autoplay saat hover, stempel tag,
+ * harga coret, cicilan, dan dua tombol setara. Sekarang foto tampil sekali
+ * tanpa tindihan apa pun, keterangan soal foto berada di bawah gambar,
+ * harga menjadi elemen terbesar, WhatsApp adalah satu CTA utama, dan tukar
+ * tambah turun menjadi tautan teks. Detail lengkap tetap di katalog dan di
+ * chat WhatsApp, bukan di kartu.
+ */
 export function ProductCard({
   item,
   locale,
@@ -36,102 +50,27 @@ export function ProductCard({
 }) {
   const isNew = item.condition === "new";
   const gallery = item.images.length > 0 ? item.images : [];
-  const [active, setActive] = useState(0);
-  const [hovering, setHovering] = useState(false);
-  const current = gallery.length > 0 ? Math.min(active, gallery.length - 1) : 0;
-
-  const go = (dir: 1 | -1) =>
-    setActive((a) => (a + dir + gallery.length) % gallery.length);
-
-  useEffect(() => {
-    if (!hovering || gallery.length < 2) return;
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-    const id = window.setInterval(() => {
-      setActive((a) => (a + 1) % gallery.length);
-    }, 5000);
-    return () => window.clearInterval(id);
-  }, [hovering, gallery.length, item.unitId]);
+  const photo = gallery[0];
 
   return (
-    <article
-      className="flex flex-col overflow-hidden rounded-xl border border-line bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_8px_24px_rgba(16,24,40,0.08)]"
-      onMouseEnter={() => setHovering(true)}
-      onMouseLeave={() => setHovering(false)}
-    >
+    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-accent">
       <div className="relative aspect-[4/3] overflow-hidden bg-paper">
-        {gallery.length === 0 && (
-          <BrandPhotoFallback brand={item.brand} locale={locale} />
-        )}
-        {gallery.length > 0 && (
-          // Foto produk adalah gambar dengan byte terbesar di situs ini
-          // (galeri penuh public/products/ mencapai 5,4 MB), jadi ini yang
-          // paling diuntungkan optimizer: browser menerima turunan sesuai
-          // lebar layar, bukan file 300 sampai 460 KB apa adanya.
-          //
-          // src bisa berupa path lokal (/products/...) atau URL absolut dari
-          // Supabase Storage. Keduanya didukung remotePatterns di
-          // next.config.ts.
+        {photo ? (
+          // Foto produk adalah gambar dengan byte terbesar di situs ini,
+          // jadi ini yang paling diuntungkan optimizer: browser menerima
+          // turunan sesuai lebar layar, bukan file asli apa adanya. src
+          // bisa berupa path lokal (/products/...) atau URL absolut dari
+          // Supabase Storage, keduanya didukung remotePatterns.
           <Image
-            key={gallery[current]}
-            src={gallery[current]}
-            alt={`${item.brand} ${item.modelName} foto ${current + 1} dari ${gallery.length}`}
+            src={photo}
+            alt={`${item.brand} ${item.modelName} di etalase At Cell`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover"
           />
+        ) : (
+          <BrandPhotoFallback brand={item.brand} locale={locale} />
         )}
-        {gallery.length > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              aria-label="Foto sebelumnya"
-              className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-ink shadow-md transition-all hover:bg-card active:scale-95"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => go(1)}
-              aria-label="Foto berikutnya"
-              className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-card/90 text-ink shadow-md transition-all hover:bg-card active:scale-95"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-            <div
-              className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-black/35 px-2 py-1.5 backdrop-blur-[2px]"
-              role="group"
-              aria-label="Pilih foto unit"
-            >
-              {gallery.map((src, i) => (
-                <button
-                  key={`${src}-${i}`}
-                  type="button"
-                  onClick={() => setActive(i)}
-                  onMouseEnter={() => setActive(i)}
-                  onFocus={() => setActive(i)}
-                  aria-label={`Lihat foto ${i + 1} dari ${gallery.length}`}
-                  aria-pressed={current === i}
-                  className="flex h-10 min-w-6 items-center justify-center px-2 sm:h-6 sm:px-1.5"
-                >
-                  <span
-                    className={`block h-1.5 rounded-full transition-all ${
-                      current === i ? "w-4 bg-white" : "w-1.5 bg-white/60 hover:bg-white"
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <span className="sr-only" aria-live="polite">
-          {gallery.length > 1 ? `Foto ${current + 1} dari ${gallery.length}` : ""}
-        </span>
       </div>
 
       <div className="flex flex-1 flex-col p-4">
@@ -164,11 +103,27 @@ export function ProductCard({
         <p className="mt-1.5 text-xs font-semibold text-muted">
           {isNew ? (locale === "en" ? "New, sealed" : "Baru, segel") : (locale === "en" ? "Second, checked at the counter" : "Second, sudah dicek di konter")}
         </p>
+        {item.secondPhoto && (
+          <p className="mt-1 text-[11px] text-muted">
+            {locale === "en" ? "Photo of a second-hand unit from the shop shelf" : "Foto unit second dari rak toko"}
+          </p>
+        )}
+        <Link
+          href={`/${locale}/warranty`}
+          className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-accent-deep hover:underline"
+        >
+          <ShieldCheck className="h-3 w-3 shrink-0" />
+          {isNew
+            ? locale === "en" ? "Store warranty 12 months" : "Garansi toko 12 bulan"
+            : locale === "en" ? "Store warranty 30 days, 7-day unit exchange" : "Garansi toko 30 hari, tukar unit 7 hari pertama"}
+        </Link>
 
         <div className="mt-2.5">
           <span className="stamp-imei">
             <BadgeCheck className="h-3.5 w-3.5" />
-            {locale === "en" ? "Official IMEI" : "IMEI resmi"}
+            {item.imeiTail
+              ? `IMEI ****${item.imeiTail}`
+              : locale === "en" ? "Official IMEI" : "IMEI resmi"}
           </span>
         </div>
 
@@ -182,20 +137,25 @@ export function ProductCard({
           <p className="text-[22px] font-extrabold tracking-tight text-ink">
             {formatIDR(item.price)}
           </p>
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-muted">
-            <CreditCard className="h-3 w-3" />
-            {locale === "en" ? "Installment from" : "Cicilan dari"} {formatIDR(item.monthly)}/bln
-          </p>
+          <Link
+            href={`/${locale}/payment`}
+            className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-accent-deep hover:underline"
+          >
+            <CreditCard className="h-3 w-3 shrink-0" />
+            {locale === "en"
+              ? "0% installments up to 12 months for eligible cards"
+              : "Cicilan 0% sampai 12 bulan untuk kartu yang memenuhi syarat"}
+          </Link>
           <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-good">
             <Check className="h-3.5 w-3.5" />
             {locale === "en" ? "In store now" : "Ada di toko"}
           </p>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3">
           <ButtonLink
             href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-              `Halo At Cell, saya mau tanya stok ${item.brand} ${item.modelName} (${item.condition}) seharga ${formatIDR(item.price)}. Masih ada?`
+              `Halo At Cell, saya mau tanya stok ${item.brand} ${item.modelName} (${item.condition}) seharga ${formatIDR(item.price)}${item.imeiTail ? ` (IMEI ****${item.imeiTail})` : ""}. Masih ada?`
             )}`}
             target="_blank"
             rel="noreferrer"
@@ -206,19 +166,19 @@ export function ProductCard({
             <MessageCircle className="h-3.5 w-3.5" />
             Tanya stok
           </ButtonLink>
-          <ButtonLink
-            // ?unit= membawa unit etalase yang sedang dilihat ke halaman
-            // trade-in. Tanpa itu, isi pengajuan yang dikirim ke WhatsApp
-            // hanya menyebut HP lama milik pelanggan, jadi counter tidak
-            // pernah tahu produk mana yang ditanyakan.
-            href={`/${locale}/trade-in?unit=${item.unitId}`}
-            variant="outline"
-            size="sm"
-            className="w-full"
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5" />
-            Tukar tambah
-          </ButtonLink>
+          <p className="mt-1 text-center">
+            <Link
+              // ?unit= membawa unit etalase yang sedang dilihat ke halaman
+              // trade-in. Tanpa itu, isi pengajuan yang dikirim ke WhatsApp
+              // hanya menyebut HP lama milik pelanggan, jadi counter tidak
+              // pernah tahu produk mana yang ditanyakan.
+              href={`/${locale}/trade-in?unit=${item.unitId}`}
+              className="inline-flex items-center gap-1.5 py-1 text-[13px] font-bold text-accent-deep hover:underline"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              {locale === "en" ? "Trade in your old phone" : "Tukar tambah dengan HP lama"}
+            </Link>
+          </p>
         </div>
       </div>
     </article>

@@ -259,13 +259,21 @@ test("halaman trade-in memakai isi pengajuan yang sudah terikat target", () => {
     /buildTradeInMessage\(\{[\s\S]*?\btarget,/.test(tradeInContent),
     "target dari query string harus diteruskan ke pembangun pesan"
   );
-  // useSearchParams() tanpa batas Suspense adalah galat build di Next.js, dan
-  // aturan "wajib di dalam <Suspense>" ada di AGENTS.md.
+  // Dulu ?unit= dibaca komponen client dengan useSearchParams(), yang
+  // memaksa halaman dibungkus <Suspense>: shell terkirim lebih dulu dan
+  // konten menyusul mendorong footer (CLS 0,8 di Lighthouse, U2). Sekarang
+  // page server yang membaca searchParams dan meneruskannya sebagai prop,
+  // jadi konten ikut HTML pertama. Test ini mengunci bentuk barunya.
   assert.ok(
-    /<Suspense>[\s\S]*?<TradeInContent/.test(tradeInPage),
-    "halaman trade-in harus membungkus TradeInContent dengan Suspense"
+    /searchParams/.test(tradeInPage) && /unitParam=\{unitParam\}/.test(tradeInPage),
+    "halaman trade-in harus membaca ?unit= di server dan memasangnya sebagai prop unitParam pada TradeInContent"
   );
-  // Komponen ini memakai useState dan useSearchParams. Tanpa direktif
+  assert.doesNotMatch(
+    tradeInContent,
+    /useSearchParams\(\)/,
+    "trade-in-content tidak boleh lagi memakai hook pencarian URL: itu yang memaksa batas Suspense"
+  );
+  // Komponen ini memakai useState. Tanpa direktif
   // "use client" di baris pertama, Next.js memperlakukannya sebagai server
   // component dan halamannya gagal dirender di browser. Kehilangan satu
   // baris ini lolos dari tsc dan dari seluruh suite, jadi harus dikunci.

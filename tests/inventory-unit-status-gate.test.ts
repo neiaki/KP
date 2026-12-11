@@ -136,7 +136,7 @@ test("sold tetap terminal di database, bukan hanya di aplikasi", async () => {
   const action = await bacaBerkas("../src/lib/actions/inventory.ts");
   assert.match(
     action,
-    /Status sold hanya boleh lewat transaksi POS/,
+    /Status terjual hanya boleh diubah lewat transaksi POS/,
     "penolakan sold di sisi aplikasi harus tetap ada"
   );
 

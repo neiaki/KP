@@ -1,23 +1,19 @@
-"use client";
-
-import React, { useState } from "react";
+import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
-import { TICKET_CODE_EXAMPLE } from "@/lib/validations";
+import type { InventoryUnit, Product, StoreSettings } from "@/types";
+import { TicketTrackForm } from "@/components/public/ticket-track-form";
 import { cleanWaNumber } from "@/lib/wa";
 import {
   toCardItem,
-  filterItems,
-  sortItems,
   shortIDR,
   listProductsWithoutUnits,
   sellableUnits,
-  type SortOrder,
+  pickCuratedItems,
   limitOnePerBrand,
 } from "@/lib/shop";
+import { formatIDR } from "@/lib/utils";
 import { noUnitSectionCopy } from "@/lib/catalogue-notify";
 import {
   Wrench,
@@ -33,53 +29,48 @@ import {
   ReceiptText,
   ClipboardCheck,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ProductCard } from "@/components/public/product-card";
 import { NotifyCard } from "@/components/public/notify-card";
 import { Reveal } from "@/components/public/reveal";
-import { ReviewsSection } from "@/components/public/reviews-section";
-import { HeroCarousel, type HeroSlide } from "@/components/public/hero-carousel";
-import { StockFilter } from "@/components/public/stock-filter";
+import { ReviewsSectionLazy } from "@/components/public/reviews-section-lazy";
+import { BrandPhotoFallback } from "@/components/public/photo-fallback";
 import { StoreMap } from "@/components/public/store-map";
 import { BrandMarquee } from "@/components/public/brand-marquee";
 import { ButtonLink } from "@/components/button-link";
 
-/**
- * Slide hero sebelum alamat filenya diselesaikan. photo adalah kunci di
- * product_images, bukan URL, supaya daftar ini tetap bisa dibaca sebagai
- * keputusan editorial tanpa ikut campur dengan lokasi server.
- */
-type CuratedSlide = Omit<HeroSlide, "src"> & { photo: string };
-
 export function LandingContent({
   locale,
   imageUrls,
+  storeSettings,
+  products,
+  inventoryUnits,
 }: {
   locale: Locale;
   /** Peta path di product_images -> URL publik. Dikirim server component. */
   imageUrls: Record<string, string>;
+  // Pengaturan toko, produk, dan unit dikirim server component dari
+  // snapshot publik yang sama dengan seed layout. Beranda tidak punya
+  // interaksi sendiri selain form lacak tiket (island client terpisah)
+  // dan widget ulasan yang memang client.
+  storeSettings: StoreSettings;
+  products: Product[];
+  inventoryUnits: InventoryUnit[];
 }) {
-  const router = useRouter();
-  const { storeSettings, products, inventoryUnits } = useStore();
-
-  const [ticketQuery, setTicketQuery] = useState("");
-  const [selectedBrand, setSelectedBrand] = useState<string>("all");
-  const [selectedCondition, setSelectedCondition] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
 
   const availableInventory = sellableUnits(inventoryUnits);
   const waNumber = cleanWaNumber(storeSettings.whatsapp_number);
   const noUnitCopy = noUnitSectionCopy(locale);
 
-  const catalogList = sortItems(
-    filterItems(
-      availableInventory.map((u) => toCardItem(u, products, inventoryUnits)),
-      { brand: selectedBrand, condition: selectedCondition, query: searchQuery }
-    ),
-    sortOrder
+  // Beranda menampilkan kurasi, bukan salinan katalog. Daftar lengkap
+  // dengan filter tetap di halaman katalog; di sini hanya sampai empat
+  // unit terpilih dari stok yang benar-benar ada, dihitung dari data live
+  // yang sama dengan katalog.
+  const availableItems = availableInventory.map((u) =>
+    toCardItem(u, products, inventoryUnits)
   );
+  const curatedItems = pickCuratedItems(availableItems, 4);
+  const featuredItem = curatedItems[0];
+  const brandCount = new Set(availableItems.map((i) => i.brand)).size;
 
   // Sama seperti katalog: produk tanpa unit tidak boleh hilang dari beranda.
   const newProducts = listProductsWithoutUnits(products, inventoryUnits);
@@ -87,101 +78,9 @@ export function LandingContent({
   // lima) supaya tidak menumpuk; model lengkapnya tetap ada di halaman katalog.
   const newProductsEtalase = limitOnePerBrand(newProducts);
 
-  /* Foto slide memakai copy yang dikurasi manusia, jadi daftarnya tetap di
-     sini. Yang diambil dari database hanya lokasi filenya: photo adalah kunci
-     di tabel product_images, dan server component mengirim peta
-     path -> URL publik sebagai prop imageUrls. Kalau registry tidak punya
-     path itu, path lokal dipakai sebagai cadangan supaya carousel tidak
-     pernah kosong, dan file lokal tetap ada di public/products. */
-  const curatedSlides: CuratedSlide[] = [
-    {
-      photo: "products/iphone-18-pro.jpg",
-      alt:
-        locale === "en"
-          ? "iPhone 18 Pro, coming soon at At Cell"
-          : "iPhone 18 Pro, segera hadir di At Cell",
-      model: "iPhone 18 Pro",
-      fact:
-        locale === "en"
-          ? "A20 Pro chip. Global pre-order Sep 12, Indonesia October at the earliest."
-          : "Chip A20 Pro. Pre-order global 12 Sep, Indonesia paling cepat Oktober.",
-      waMessage:
-        locale === "en"
-          ? "Hello At Cell, notify me when the iPhone 18 Pro is ready."
-          : "Halo At Cell, kabari saya kalau iPhone 18 Pro sudah ready.",
-    },
-    // Slide "iPhone Duo" sengaja tidak ada. Satu-satunya foto untuk nama itu
-    // menunjukkan dua iPhone slab biasa: tidak ada engsel dan tidak ada layar
-    // dalam, jadi caption "iPhone lipat pertama, layar dalam 7,6 inci" tidak
-    // cocok dengan yang terlihat. Menukar captionnya jadi "dua iPhone biasa"
-    // membuat slide segera hadir yang tidak menjelaskan produk apa pun, sedangkan
-    // mengganti fotonya berarti mengarang gambar perangkat lipat yang belum ada
-    // di repo. Slot perangkat lipat sudah dipakai Galaxy Z Fold 8 dan
-    // Galaxy Z Flip 8. Berkasnya tetap ada di public/products/.
-    {
-      photo: "products/galaxy-s26.jpg",
-      alt:
-        locale === "en"
-          ? "Samsung Galaxy S26, the newest Samsung flagship"
-          : "Samsung Galaxy S26, flagship terbaru Samsung",
-      model: "Samsung Galaxy S26",
-      fact:
-        locale === "en"
-          ? "Exynos 2600, 6.3 inch AMOLED, 4,300 mAh battery. Unveiled 26 February 2026."
-          : "Exynos 2600, AMOLED 6,3 inci, baterai 4.300 mAh. Lahir 26 Februari 2026.",
-      waMessage:
-        locale === "en"
-          ? "Hello At Cell, is the Samsung Galaxy S26 in stock?"
-          : "Halo At Cell, Samsung Galaxy S26 masih ada?",
-    },
-    {
-      photo: "products/galaxy-z-fold-8.jpg",
-      alt:
-        locale === "en"
-          ? "Samsung Galaxy Z Fold 8, the wider book-style foldable"
-          : "Samsung Galaxy Z Fold 8, lipat buku dengan layar lebih lebar",
-      model: "Samsung Galaxy Z Fold 8",
-      fact:
-        locale === "en"
-          ? "Eighth generation, wider 4:3 body built for movies. Unveiled 22 July 2026."
-          : "Generasi kedelapan dengan tubuh 4:3 yang lebih lebar, untuk nonton. Diperkenalkan 22 Juli 2026.",
-      waMessage:
-        locale === "en"
-          ? "Hello At Cell, notify me when the Galaxy Z Fold 8 arrives."
-          : "Halo At Cell, kabari saya kalau Galaxy Z Fold 8 sudah masuk.",
-    },
-    {
-      photo: "products/galaxy-z-flip-8.jpg",
-      alt:
-        locale === "en"
-          ? "Samsung Galaxy Z Flip 8, the thinnest Galaxy flip"
-          : "Samsung Galaxy Z Flip 8, flip paling tipis di kelasnya",
-      model: "Samsung Galaxy Z Flip 8",
-      fact:
-        locale === "en"
-          ? "Thinnest Galaxy flip yet, with a larger outer screen. Unveiled 22 July 2026."
-          : "Flip tertipis Samsung dengan layar luar lebih besar. Diperkenalkan 22 Juli 2026.",
-      waMessage:
-        locale === "en"
-          ? "Hello At Cell, notify me when the Galaxy Z Flip 8 arrives."
-          : "Halo At Cell, kabari saya kalau Galaxy Z Flip 8 sudah masuk.",
-    },
-  ];
-
-  // Alamat file hero berasal dari database. Kalau registry tidak punya path-nya,
-  // path lokal dipakai supaya carousel tetap jalan; kedua sumber tetap ada di
-  // repo, jadi halaman tidak pernah kehilangan foto.
-  const heroSlides: HeroSlide[] = curatedSlides.map((slide) => ({
-    ...slide,
-    src: imageUrls[slide.photo] ?? `/${slide.photo}`,
-  }));
-
-  const handleTrackSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ticketQuery.trim()) return;
-    router.push(`/${locale}/tracking?ticket=${encodeURIComponent(ticketQuery.trim())}`);
-  };
-
+  // Hero tidak lagi memakai carousel model masa depan. Unit unggulan di
+  // hero diambil dari curatedItems di atas, jadi foto, harga, dan status
+  // stoknya selalu milik unit yang benar-benar ada di toko hari ini.
   const secondPrices = availableInventory
     .filter((u) => u.condition === "second")
     .map((u) => u.selling_price);
@@ -191,7 +90,8 @@ export function LandingContent({
       ? Math.min(...secondPrices)
       : allPrices.length > 0
         ? Math.min(...allPrices)
-        : 0;  const storeAddress =
+        : 0;
+  const storeAddress =
     storeSettings.address ||
     "Paku Jaya, Kec. Serpong Utara, Kota Tangerang Selatan, Banten 15220";
 
@@ -254,102 +154,219 @@ export function LandingContent({
 
   return (
     <div className="bg-paper pb-16">
-      {/* HERO: premium minimal, satu kolom besar di kiri */}
+      {/* HERO: teks di kiri, panel stok nyata di kanan. Tanpa eyebrow dan
+          tanpa carousel model masa depan: foto, harga, dan IMEI di panel
+          kanan adalah unit tersedia pertama dari data yang sama dengan
+          katalog. */}
       <section className="relative overflow-hidden">
-        <div className="mx-auto max-w-5xl px-4 pb-16 pt-16 sm:px-6 lg:pt-24">
-          <p className="rise text-sm font-semibold uppercase tracking-[0.25em] text-muted" style={{ animationDelay: "0ms" }}>
-            {locale === "en" ? "Paku Jaya, Serpong" : "Paku Jaya, Serpong"}
-          </p>
-          <h1
-            className="rise mt-6 max-w-2xl text-5xl font-extrabold leading-[1.02] tracking-tight text-ink md:text-6xl lg:text-7xl"
-            style={{ animationDelay: "80ms" }}
-          >
-            {locale === "en"
-              ? "A phone shop honest about condition."
-              : "Toko HP yang jujur soal kondisinya."}
-          </h1>
-          <p className="rise mt-8 max-w-md text-xl leading-relaxed text-muted" style={{ animationDelay: "160ms" }}>
-            {cheapestSecond > 0
-              ? locale === "en"
-                ? `Second from ${shortIDR(cheapestSecond)}. IMEI on the receipt, plus store warranty.`
-                : `Second mulai ${shortIDR(cheapestSecond)}. IMEI tertulis di nota, plus garansi toko.`
-              : locale === "en"
-                ? "New and second phones with IMEI on the receipt, plus store warranty."
-                : "HP baru dan second dengan IMEI di nota, plus garansi toko."}
-          </p>
-          <div className="rise mt-10 flex flex-wrap gap-4" style={{ animationDelay: "240ms" }}>
-            <ButtonLink
-              href="#stok"
-              size="lg"
-              className="bg-ink px-8 py-4 text-base font-bold text-paper hover:opacity-90"
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-12 lg:px-8 lg:pt-20">
+          <div className="lg:col-span-6">
+            <h1
+              className="rise max-w-xl text-4xl font-extrabold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-6xl"
+              style={{ animationDelay: "80ms" }}
             >
-              {locale === "en" ? "See stock" : "Lihat stok"}
-            </ButtonLink>
-            <ButtonLink
-              href={`/${locale}/trade-in`}
-              size="lg"
-              variant="outline"
-              className="px-8 py-4 text-base font-bold"
-            >
-              <ArrowLeftRight className="h-4 w-4" />
-              {locale === "en" ? "Trade in" : "Tukar tambah"}
-            </ButtonLink>
+              {locale === "en"
+                ? "Second-hand phones you can check yourself at the counter."
+                : "HP second yang kondisinya bisa kamu cek sendiri di konter."}
+            </h1>
+            <p className="rise mt-6 max-w-md text-lg leading-relaxed text-muted" style={{ animationDelay: "160ms" }}>
+              {cheapestSecond > 0
+                ? locale === "en"
+                  ? `Second from ${shortIDR(cheapestSecond)}. IMEI on the receipt, plus store warranty.`
+                  : `Second mulai ${shortIDR(cheapestSecond)}. IMEI tertulis di nota, plus garansi toko.`
+                : locale === "en"
+                  ? "New and second phones with IMEI on the receipt, plus store warranty."
+                  : "HP baru dan second dengan IMEI di nota, plus garansi toko."}
+            </p>
+            <div className="rise mt-8 flex flex-wrap gap-4" style={{ animationDelay: "240ms" }}>
+              <ButtonLink
+                href="#pilihan"
+                size="lg"
+                className="bg-ink px-8 py-4 text-base font-bold text-paper hover:opacity-90"
+              >
+                {locale === "en" ? "See today's picks" : "Lihat pilihan hari ini"}
+              </ButtonLink>
+              <ButtonLink
+                href={`/${locale}/trade-in`}
+                size="lg"
+                variant="outline"
+                className="px-8 py-4 text-base font-bold"
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+                {locale === "en" ? "Trade in" : "Tukar tambah"}
+              </ButtonLink>
+            </div>
+            <div className="rise mt-10 flex flex-wrap gap-8 border-t border-dashed border-line pt-5" style={{ animationDelay: "300ms" }}>
+              <div>
+                <p className="text-xl font-extrabold text-ink">{availableInventory.length}</p>
+                <p className="text-xs text-muted">
+                  {locale === "en" ? "units ready today" : "unit ready hari ini"}
+                </p>
+              </div>
+              {brandCount > 0 && (
+                <div>
+                  <p className="text-xl font-extrabold text-ink">{brandCount}</p>
+                  <p className="text-xs text-muted">
+                    {locale === "en" ? "brands on the shelf" : "merek di rak"}
+                  </p>
+                </div>
+              )}
+              <div>
+                <p className="text-lg font-extrabold text-ink">
+                  {locale === "en" ? "Store warranty" : "Garansi toko"}
+                </p>
+                <p className="text-xs text-muted">
+                  {locale === "en" ? "stated on the receipt" : "tertulis di nota"}
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div className="rise mx-auto mt-8 max-w-5xl px-4 sm:px-6 lg:mt-12" style={{ animationDelay: "200ms" }}>
-          <HeroCarousel slides={heroSlides} locale={locale} />
+          <div className="lg:col-span-6">
+            {featuredItem ? (
+              <div className="rounded-xl border border-dashed border-line bg-card p-5 shadow-[0_8px_24px_rgba(16,24,40,0.08)]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-sm font-extrabold text-ink">
+                    {locale === "en" ? "Ready at the counter today" : "Ready di konter hari ini"}
+                  </h2>
+                  <span className="stamp-imei">
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    IMEI ****{featuredItem.imeiTail}
+                  </span>
+                </div>
+                <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-lg bg-paper">
+                  {featuredItem.images[0] ? (
+                    <Image
+                      src={featuredItem.images[0]}
+                      alt={`${featuredItem.brand} ${featuredItem.modelName} di etalase At Cell`}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 50vw"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <BrandPhotoFallback brand={featuredItem.brand} locale={locale} />
+                  )}
+                </div>
+                <p className="mt-2 text-xs text-muted">
+                  {featuredItem.secondPhoto
+                    ? locale === "en"
+                      ? "Photo of a second-hand unit from the shop shelf"
+                      : "Foto unit second dari rak toko"
+                    : locale === "en"
+                      ? "Catalog photo of this model"
+                      : "Foto katalog model ini"}
+                </p>
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-lg font-extrabold text-ink">
+                      {featuredItem.brand} {featuredItem.modelName}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {featuredItem.condition === "new"
+                        ? locale === "en" ? "New, sealed" : "Baru, segel"
+                        : locale === "en" ? "Second, checked at the counter" : "Second, sudah dicek di konter"}
+                    </p>
+                  </div>
+                  <p className="text-2xl font-extrabold tracking-tight text-ink">
+                    {formatIDR(featuredItem.price)}
+                  </p>
+                </div>
+                <ButtonLink
+                  href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
+                    `Halo At Cell, saya mau tanya stok ${featuredItem.brand} ${featuredItem.modelName} seharga ${formatIDR(featuredItem.price)}. Masih ada?`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  variant="wa"
+                  className="mt-4 w-full sm:w-auto"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  {locale === "en" ? "Ask about this unit" : "Tanya unit ini"}
+                </ButtonLink>
+                {curatedItems.length > 1 && (
+                  <ul className="mt-5 divide-y divide-line border-t border-line">
+                    {curatedItems.slice(1).map((item) => (
+                      <li key={item.unitId} className="flex items-center justify-between gap-3 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-ink">
+                            {item.brand} {item.modelName}
+                          </p>
+                          <p className="text-xs text-muted">
+                            {item.condition === "new"
+                              ? locale === "en" ? "New, sealed" : "Baru, segel"
+                              : locale === "en" ? "Second, checked at the counter" : "Second, sudah dicek di konter"}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <p className="font-mono text-sm font-bold text-ink">
+                            {formatIDR(item.price)}
+                          </p>
+                          <a
+                            href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
+                              `Halo At Cell, saya mau tanya stok ${item.brand} ${item.modelName} seharga ${formatIDR(item.price)}. Masih ada?`
+                            )}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={
+                              locale === "en"
+                                ? `Ask about ${item.brand} ${item.modelName} on WhatsApp`
+                                : `Tanya ${item.brand} ${item.modelName} via WhatsApp`
+                            }
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-wa-deep text-white hover:brightness-95"
+                          >
+                            <MessageCircle className="h-4 w-4" />
+                          </a>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-line bg-card p-6">
+                <p className="text-sm font-extrabold text-ink">
+                  {locale === "en" ? "No ready units right now" : "Belum ada unit ready hari ini"}
+                </p>
+                <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted">
+                  {locale === "en"
+                    ? "Ask on WhatsApp. New stock arrives often, and trade-ins land on the shelf after checking."
+                    : "Tanya lewat WhatsApp. Stok baru sering masuk, dan unit tukar tambah naik ke etalase setelah dicek."}
+                </p>
+              </div>
+            )}
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              {locale === "en"
+                ? "Prices and stock are counted from units in the shop when this page opens. Confirm on WhatsApp before coming in."
+                : "Harga dan stok dihitung dari unit yang ada di toko saat halaman dibuka. Konfirmasi lewat WhatsApp sebelum datang."}
+            </p>
+          </div>
         </div>
       </section>
 
-      <BrandMarquee
-        locale={locale}
-        selected={selectedBrand}
-        onSelect={setSelectedBrand}
-      />
+      <BrandMarquee locale={locale} />
 
-      {/* ETALASE */}
-      <section id="stok" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-12 sm:px-6 lg:px-8">
+      {/* PILIHAN HARI INI: kurasi beranda, bukan duplikat katalog. Filter,
+          pencarian, dan urutan tetap hanya ada di halaman katalog. */}
+      <section id="pilihan" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-12 sm:px-6 lg:px-8">
         <Reveal>
           <h2 className="max-w-xl text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-            {locale === "en" ? "Take one home today" : "Bisa dibawa pulang hari ini"}
+            {locale === "en" ? "Today's picks" : "Pilihan hari ini"}
           </h2>
           <p className="mt-2 max-w-xl text-sm text-muted">
             {availableInventory.length} {locale === "en" ? "units in store, price includes store warranty" : "unit ada di toko, harga termasuk garansi toko"}
           </p>
         </Reveal>
-        {searchQuery.trim() !== "" && (
-          <p className="mt-1 text-[13px] font-bold text-accent-deep" role="status">
-            {locale === "en"
-              ? `Showing ${catalogList.length} result${catalogList.length === 1 ? "" : "s"} for "${searchQuery.trim()}"`
-              : `Menampilkan ${catalogList.length} unit untuk "${searchQuery.trim()}"`}
-          </p>
-        )}
 
-        <div className="mt-5">
-          <StockFilter
-            locale={locale}
-            search={searchQuery}
-            onSearchChange={setSearchQuery}
-            brand={selectedBrand}
-            onBrandChange={setSelectedBrand}
-            condition={selectedCondition}
-            onConditionChange={setSelectedCondition}
-            sort={sortOrder}
-            onSortChange={setSortOrder}
-            searchId="stok-search"
-          />
-        </div>
-
-        {catalogList.length === 0 ? (
+        {curatedItems.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-line bg-card px-4 py-14 text-center">
             <p className="text-sm font-bold text-ink">
-              {locale === "en" ? "No matching phones" : "Tidak ada HP yang cocok"}
+              {locale === "en" ? "No ready units right now" : "Belum ada unit ready hari ini"}
             </p>
             <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted">
               {locale === "en"
-                ? "Try another keyword, or ask on WhatsApp. New stock arrives often."
-                : "Coba kata kunci lain, atau tanya via WhatsApp. Stok baru sering masuk."}
+                ? "Ask on WhatsApp. New stock arrives often."
+                : "Tanya via WhatsApp. Stok baru sering masuk."}
             </p>
             <a
               href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
@@ -363,8 +380,8 @@ export function LandingContent({
             </a>
           </div>
         ) : (
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {catalogList.map((item) => (
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {curatedItems.map((item) => (
               <ProductCard key={item.unitId} item={item} locale={locale} waNumber={waNumber} />
             ))}
           </div>
@@ -420,23 +437,7 @@ export function LandingContent({
                 ? "Bring it to the counter. We check it first and quote the cost before any work starts."
                 : "Bawa ke konter. Kami cek dulu dan kasih tahu biayanya sebelum dikerjakan."}
             </p>
-            <form onSubmit={handleTrackSubmit} className="mt-5 flex flex-col gap-2">
-              <label htmlFor="hero-ticket" className="text-xs font-bold text-ink">
-                {locale === "en" ? "Receipt code" : "Kode nota servis"}
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Input
-                  id="hero-ticket"
-                  value={ticketQuery}
-                  onChange={(e) => setTicketQuery(e.target.value)}
-                  placeholder={TICKET_CODE_EXAMPLE}
-                  className="h-10 flex-1 font-mono text-xs uppercase"
-                />
-                <Button type="submit" className="h-10 shrink-0">
-                  {locale === "en" ? "Track" : "Lacak"}
-                </Button>
-              </div>
-            </form>
+            <TicketTrackForm locale={locale} />
             <Link
               href={`/${locale}/warranty`}
               className="mt-4 inline-flex items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
@@ -543,7 +544,7 @@ export function LandingContent({
       </section>
 
       <div id="ulasan" className="scroll-mt-24">
-        <ReviewsSection
+        <ReviewsSectionLazy
           locale={locale}
           mapsUrl={storeSettings.maps_url || "https://maps.app.goo.gl/8Qbpvqs6FwihDrk7A"}
         />

@@ -1,9 +1,7 @@
-"use client";
-
 import React from "react";
-import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
-import { cleanWaNumber } from "@/lib/wa";
+import type { StoreSettings } from "@/types";
+import { WaCta } from "@/components/public/wa-cta";
 import { ButtonLink } from "@/components/button-link";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -16,12 +14,20 @@ import {
 } from "lucide-react";
 import { StoreMap } from "@/components/public/store-map";
 
-export function ContactContent({ locale }: { locale: Locale }) {
-  const { storeSettings } = useStore();
-  const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
-  const waLink = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-    locale === "en" ? "Hello At Cell, I want to ask something." : "Halo At Cell, saya mau tanya."
-  )}`;
+export function ContactContent({
+  locale,
+  storeSettings,
+}: {
+  locale: Locale;
+  // Pengaturan toko dikirim server component dari snapshot publik.
+  // Tombol WhatsApp tetap island client (WaCta) yang membaca nomor terbaru
+  // dari store; teks nomor di kartu ini adalah nilai snapshot yang sama.
+  storeSettings: StoreSettings;
+}) {
+  const waMessage =
+    locale === "en"
+      ? "Hello At Cell, I want to ask something."
+      : "Halo At Cell, saya mau tanya.";
 
   // Nomor telepon dan tautan peta keduanya opsional di pengaturan toko. Kalau
   // tidak diisi, halaman tidak boleh memancarkan tautan yang tidak bisa
@@ -61,10 +67,7 @@ export function ContactContent({ locale }: { locale: Locale }) {
                     : "Untuk stok, booking, garansi, dan status servis. Dibalas di jam toko."}
                 </p>
               </div>
-              <ButtonLink href={waLink} target="_blank" rel="noreferrer" variant="wa">
-                <MessageCircle className="h-4 w-4" />
-                Chat WhatsApp
-              </ButtonLink>
+              <WaCta message={waMessage} label="Chat WhatsApp" />
             </CardContent>
           </Card>
           <Card>
@@ -101,10 +104,11 @@ export function ContactContent({ locale }: { locale: Locale }) {
                   {locale === "en" ? "Call the shop" : "Telepon toko"}
                 </ButtonLink>
               ) : (
-                <ButtonLink href={waLink} target="_blank" rel="noreferrer" variant="outline">
-                  <MessageCircle className="h-4 w-4" />
-                  {locale === "en" ? "Ask on WhatsApp" : "Tanya lewat WhatsApp"}
-                </ButtonLink>
+                <WaCta
+                  message={waMessage}
+                  variant="outline"
+                  label={locale === "en" ? "Ask on WhatsApp" : "Tanya lewat WhatsApp"}
+                />
               )}
             </CardContent>
           </Card>

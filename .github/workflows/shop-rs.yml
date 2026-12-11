@@ -1,0 +1,41 @@
+name: Shop Rust pilot
+
+# Workflow ini sengaja aditif dan bukan required check, sama seperti
+# ops-go.yml: gate wajib repo tetap untuk aplikasi Next.
+
+on:
+  push:
+    paths:
+      - "services/shop-rs/**"
+      - ".github/workflows/shop-rs.yml"
+  pull_request:
+    paths:
+      - "services/shop-rs/**"
+      - ".github/workflows/shop-rs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt, clippy
+      - name: cargo fmt
+        working-directory: services/shop-rs
+        run: cargo fmt --check
+      - name: cargo clippy
+        working-directory: services/shop-rs
+        run: cargo clippy --all-targets -- -D warnings
+      - name: cargo test
+        working-directory: services/shop-rs
+        run: cargo test
+      - name: benchmark paritas
+        working-directory: services/shop-rs
+        run: cargo run --release --bin shop-bench

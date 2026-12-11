@@ -4,7 +4,8 @@ import Link from "next/link";
 import "./globals.css";
 import { PublicNavbar } from "@/components/public/navbar";
 import { PublicFooter } from "@/components/public/footer";
-import { LiveChatWidget } from "@/components/chat/live-chat-widget";
+import { LiveChatLazy } from "@/components/chat/live-chat-lazy";
+import { getServerPublicSnapshot } from "@/lib/public-settings-server";
 import { ErrorState } from "@/components/error-state";
 import { RootProviders, htmlClass, bodyClass } from "@/components/root-shell";
 import { getPublicImageUrls } from "@/lib/actions/public";
@@ -31,7 +32,7 @@ import type { Locale } from "@/lib/translations";
  *
  * Layout yang dipakai di dalam adalah komponen publik yang sama dengan
  * halaman lain, bukan tampilan baru: PublicNavbar, PublicFooter,
- * LiveChatWidget, dan hero ErrorState milik src/app/not-found.tsx.
+ * LiveChatLazy, dan hero ErrorState milik src/app/not-found.tsx.
  */
 
 /*
@@ -70,6 +71,7 @@ const NOT_FOUND_PHOTO = "products/iphone-duo.jpg";
 export async function NotFoundPage({ locale }: { locale: Locale }) {
   const imageUrls = await getPublicImageUrls();
   const photo = imageUrls[NOT_FOUND_PHOTO] ?? `/${NOT_FOUND_PHOTO}`;
+  const footerSettings = (await getServerPublicSnapshot()).storeSettings;
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
@@ -103,8 +105,8 @@ export async function NotFoundPage({ locale }: { locale: Locale }) {
           }
         />
       </main>
-      <PublicFooter locale={locale} />
-      <LiveChatWidget />
+      <PublicFooter locale={locale} storeSettings={footerSettings} />
+      <LiveChatLazy />
     </div>
   );
 }

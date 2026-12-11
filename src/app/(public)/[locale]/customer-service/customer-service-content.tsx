@@ -1,81 +1,29 @@
-"use client";
-
-import React, { useState } from "react";
-import { useStore } from "@/context/store-context";
+import React from "react";
 import { Locale } from "@/lib/translations";
-import { cleanWaNumber } from "@/lib/wa";
-import { Button } from "@/components/ui/button";
+import type { StoreSettings } from "@/types";
+import { WaCta } from "@/components/public/wa-cta";
+import { CustomerServiceForm } from "@/components/public/customer-service-form";
 import { ButtonLink } from "@/components/button-link";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   MessageCircle,
   Phone,
   Store,
   Clock,
   ChevronDown,
-  Send,
 } from "lucide-react";
 
-const TOPICS_ID = ["Garansi", "Stok HP", "Servis", "Trade-in", "Lainnya"];
-const TOPICS_EN = ["Warranty", "Stock", "Repair", "Trade-in", "Other"];
-
-export function CustomerServiceContent({ locale }: { locale: Locale }) {
-  const { storeSettings } = useStore();
-  const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
-  const topics = locale === "en" ? TOPICS_EN : TOPICS_ID;
-
-  const [name, setName] = useState("");
-  const [topic, setTopic] = useState(topics[0]);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-
-  const sendViaWa = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !message.trim()) {
-      setError(
-        locale === "en"
-          ? "Fill in your name and message first so we can reply properly."
-          : "Isi nama dan pesan dulu supaya kami bisa balas dengan benar."
-      );
-      return;
-    }
-    setError("");
-    const text =
-      locale === "en"
-        ? `Hello At Cell, I am ${name.trim()}.\nTopic: ${topic}\n${message.trim()}`
-        : `Halo At Cell, saya ${name.trim()}.\nTopik: ${topic}\n${message.trim()}`;
-    window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(text)}`, "_blank");
-  };
-
-  const channels = [
-    {
-      icon: MessageCircle,
-      title: "WhatsApp",
-      value: storeSettings.whatsapp_number,
-      desc:
-        locale === "en"
-          ? "Fastest reply during store hours, usually within minutes."
-          : "Balasan tercepat di jam toko, biasanya dalam hitungan menit.",
-      href: `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-        locale === "en" ? "Hello At Cell, I want to ask something." : "Halo At Cell, saya mau tanya."
-      )}`,
-      action: locale === "en" ? "Chat now" : "Chat sekarang",
-      wa: true,
-    },
-    {
-      icon: Phone,
-      title: locale === "en" ? "Phone" : "Telepon",
-      value: storeSettings.phone_number,
-      desc:
-        locale === "en"
-          ? "For urgent matters such as pickup timing and claim status."
-          : "Untuk hal mendesak seperti jadwal ambil dan status klaim.",
-      href: `tel:${(storeSettings.phone_number || "").replace(/[^+\d]/g, "")}`,
-      action: locale === "en" ? "Call the shop" : "Telepon toko",
-      wa: false,
-    },
-  ];
+export function CustomerServiceContent({
+  locale,
+  storeSettings,
+}: {
+  locale: Locale;
+  // Pengaturan toko dikirim server component dari snapshot publik. Form
+  // kirim pesan adalah island client terpisah (CustomerServiceForm) karena
+  // satu-satunya bagian halaman yang membutuhkan state browser.
+  storeSettings: StoreSettings;
+}) {
+  const phoneHref = `tel:${(storeSettings.phone_number || "").replace(/[^+\d]/g, "")}`;
 
   const faqs = (
     locale === "en"
@@ -152,15 +100,16 @@ export function CustomerServiceContent({ locale }: { locale: Locale }) {
                     : "Balasan tercepat di jam toko, biasanya dalam hitungan menit."}
                 </p>
               </div>
-              <ButtonLink
-                href={channels[0].href}
-                target="_blank"
-                rel="noreferrer"
-                variant="wa"
+              <WaCta
                 className="shrink-0"
-              >
-                {channels[0].action}
-              </ButtonLink>
+                withIcon={false}
+                message={
+                  locale === "en"
+                    ? "Hello At Cell, I want to ask something."
+                    : "Halo At Cell, saya mau tanya."
+                }
+                label={locale === "en" ? "Chat now" : "Chat sekarang"}
+              />
             </CardContent>
           </Card>
           <Card>
@@ -168,16 +117,22 @@ export function CustomerServiceContent({ locale }: { locale: Locale }) {
               <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent-soft">
                 <Phone className="h-5 w-5 text-accent-deep" strokeWidth={1.75} />
               </span>
-              <p className="mt-3 text-[15px] font-extrabold text-ink">{channels[1].title}</p>
-              <p className="font-mono text-sm font-bold text-ink">{channels[1].value}</p>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted">{channels[1].desc}</p>
+              <p className="mt-3 text-[15px] font-extrabold text-ink">
+                {locale === "en" ? "Phone" : "Telepon"}
+              </p>
+              <p className="font-mono text-sm font-bold text-ink">{storeSettings.phone_number}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                {locale === "en"
+                  ? "For urgent matters such as pickup timing and claim status."
+                  : "Untuk hal mendesak seperti jadwal ambil dan status klaim."}
+              </p>
               <ButtonLink
-                href={channels[1].href}
+                href={phoneHref}
                 variant="outline"
                 size="sm"
                 className="mt-3"
               >
-                {channels[1].action}
+                {locale === "en" ? "Call the shop" : "Telepon toko"}
               </ButtonLink>
             </CardContent>
           </Card>
@@ -232,76 +187,7 @@ export function CustomerServiceContent({ locale }: { locale: Locale }) {
             ? "Arrange your question below so the counter can answer in one reply."
             : "Susun pertanyaan di bawah supaya konter bisa jawab dalam sekali balas."}
         </p>
-        <form onSubmit={sendViaWa} className="mt-4 rounded-xl border border-line bg-card p-5 sm:p-6">
-          <div className="grid grid-cols-1 gap-4">
-            <div className="flex flex-col gap-2">
-              <label htmlFor="cs-name" className="text-xs font-bold text-ink">
-                {locale === "en" ? "Your name" : "Nama Anda"}
-              </label>
-              <Input
-                id="cs-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={locale === "en" ? "e.g. Rizky" : "mis. Rizky"}
-                autoComplete="name"
-                className="h-10"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <span id="cs-topic-label" className="text-xs font-bold text-ink">
-                {locale === "en" ? "Topic" : "Topik"}
-              </span>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="cs-topic-label">
-                {topics.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setTopic(t)}
-                    aria-pressed={topic === t}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                      topic === t
-                        ? "bg-accent text-white"
-                        : "border border-line bg-card text-muted hover:border-accent hover:text-ink"
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="cs-message" className="text-xs font-bold text-ink">
-                {locale === "en" ? "Message" : "Pesan"}
-              </label>
-              <textarea
-                id="cs-message"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={4}
-                placeholder={
-                  locale === "en"
-                    ? "e.g. Is the second iPhone 13 with IMEI ending 1029 still available?"
-                    : "mis. iPhone 13 second IMEI belakang 1029 masih ada?"
-                }
-                className="w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
-              />
-              <p className="text-[11px] text-muted">
-                {locale === "en"
-                  ? "Include the model name and IMEI tail for stock questions, or the ticket code for repairs."
-                  : "Cantumkan nama model dan ekor IMEI untuk tanya stok, atau kode tiket untuk servis."}
-              </p>
-            </div>
-          </div>
-          {error !== "" && (
-            <p role="alert" className="mt-3 rounded-lg bg-bad-bg px-3 py-2 text-[13px] font-bold text-bad">
-              {error}
-            </p>
-          )}
-          <Button type="submit" variant="wa" className="mt-4">
-            <Send className="h-4 w-4" />
-            {locale === "en" ? "Send via WhatsApp" : "Kirim via WhatsApp"}
-          </Button>
-        </form>
+        <CustomerServiceForm locale={locale} />
 
         <h2 className="mt-10 text-2xl font-extrabold tracking-tight text-ink">
           {locale === "en" ? "Asked often" : "Sering ditanyakan"}

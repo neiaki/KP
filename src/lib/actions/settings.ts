@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidatePublicSnapshotCache } from "@/lib/public-snapshot-cache";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { storeSettings } from "@/db/schema";
@@ -9,7 +10,7 @@ import {
   type StoreSettingsUpdateInput,
 } from "@/lib/validations";
 import type { StoreSettings } from "@/types";
-import { backendOffline, fail, ok, requireRole, requireWriteAccess, type ActionResult } from "./_helpers";
+import { backendOffline, fail, ok, pesanValidasiDariIssues, requireRole, requireWriteAccess, type ActionResult } from "./_helpers";
 import { getPublicStoreSettings } from "./public";
 import { mapStoreSettings } from "./_mappers";
 
@@ -28,7 +29,7 @@ export async function updateStoreSettings(
   const guard = await requireRole(["admin"]);
   if ("error" in guard) return fail(guard.error);
   const parsed = storeSettingsUpdateSchema.safeParse(raw);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Input tidak valid.");
+  if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));
   const db = getDb();
   if (!db) return backendOffline();
   const v = parsed.data;
@@ -56,10 +57,11 @@ export async function updateStoreSettings(
       })
       .where(eq(storeSettings.id, 1))
       .returning();
-    if (!updated) return fail("Pengaturan toko tidak ditemukan.");
+    if (!updated) return fail("Pengaturan toko belum tersedia. Muat ulang halaman, kalau tetap tampil hubungi pengelola server.");
     revalidatePath("/id", "layout");
     revalidatePath("/en", "layout");
     revalidatePath("/portal/settings");
+    invalidatePublicSnapshotCache();
     return ok(mapStoreSettings(updated));
   } catch {
     return fail("Gagal menyimpan pengaturan toko. Coba lagi.");
