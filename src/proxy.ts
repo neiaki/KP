@@ -54,7 +54,7 @@ export async function proxy(request: NextRequest) {
    * Tidak pernah menyinggung nilai environment atau rahasia.
    */
   const withSecurityHeaders = (res: NextResponse) => {
-<    // Redirect tidak boleh di-cache per-URL oleh browser/proxy: tujuan
+    // Redirect tidak boleh di-cache per-URL oleh browser/proxy: tujuan
     // redirect guard bergantung sesi, dan URL yang sama harus selalu
     // dievaluasi ulang.
     if (res.status >= 300 && res.status < 400) {

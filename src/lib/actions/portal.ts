@@ -219,6 +219,13 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
   );
   if (!settingsResult.ok) return fail(settingsResult.error);
 
+  // Penanda eksplisit bila snapshot menyentuh batas query: UI memperingatkan
+  // bahwa daftar ini mungkin tidak lengkap, alih-alih terlihat hilang sebab.
+  const truncated =
+    productsResult.data.length >= 500 ||
+    unitsResult.data.length >= 1000 ||
+    transactionsResult.data.length >= 500 ||
+    ticketsResult.data.length >= 500;
   return ok(
     assemblePortalSnapshot({
       profile: guard.profile,
@@ -228,6 +235,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
       transactionRows: visibleTransactionRows,
       serviceTicketRows: ticketRows,
       profileRows,
+      truncated,
     })
   );
 }

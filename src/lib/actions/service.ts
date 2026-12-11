@@ -130,6 +130,7 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
           sparepart: serviceTickets.sparepartFee,
           labor: serviceTickets.laborFee,
           technician: serviceTickets.technicianId,
+          breakdown: serviceTickets.costBreakdown,
         })
         .from(serviceTickets)
         .where(eq(serviceTickets.id, v.ticketId))
@@ -212,7 +213,7 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
             error: "Rincian biaya harus berjumlah sama dengan biaya sparepart dan jasa.",
           } as const;
         }
-<      } else if (v.sparepartFee !== undefined || v.laborFee !== undefined) {
+      } else if (v.sparepartFee !== undefined || v.laborFee !== undefined) {
         // Fee berubah tanpa rincian baru: rincian tersimpan bisa basi dan
         // akan tercetak di nota dengan angka lama. Tolak sampai rincian
         // dikirim ulang yang cocok dengan fee efektif.

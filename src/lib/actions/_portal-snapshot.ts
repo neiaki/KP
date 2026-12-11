@@ -22,6 +22,8 @@ export type PortalSnapshot = {
   transactions: Transaction[];
   serviceTickets: ServiceTicket[];
   profiles: Profile[];
+  /** True bila snapshot menyentuh batas query (daftar mungkin terpotong). */
+  truncated?: boolean;
 };
 
 type ProductDbRow = {
@@ -85,6 +87,7 @@ export function assemblePortalSnapshot(input: {
   transactionRows: TransactionRow[];
   serviceTicketRows: ServiceTicketDbRow[];
   profileRows: ProfileDbRow[];
+  truncated?: boolean;
 }): PortalSnapshot {
   const isCustomer = input.profile.role === "customer";
   // Email pelanggan adalah alamat sintetis internal yang dipakai Supabase Auth.
@@ -101,5 +104,6 @@ export function assemblePortalSnapshot(input: {
     transactions: input.transactionRows.map((row) => mapTransaction(row, !isCustomer)),
     serviceTickets: input.serviceTicketRows.map(mapSupabaseServiceTicket),
     profiles: isCustomer ? [profile] : input.profileRows.map(mapProfile),
+    truncated: input.truncated ?? false,
   };
 }

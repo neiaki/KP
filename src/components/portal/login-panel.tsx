@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Input } from "@/components/ui/input";
 import { signInWithUsername } from "@/lib/actions/auth";
 import { defaultPortalPath } from "@/lib/access";
@@ -84,6 +85,11 @@ export function LoginPanel({ locale }: { locale: Locale }) {
   const [selectedRole, setSelectedRole] = useState<UserRole>("admin");
   const [mounted, setMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Token Turnstile berlaku sekali pakai. Epoch berubah sesudah percobaan
+  // gagal supaya widget di-remount dan meminta token baru, bukan memakai
+  // token yang sudah habis.
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileEpoch, setTurnstileEpoch] = useState(0);
   const [loginError, setLoginError] = useState<string | null>(null);
   const frame = useRef<number>(0);
 
@@ -116,9 +122,16 @@ export function LoginPanel({ locale }: { locale: Locale }) {
     if (isLiveBackend) {
       setSubmitting(true);
       try {
-        const result = await signInWithUsername(username, password, phone);
+        const result = await signInWithUsername(
+          username,
+          password,
+          phone,
+          turnstileToken ?? undefined,
+        );
         if (!result.ok) {
           setLoginError(result.error);
+          setTurnstileToken(null);
+          setTurnstileEpoch((value) => value + 1);
           return;
         }
         router.push(
@@ -233,6 +246,12 @@ export function LoginPanel({ locale }: { locale: Locale }) {
           className="h-11 bg-paper text-sm placeholder:text-muted"
         />
       </div>
+
+      <TurnstileWidget
+        key={turnstileEpoch}
+        siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+        onToken={setTurnstileToken}
+      />
 
       <Button type="submit" disabled={submitting} className="h-11 w-full gap-2 text-sm">
         <LogIn className="h-4 w-4" />

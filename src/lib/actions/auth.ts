@@ -19,6 +19,7 @@ import {
   wouldLeaveNoAdmin,
 } from "@/lib/validations";
 import { pickClientIp } from "@/lib/client-ip";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import { consumeCredentialAttempt, consumeRateLimit } from "@/lib/rate-limit";
 import { deriveUsernameFromEmail } from "@/lib/username";
 import { normalizePhoneNumber } from "@/lib/wa";
@@ -79,7 +80,8 @@ async function throttleCredential(identifier: string): Promise<string | null> {
 export async function signInWithUsername(
   username: string,
   password: string,
-  phone?: string
+  phone?: string,
+  turnstileToken?: string
 ): Promise<ActionResult<{ role: UserRole; redirectTo: string }>> {
   const writeGate = requireWriteAccess();
   if ("error" in writeGate) return fail(writeGate.error);
@@ -89,6 +91,13 @@ export async function signInWithUsername(
     // internal tidak dibocorkan ke pemanggil anonim sebelum throttle.
     return fail("Username atau kata sandi salah.");
   }
+  // Pemeriksa manusia (Turnstile) dipotong paling awal bila secret
+  // Cloudflare terpasang: bot murah berhenti di sini sebelum ia bisa
+  // menghabiskan kuota throttle atau memicu query profil apa pun.
+  // Tanpa secret (demo lokal dan pilot sebelum kunci dipasang),
+  // verifikasi dilewati di dalam verifyTurnstileToken.
+  const turnstile = await verifyTurnstileToken(turnstileToken);
+  if (!turnstile.ok) return fail(turnstile.error);
   // Throttle dipotong sebelum validasi format dan sebelum query profil, jadi
   // setiap permintaan yang sampai ke sini memotong satu kuota, apa pun hasilnya.
   // Kuncinya IP + username, jadi penyerang hanya mengunci dirinya sendiri.
