@@ -23,6 +23,16 @@ import {
 } from "@/lib/shop";
 import { noUnitSectionCopy, soldOutSectionCopy } from "@/lib/catalogue-notify";
 
+// Kartu dibungkus memo di titik impor katalog saja. Item kartu berasal
+// dari daftar dasar yang sudah dimemo per snapshot data dan hanya
+// disalin array-nya oleh filter dan urut, jadi referensi item stabil
+// antar ketikan. Tanpa memo, setiap ketikan pencarian membangun ulang
+// seluruh badan kartu padahal himpunan hasilnya sering tidak berubah.
+// Definisi komponen sendiri tidak diubah karena landing memakainya
+// dari server component.
+const MemoProductCard = React.memo(ProductCard);
+const MemoNotifyCard = React.memo(NotifyCard);
+
 export function CatalogContent({ locale }: { locale: Locale }) {
   const { products, inventoryUnits, storeSettings } = useStore();
   const searchParams = useSearchParams();
@@ -162,7 +172,9 @@ export function CatalogContent({ locale }: { locale: Locale }) {
   const setSelectedCondition = (nilai: string) => setFilter("cond", nilai, "all");
   const setSortOrder = (nilai: SortOrder) => setFilter("sort", nilai, "newest");
 
-  const noUnitCopy = noUnitSectionCopy(locale);
+  // Objek copy dimemo per locale. Tanpa ini memo NotifyCard tidak
+  // pernah mengenai sasaran karena copy selalu objek baru tiap render.
+  const noUnitCopy = React.useMemo(() => noUnitSectionCopy(locale), [locale]);
 
   // Kartu dasar dibangun sekali per snapshot data, bukan sekali per
   // ketikan. Draf pencarian berubah tiap tombol, dan daftar ini hanya
@@ -221,7 +233,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
     deferredSearch,
     sortOrder,
   ]);
-  const soldOutCopy = soldOutSectionCopy(locale);
+  const soldOutCopy = React.useMemo(() => soldOutSectionCopy(locale), [locale]);
 
   return (
     <div className="bg-paper">
@@ -268,7 +280,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => (
-              <ProductCard key={item.unitId} item={item} locale={locale} waNumber={cleanWa} />
+              <MemoProductCard key={item.unitId} item={item} locale={locale} waNumber={cleanWa} />
             ))}
           </div>
         )}
@@ -286,7 +298,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
             </p>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {soldOutProducts.map((p) => (
-                <NotifyCard
+                <MemoNotifyCard
                   key={p.id}
                   product={p}
                   locale={locale}
@@ -312,7 +324,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
             </p>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {newProducts.map((p) => (
-                <NotifyCard
+                <MemoNotifyCard
                   key={p.id}
                   product={p}
                   locale={locale}

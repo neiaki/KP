@@ -111,7 +111,13 @@ test("kedua halaman publik memakai satu sumber copy untuk model tanpa unit", () 
   // Bukan sekadar memanggil helper-nya: kalau halaman menimpa hasilnya,
   // katalog dan beranda bisa diam-diam tampil beda lagi.
   for (const source of PUBLIK) {
-    assert.match(source, /const noUnitCopy = noUnitSectionCopy\(locale\);/);
+    // Katalog membungkusnya dengan useMemo supaya memo kartu mengenai
+    // sasaran. Yang dikunci di sini tetap sumber tunggalnya, yaitu
+    // helper yang sama, bukan bentuk pembungkusnya.
+    assert.match(
+      source,
+      /const noUnitCopy = (React\.useMemo\(\(\) => )?noUnitSectionCopy\(locale\)/
+    );
     assert.match(source, /copy=\{noUnitCopy\}/);
   }
   // Badge dibaca dari copy yang diteruskan, bukan ditulis ulang per halaman.
