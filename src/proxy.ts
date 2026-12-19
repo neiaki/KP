@@ -231,10 +231,14 @@ export async function proxy(request: NextRequest) {
         return withCsp(redirect);
       }
     } else {
-      // Refresh sesi untuk halaman publik. Kegagalan (mis. GoTrue sedang
-      // down) tidak boleh menjatuhkan halaman; request berikutnya mencoba lagi.
+      // Refresh sesi untuk halaman publik. Hasilnya memang tidak dipakai
+      // di cabang ini, yang dibutuhkan hanya efek samping refresh cookie
+      // oleh getSession. getClaims membayar verifikasi JWT dari JWKS yang
+      // hasilnya dibuang, jadi cabang publik tidak perlu membayarnya.
+      // Kegagalan (mis. GoTrue sedang down) tidak boleh menjatuhkan
+      // halaman; request berikutnya mencoba lagi.
       try {
-        await supabase.auth.getClaims();
+        await supabase.auth.getSession();
       } catch {
         /* abaikan, halaman publik tetap tampil */
       }
