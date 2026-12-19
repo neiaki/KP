@@ -27,7 +27,6 @@ import type { UserRole } from "@/types";
 import {
   backendOffline,
   fail,
-  getCurrentProfile,
   ok,
   pesanValidasiDariIssues,
   requireRole,
@@ -147,7 +146,7 @@ export async function signInWithUsername(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data: authData, error } = await supabase.auth.signInWithPassword({
     email: row.email,
     password,
   });
@@ -158,22 +157,35 @@ export async function signInWithUsername(
     await supabase.auth.signOut();
     return fail("Username atau kata sandi salah.");
   }
-  const profile = await getCurrentProfile();
-  if (!profile) {
+  // Role dibaca untuk id user yang barusan login, dari hasil signIn itu
+  // sendiri. Mengambil role langsung dari lookup username di atas tidak
+  // dipakai karena ikatan identitasnya harus ke sesi yang terverifikasi,
+  // bukan ke baris yang dicari lewat username. Cara lama memanggil
+  // getCurrentProfile yang membayar satu getUser jaringan lagi plus
+  // select bintang, padahal id dan sesi yang sama sudah ada di tangan.
+  const { data: profileRow } = authData.user
+    ? await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", authData.user.id)
+        .maybeSingle()
+    : { data: null };
+  if (!profileRow) {
     // Kredensial valid tanpa profil: cabut sesi yatim sebelum gagal (AUTH-08).
     await supabase.auth.signOut();
     return fail("Username atau kata sandi salah.");
   }
+  const role = profileRow.role as UserRole;
   const redirectTo =
-    profile.role === "admin"
+    role === "admin"
       ? "/portal/dashboard"
-      : profile.role === "sales"
+      : role === "sales"
         ? "/portal/pos"
-        : profile.role === "technician"
+        : role === "technician"
           ? "/portal/service"
           : "/portal/account";
   revalidatePath("/portal", "layout");
-  return ok({ role: profile.role, redirectTo });
+  return ok({ role, redirectTo });
 }
 
 /**
