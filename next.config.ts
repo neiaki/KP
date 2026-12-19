@@ -154,14 +154,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Foto produk dan logo QRIS adalah berkas statis di public/ yang
-        // namanya tidak pernah diubah place-nya: mengganti foto memakai nama
-        // baru, bukan menimpa berkas lama. Tanpa header di bawah, Next
-        // mengirim max-age=0 sehingga tiap kunjungan halaman memaksa browser
-        // conditional GET untuk tiap foto sebelum menampilkannya.
+        // Foto produk, logo QRIS, dan ikon brand adalah berkas statis di
+        // public/ yang namanya tidak pernah diubah place-nya: mengganti
+        // foto memakai nama baru, bukan menimpa berkas lama. Tanpa header
+        // di bawah, Next mengirim max-age=0 sehingga tiap kunjungan
+        // halaman memaksa browser conditional GET untuk tiap foto sebelum
+        // menampilkannya. Ikon brand dipakai berulang kali per kartu dan
+        // per chip filter, jadi revalidasi per kunjungan itu berlipat.
         // TTL-nya satu hari, bukan immutable, supaya penggantian nama berkas
         // yang tidak disengaja tidak membuat foto lama bertahan terlalu lama.
-        source: "/:dir(products|payments)/:path*",
+        source: "/:dir(products|payments|brand)/:path*",
         headers: [
           {
             key: "Cache-Control",
