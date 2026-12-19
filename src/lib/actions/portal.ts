@@ -69,10 +69,31 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     ticketsQuery.eq("customer_id", guard.profile.id);
   }
 
+  // Query yang hasilnya dibuang untuk peran tertentu tidak dieksekusi
+  // sama sekali. Builder PostgREST baru berjalan saat di-await lewat
+  // Promise.all di bawah, jadi menggantinya dengan promise selesai
+  // menghilangkan RTT dan beban DB tanpa mengubah bentuk hasil.
+  //
+  // Teknisi hanya membuka servis dan akun. Halaman servis tidak membaca
+  // products, dan transaksi teknisi memang dikosongkan sebelum snapshot
+  // dirakit, jadi query produk dan transaksi bersarang yang paling berat
+  // itu sepasang pemborosan pada setiap muat snapshot teknisi. Akun
+  // teknisi hanya menyentuh products dari dalam loop transaksi yang
+  // kosong untuknya.
+  //
+  // Customer tidak menerima inventory_units lewat RLS dan daftar unitnya
+  // diganti snapshot publik di bawah, jadi query unit sebaris 1000 itu
+  // juga dibuang utuh untuk customer.
   const queryResults = await Promise.all([
-    productsQuery,
-    unitsQuery,
-    transactionsQuery,
+    guard.profile.role === "technician"
+      ? Promise.resolve({ data: [], error: null })
+      : productsQuery,
+    guard.profile.role === "customer"
+      ? Promise.resolve({ data: [], error: null })
+      : unitsQuery,
+    guard.profile.role === "technician"
+      ? Promise.resolve({ data: [], error: null })
+      : transactionsQuery,
     ticketsQuery,
     guard.profile.role === "customer"
       ? Promise.resolve({ data: [], error: null })
