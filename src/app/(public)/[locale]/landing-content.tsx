@@ -6,7 +6,8 @@ import type { InventoryUnit, Product, StoreSettings } from "@/types";
 import { TicketTrackForm } from "@/components/public/ticket-track-form";
 import { cleanWaNumber } from "@/lib/wa";
 import {
-  toCardItem,
+  buildCardCatalog,
+  toCardItemFromCatalog,
   shortIDR,
   listProductsWithoutUnits,
   sellableUnits,
@@ -65,8 +66,9 @@ export function LandingContent({
   // dengan filter tetap di halaman katalog; di sini hanya sampai empat
   // unit terpilih dari stok yang benar-benar ada, dihitung dari data live
   // yang sama dengan katalog.
+  const cardCatalog = buildCardCatalog(products, inventoryUnits);
   const availableItems = availableInventory.map((u) =>
-    toCardItem(u, products, inventoryUnits)
+    toCardItemFromCatalog(u, cardCatalog)
   );
   const curatedItems = pickCuratedItems(availableItems, 4);
   const featuredItem = curatedItems[0];

@@ -10,7 +10,8 @@ import { ProductCard } from "@/components/public/product-card";
 import { NotifyCard } from "@/components/public/notify-card";
 import { StockFilter } from "@/components/public/stock-filter";
 import {
-  toCardItem,
+  buildCardCatalog,
+  toCardItemFromCatalog,
   filterItems,
   sortItems,
   listProductsWithoutUnits,
@@ -161,8 +162,21 @@ export function CatalogContent({ locale }: { locale: Locale }) {
   const setSelectedCondition = (nilai: string) => setFilter("cond", nilai, "all");
   const setSortOrder = (nilai: SortOrder) => setFilter("sort", nilai, "newest");
 
-  const availableUnits = sellableUnits(inventoryUnits);
   const noUnitCopy = noUnitSectionCopy(locale);
+
+  // Kartu dasar dibangun sekali per snapshot data, bukan sekali per
+  // ketikan. Draf pencarian berubah tiap tombol, dan daftar ini hanya
+  // bergantung pada produk dan unit dari store, jadi useMemo dengan kunci
+  // identitas array itu aman karena store mengganti array, tidak
+  // memutasi isinya di tempat. Filter dan urutan di bawah tetap berjalan
+  // per ketikan, tetapi biayanya di bawah satu milidetik pada batas
+  // etalase.
+  const allCardItems = React.useMemo(() => {
+    const catalog = buildCardCatalog(products, inventoryUnits);
+    return sellableUnits(inventoryUnits).map((u) =>
+      toCardItemFromCatalog(u, catalog)
+    );
+  }, [products, inventoryUnits]);
 
   // Dua kelompok yang tidak boleh tertukar.
   //
@@ -185,13 +199,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
     filterOpts
   );
 
-  const items = sortItems(
-    filterItems(
-      availableUnits.map((u) => toCardItem(u, products, inventoryUnits)),
-      filterOpts
-    ),
-    sortOrder
-  );
+  const items = sortItems(filterItems(allCardItems, filterOpts), sortOrder);
 
   return (
     <div className="bg-paper">

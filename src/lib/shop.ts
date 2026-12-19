@@ -100,29 +100,128 @@ export function unitLabel(unit: InventoryUnit, products: Product[]): string {
   return UNIT_LABEL_UNKNOWN;
 }
 
-export function toCardItem(
-  unit: InventoryUnit,
+/*
+ * Indeks katalog untuk membangun banyak kartu sekaligus.
+ *
+ * Versi per unit sebelumnya membayar tiga kerja berulang untuk setiap kartu:
+ * products.find linear, filter foto produk yang sama berulang kali (termasuk
+ * parsing URL), dan tagForUnit yang memindai seluruh daftar unit untuk
+ * dibuang setelah satu kartu selesai. Pada batas etalase publik 500 unit
+ * urutan kerjanya kuadratik terhadap jumlah unit.
+ *
+ * Indeks ini menghitung ketiganya sekali, lalu toCardItemFromCatalog hanya
+ * membaca hasilnya. Urutan pemindaian unit dan aturan seri bestsellernya
+ * sama persis dengan tagForUnit, jadi tag tiap kartu tidak berubah.
+ */
+export type CardCatalog = {
+  productById: ReadonlyMap<number, Product>;
+  bestsellerProductId: number;
+  availableCountByProduct: ReadonlyMap<number, number>;
+  hasUnits: boolean;
+  // Cache foto per produk, diisi malas oleh toCardItemFromCatalog supaya
+  // produk yang tidak ada kartunya tidak membayar parsing URL sama sekali.
+  photosByProductId: Map<number, { officialOrFallback: string[]; secondReal: string[] }>;
+};
+
+export function buildCardCatalog(
   products: Product[],
   allUnits: InventoryUnit[] = []
-): ProductCardItem {
-  const product = products.find((p) => p.id === unit.product_id);
-  const price = unit.selling_price;
+): CardCatalog {
+  const productById = new Map<number, Product>();
+  for (const product of products) {
+    // find versi lama selalu menang untuk baris pertama, jadi duplikat
+    // product_id dalam daftar mempertahankan produk yang sama.
+    if (!productById.has(product.id)) productById.set(product.id, product);
+  }
+
+  const soldByProduct = new Map<number, number>();
+  const availableCountByProduct = new Map<number, number>();
+  for (const u of allUnits) {
+    if (u.product_id === null) continue;
+    if (u.status === "sold") {
+      soldByProduct.set(u.product_id, (soldByProduct.get(u.product_id) ?? 0) + 1);
+    } else if (u.status === "available") {
+      availableCountByProduct.set(
+        u.product_id,
+        (availableCountByProduct.get(u.product_id) ?? 0) + 1
+      );
+    }
+  }
+
+  let bestsellerProductId = -1;
+  let bestCount = 0;
+  soldByProduct.forEach((count, pid) => {
+    if (count > bestCount) {
+      bestCount = count;
+      bestsellerProductId = pid;
+    }
+  });
+
+  return {
+    productById,
+    bestsellerProductId: bestCount > 0 ? bestsellerProductId : -1,
+    availableCountByProduct,
+    hasUnits: allUnits.length > 0,
+    photosByProductId: new Map(),
+  };
+}
+
+function preparedPhotos(
+  catalog: CardCatalog,
+  product: Product | undefined
+): { officialOrFallback: string[]; secondReal: string[] } {
+  if (!product) return { officialOrFallback: [], secondReal: [] };
+  const cached = catalog.photosByProductId.get(product.id);
+  if (cached) return cached;
   // filter(isRealPhoto) mengembalikan elemen aslinya, bukan salinan yang sudah
   // dipangkas, jadi nilai ber-spasi lolos validasi lalu tetap ber-spasi sampai
   // kartu merendernya. Yang masuk ke images harus nilai yang sama persis
   // dengan yang divalidasi.
-  const official = (product?.official_images ?? [])
+  const official = (product.official_images ?? [])
     .filter(isRealPhoto)
     .map((v) => v.trim());
   const officialOrFallback =
     official.length > 0
       ? official
-      : isRealPhoto(product?.image_url)
+      : isRealPhoto(product.image_url)
         ? [(product.image_url as string).trim()]
         : [];
-  const secondReal = (product?.second_images ?? [])
+  const secondReal = (product.second_images ?? [])
     .filter(isRealPhoto)
     .map((v) => v.trim());
+  const prepared = { officialOrFallback, secondReal };
+  catalog.photosByProductId.set(product.id, prepared);
+  return prepared;
+}
+
+function tagFromCatalog(
+  unit: InventoryUnit,
+  catalog: CardCatalog
+): UnitTag | undefined {
+  if (unit.product_id === null) return undefined;
+  if (unit.status !== "available" || !catalog.hasUnits) return undefined;
+  if (
+    catalog.bestsellerProductId !== -1 &&
+    unit.product_id === catalog.bestsellerProductId
+  ) {
+    return "bestseller";
+  }
+  if ((catalog.availableCountByProduct.get(unit.product_id) ?? 0) === 1) {
+    return "laststock";
+  }
+  return undefined;
+}
+
+export function toCardItemFromCatalog(
+  unit: InventoryUnit,
+  catalog: CardCatalog
+): ProductCardItem {
+  const product =
+    unit.product_id === null
+      ? undefined
+      : catalog.productById.get(unit.product_id);
+  const price = unit.selling_price;
+  const { officialOrFallback, secondReal } = preparedPhotos(catalog, product);
   const used = secondReal.length > 0 ? secondReal : officialOrFallback;
   return {
     unitId: unit.id,
@@ -130,7 +229,13 @@ export function toCardItem(
     brand: product?.brand || "HP",
     modelName: product?.model_name || "Smartphone",
     specs: product?.specs || "",
-    images: unit.condition === "new" ? officialOrFallback : used,
+    // slice supaya kartu tidak berbagi array yang sama dengan kartu lain
+    // dari produk yang sama. Salinan 3 sampai 5 elemen ini tetap jauh
+    // lebih murah daripada menjalankan filter foto ulang per unit.
+    images:
+      unit.condition === "new"
+        ? officialOrFallback.slice()
+        : used.slice(),
     condition: unit.condition,
     price,
     // newPrice hanya boleh isi kalau produknya punya harga acuan yang
@@ -145,13 +250,21 @@ export function toCardItem(
         : undefined,
     monthly: Math.round(price / 12),
     created_at: unit.created_at,
-    tag: tagForUnit(unit, allUnits),
+    tag: tagFromCatalog(unit, catalog),
     // Penanda bahwa foto yang tampil untuk unit second berasal dari
     // second_images, bukan foto resmi model. Kartu memakainya untuk menulis
     // keterangan foto di bawah gambar, supaya pembeli tahu foto itu foto
     // stok second toko, bukan render resmi.
     secondPhoto: unit.condition !== "new" && secondReal.length > 0,
   };
+}
+
+export function toCardItem(
+  unit: InventoryUnit,
+  products: Product[],
+  allUnits: InventoryUnit[] = []
+): ProductCardItem {
+  return toCardItemFromCatalog(unit, buildCardCatalog(products, allUnits));
 }
 
 /* Tag jujur dari data inventaris: produk dengan unit terjual terbanyak
