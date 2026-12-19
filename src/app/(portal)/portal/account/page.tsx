@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/context/store-context";
 import { formatIDR, formatDate } from "@/lib/utils";
-import { openNotaPrintWindow, buildWarrantyCardHtml } from "@/lib/print-nota";
 import { addMonthsClamped } from "@/lib/warranty";
 import {
   ShieldCheck,
@@ -166,8 +165,10 @@ export default function CustomerAccountPage() {
 
         <Button
           variant="outline"
-          onClick={() =>
-            openNotaPrintWindow(
+          onClick={async () => {
+            const { openNotaPrintWindow, buildWarrantyCardHtml } =
+              await import("@/lib/print-nota");
+            return openNotaPrintWindow(
               "Kartu Garansi At Cell",
               buildWarrantyCardHtml({
                 storeName: "At Cell",
@@ -181,9 +182,8 @@ export default function CustomerAccountPage() {
                   warrantyMonths: it.warrantyMonths,
                   active: it.isWarrantyActive,
                 })),
-              })
-            )
-          }
+              }));
+          }}
           className="w-full gap-2 border-white/20 bg-white/10 text-sm font-semibold text-white hover:bg-white/20 sm:w-auto sm:text-xs"
         >
           <Printer className="w-4 h-4" />

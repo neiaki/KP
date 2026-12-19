@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import { useStore } from "@/context/store-context";
 import { formatIDR, formatDate } from "@/lib/utils";
-import { openNotaPrintWindow, buildPosNotaHtml } from "@/lib/print-nota";
 import { uploadPhoto } from "@/lib/actions/storage";
 import { resolveTradeInOptions } from "@/lib/trade-in-pricing";
 import { UNIT_LABEL_UNKNOWN, unitLabel } from "@/lib/shop";
@@ -29,7 +28,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CustomerAccountForm } from "@/components/portal/customer-account-form";
+import dynamic from "next/dynamic";
+
+// Formulir akun pelanggan hanya tampil di modal. Impor dinamis membuat
+// modulnya dimuat saat modal dibuka, bukan pada setiap muat halaman POS.
+const CustomerAccountForm = dynamic(
+  () =>
+    import("@/components/portal/customer-account-form").then(
+      (m) => m.CustomerAccountForm
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="py-6 text-center text-sm text-muted">Memuat formulir…</div>
+    ),
+  }
+);
 
 /**
  * Daftar unit siap jual di POS.
@@ -979,8 +993,10 @@ export default function SalesPosPage() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
               <Button
                 variant="outline"
-                onClick={() =>
-                  openNotaPrintWindow(
+                onClick={async () => {
+                  const { openNotaPrintWindow, buildPosNotaHtml } =
+                    await import("@/lib/print-nota");
+                  return openNotaPrintWindow(
                     `Nota ${completedInvoice.invoice_number ?? `INV-${completedInvoice.id}`}`,
                     buildPosNotaHtml({
                       storeName: "At Cell",
@@ -998,9 +1014,8 @@ export default function SalesPosPage() {
                       tradeInDeduction: completedInvoice.trade_in_deduction ?? 0,
                       paymentMethod: completedInvoice.payment_method,
                       total: completedInvoice.final_payment ?? 0,
-                    })
-                  )
-                }
+                    }));
+                }}
                 className="flex-1 gap-2 text-xs font-semibold"
               >
                 <Printer className="w-4 h-4" />

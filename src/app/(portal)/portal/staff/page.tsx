@@ -9,7 +9,22 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/portal/role-badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { CustomerAccountForm } from "@/components/portal/customer-account-form";
+import dynamic from "next/dynamic";
+
+// Formulir akun pelanggan hanya tampil di modal. Impor dinamis membuat
+// modulnya dimuat saat modal dibuka, bukan pada setiap muat halaman staf.
+const CustomerAccountForm = dynamic(
+  () =>
+    import("@/components/portal/customer-account-form").then(
+      (m) => m.CustomerAccountForm
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="py-6 text-center text-sm text-muted">Memuat formulir…</div>
+    ),
+  }
+);
 
 /* Nilai enum peran dari database ditampilkan apa adanya, jadi "technician"
    bocor ke layar. Sama seperti peta di portal-sidebar. */

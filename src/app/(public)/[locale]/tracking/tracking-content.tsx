@@ -7,7 +7,6 @@ import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
 import { formatIDR, formatDate, formatDateOnly } from "@/lib/utils";
 import { serviceWarrantyEnd } from "@/lib/warranty";
-import { openNotaPrintWindow, buildServiceNotaHtml } from "@/lib/print-nota";
 import { trackTicketPublic } from "@/lib/actions/service";
 import { TICKET_CODE_EXAMPLE } from "@/lib/ticket-code";
 import { RepairStatus, ServiceTicket } from "@/types";
@@ -510,18 +509,19 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() =>
-                        activeTicket &&
-                        openNotaPrintWindow(
+                      onClick={async () => {
+                        if (!activeTicket) return;
+                        const { openNotaPrintWindow, buildServiceNotaHtml } =
+                          await import("@/lib/print-nota");
+                        return openNotaPrintWindow(
                           `${locale === "en" ? "Receipt" : "Nota"} ${activeTicket.ticket_code}`,
                           buildServiceNotaHtml({
                             ticket: activeTicket,
                             storeName: "At Cell",
                             address: storeSettings.address,
                             phone: `${storeSettings.whatsapp_number} / ${storeSettings.phone_number}`,
-                          })
-                        )
-                      }
+                          }));
+                      }}
                       className="no-print"
                     >
                       <Printer className="h-4 w-4" />

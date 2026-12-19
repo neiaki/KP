@@ -1,7 +1,16 @@
 import React from "react";
 import localFont from "next/font/local";
+import dynamic from "next/dynamic";
 import { StoreProvider } from "@/context/store-context";
-import { DemoRoleBar } from "@/components/demo-role-bar";
+
+// Impor dinamis, bukan statis: bar demo ini hanya tampil di mode demo.
+// Impor statis menaruh modulnya sechunk dengan komponen root yang selalu
+// dirender, jadi pengunjung produksi ikut mengunduhnya tanpa pernah
+// melihatnya. Dengan dynamic, chunk-nya hanya dimuat saat mode demo
+// benar-benar merendernya.
+const DemoRoleBar = dynamic(() =>
+  import("@/components/demo-role-bar").then((m) => m.DemoRoleBar)
+);
 import { BackendStatus } from "@/components/backend-status";
 import { ThemeInit } from "@/components/theme-init";
 import type { PublicSnapshot } from "@/lib/actions/public";
@@ -58,7 +67,7 @@ export function RootProviders({
     <>
       <ThemeInit />
       <StoreProvider publicSeed={publicSeed}>
-        {/* Mode live: DemoRoleBar selalu null, jadi tidak perlu render agar chunk client-nya tidak dimuat. */}
+        {/* Mode live: DemoRoleBar tidak dirender dan chunk dinamisnya tidak dimuat. */}
         {modeDemo && <DemoRoleBar />}
         <BackendStatus />
         {children}
