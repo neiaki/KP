@@ -97,10 +97,23 @@ export default function EtalaseHargaPage() {
     }
   };
 
-  const fotoUtama = (p: Product): string => {
-    const resmi = (p.official_images ?? []).filter(isRealPhoto)[0];
-    if (resmi) return resmi;
-    return isRealPhoto(p.image_url) ? p.image_url.trim() : PLACEHOLDER_IMAGE;
+  // Satu lintasan atas foto resmi per kartu. Versi sebelumnya
+  // memfilter daftar yang sama dua kali per render, yaitu sekali untuk
+  // foto utama dan sekali untuk jumlah foto, dan isRealPhoto membayar
+  // parsing URL untuk setiap string https pada kedua lintasan itu.
+  const infoFoto = (p: Product): { foto: string; jumlahFotoResmi: number } => {
+    let pertama: string | undefined;
+    let jumlahFotoResmi = 0;
+    for (const src of p.official_images ?? []) {
+      if (isRealPhoto(src)) {
+        jumlahFotoResmi += 1;
+        pertama ??= src;
+      }
+    }
+    const foto =
+      pertama ??
+      (isRealPhoto(p.image_url) ? p.image_url.trim() : PLACEHOLDER_IMAGE);
+    return { foto, jumlahFotoResmi };
   };
 
   return (
@@ -138,7 +151,7 @@ export default function EtalaseHargaPage() {
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
         {daftar.map((p) => {
           const sedangEdit = editId === p.id;
-          const foto = fotoUtama(p);
+          const { foto, jumlahFotoResmi } = infoFoto(p);
           return (
             <li key={p.id}>
               <Card className="h-full border-line shadow-sm">
@@ -174,7 +187,7 @@ export default function EtalaseHargaPage() {
                     </Badge>
                   </div>
                   <p className="text-xs text-muted">
-                    {(p.official_images ?? []).filter(isRealPhoto).length} foto resmi terpasang
+                    {jumlahFotoResmi} foto resmi terpasang
                   </p>
                   {!sedangEdit && (
                     <Button type="button" variant="outline" onClick={() => bukaEdit(p)} className="w-full text-xs font-bold">
