@@ -85,6 +85,17 @@ export default function StaffManagementPage() {
 
   const staffList = profiles.filter((p) => p.role !== "customer");
 
+  // Hitungan transaksi per pelanggan dihitung sekali per snapshot
+  // transaksi. Tanpa ini setiap kartu pelanggan memindai seluruh
+  // daftar transaksi pada setiap render halaman ini.
+  const transactionCountByCustomer = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of transactions) {
+      if (t.customer_id) counts.set(t.customer_id, (counts.get(t.customer_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [transactions]);
+
   return (
     <div className="space-y-6 pb-12 sm:space-y-8">
       {/* Header kelola staf */}
@@ -215,7 +226,7 @@ export default function StaffManagementPage() {
           {profiles
             .filter((p) => p.role === "customer")
             .map((cust) => {
-              const trxCount = transactions.filter((t) => t.customer_id === cust.id).length;
+              const trxCount = transactionCountByCustomer.get(cust.id) ?? 0;
               return (
                 <li key={cust.id}>
                   <Card className="h-full border-line shadow-sm">

@@ -55,6 +55,17 @@ export default function CustomersPage() {
 
   const customerList = profiles.filter((p) => p.role === "customer");
 
+  // Hitungan transaksi per pelanggan dihitung sekali per snapshot
+  // transaksi. Tanpa ini setiap kartu memindai seluruh daftar transaksi
+  // pada setiap render, termasuk setiap ketikan di form halaman ini.
+  const transactionCountByCustomer = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of transactions) {
+      if (t.customer_id) counts.set(t.customer_id, (counts.get(t.customer_id) ?? 0) + 1);
+    }
+    return counts;
+  }, [transactions]);
+
   const handleGenerate = () => {
     setPassword(generatePassword());
     setShowPassword(true);
@@ -210,7 +221,7 @@ export default function CustomersPage() {
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
           {customerList.map((cust) => {
-          const trxCount = transactions.filter((t) => t.customer_id === cust.id).length;
+          const trxCount = transactionCountByCustomer.get(cust.id) ?? 0;
           return (
             <li key={cust.id}>
               <Card className="h-full border-line shadow-sm">
