@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { PublicSnapshot } from "../src/lib/actions/public.ts";
 import type { Product } from "../src/types/index.ts";
-import { resolveSeed, toPublicSeed } from "../src/lib/public-seed.ts";
+import {
+  resolveSeed,
+  rutePerluSnapshotPenuh,
+  toPublicSeed,
+  toPublicSeedUntukRute,
+} from "../src/lib/public-seed.ts";
 
 /*
  * Layout area publik mengisi store dari server lewat getPublicSnapshot, supaya
@@ -105,10 +110,52 @@ test("gagal membaca tidak menggagalkan halaman, hanya mengosongkan seed", () => 
   // juga harus aman kalau yang masuknya null.
   assert.equal(toPublicSeed(null), null);
   assert.equal(toPublicSeed(undefined), null);
-  // Layout harus benar-benar memakai toPublicSeed, bukan logikanya sendiri.
+  // Layout harus benar-benar memakai helper seed, bukan logikanya sendiri.
+  // Bentuknya kini dua langkah karena seed dipangkas per rute awal lewat
+  // header pathname dari proxy, dengan cadangan seed utuh tanpa header.
   assert.match(
     publicLayout,
-    /const snapshotResult = await getPublicSnapshot\(\)\.catch\(\(\) => null\);\s*\n\s*const seed = toPublicSeed\(snapshotResult\);/,
-    "layout harus membaca snapshot sekali, lalu menurunkan seed dan cadangan footer dari hasil yang sama"
+    /const snapshotResult = await getPublicSnapshot\(\)\.catch\(\(\) => null\);/,
+    "layout harus membaca snapshot sekali"
   );
+  assert.match(
+    publicLayout,
+    /toPublicSeedUntukRute\(snapshotResult, pathnameAwal\)/,
+    "layout harus menurunkan seed per rute dari hasil snapshot yang sama"
+  );
+});
+
+test("seed rute teks dipangkas bertanda, rute data tetap utuh, cache asal tidak termutasi", () => {
+  const penuhCatalog = toPublicSeedUntukRute({ ok: true, data: seeded }, "/id/catalog");
+  assert.equal(penuhCatalog, seeded, "rute katalog menerima snapshot utuh apa adanya");
+
+  const terpangkas = toPublicSeedUntukRute({ ok: true, data: seeded }, "/id/payment");
+  assert.equal(terpangkas?.products.length, 0);
+  assert.equal(terpangkas?.inventoryUnits.length, 0);
+  assert.equal(terpangkas?.productsDeferred, true);
+  assert.equal(terpangkas?.storeSettings.store_name, "At Cell");
+  // Objek dari cache proses tidak boleh berubah karena pemangkasan.
+  assert.equal(seeded.products.length, 1);
+  assert.equal(seeded.inventoryUnits.length, 1);
+  assert.equal(seeded.productsDeferred, undefined);
+
+  assert.equal(toPublicSeedUntukRute({ ok: false, error: "x" }, "/id/payment"), null);
+  assert.equal(toPublicSeedUntukRute(null, "/id/payment"), null);
+});
+
+test("klasifikasi rute snapshot penuh hanya katalog dan trade-in per locale", () => {
+  for (const p of ["/id/catalog", "/en/catalog", "/id/trade-in", "/en/trade-in/paket"]) {
+    assert.equal(rutePerluSnapshotPenuh(p), true, p);
+  }
+  for (const p of [
+    "/id",
+    "/id/payment",
+    "/id/tracking",
+    "/id/login",
+    "/id/catalogx",
+    "/portal/service",
+    "/",
+  ]) {
+    assert.equal(rutePerluSnapshotPenuh(p), false, p);
+  }
 });

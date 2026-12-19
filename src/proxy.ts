@@ -38,6 +38,11 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
+  // Pathname mentah untuk layout publik: layout tidak menerima pathname
+  // dan tidak dirender ulang saat soft navigation, jadi keputusan seed
+  // rute awal harus dibawa dari proxy. Nilai ini selalu ditimpa di sini
+  // supaya header dari klien tidak bisa memengaruhinya.
+  requestHeaders.set("x-pathname", pathname);
 
   // Setiap NextResponse yang meneruskan rantai harus membawa header di atas,
   // sedangkan respons yang dibuat sendiri cukup memasang CSP di sisi respons.

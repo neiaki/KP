@@ -31,7 +31,7 @@ interface ChatMessage {
 }
 
 export function LiveChatWidget() {
-  const { storeSettings, serviceTickets, inventoryUnits, isLiveBackend } = useStore();
+  const { storeSettings, serviceTickets, inventoryUnits, productsDeferred, isLiveBackend } = useStore();
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"livechat" | "whatsapp">("livechat");
@@ -127,8 +127,15 @@ export function LiveChatWidget() {
           href: "/id/tracking",
         };
       } else if (lower.includes("stok") || lower.includes("ready") || lower.includes("iphone") || lower.includes("samsung") || lower.includes("beli")) {
-        const availableCount = inventoryUnits.filter((u) => u.status === "available").length;
-        reply = `Saat ini tersedia ${availableCount} unit fisik smartphone bergaransi resmi toko yang siap Anda bawa pulang dengan verifikasi IMEI 15-digit.`;
+        // Seed rute awal bisa sengaja terpangkas. Daftar kosong di sini
+        // berarti belum diambil, bukan berarti toko kosong, jadi
+        // jawabannya dibuat generik tanpa angka.
+        if (productsDeferred && inventoryUnits.length === 0) {
+          reply = `Stok smartphone bergaransi resmi toko bisa dilihat lengkap di etalase ready stock kami, lengkap dengan verifikasi IMEI 15-digit.`;
+        } else {
+          const availableCount = inventoryUnits.filter((u) => u.status === "available").length;
+          reply = `Saat ini tersedia ${availableCount} unit fisik smartphone bergaransi resmi toko yang siap Anda bawa pulang dengan verifikasi IMEI 15-digit.`;
+        }
         actionLink = {
           label: "Buka Etalase Ready Stock",
           href: "/id/catalog",

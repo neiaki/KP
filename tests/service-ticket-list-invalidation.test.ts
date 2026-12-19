@@ -155,11 +155,12 @@ test("reload snapshot tidak lagi ikut jalan pada setiap perpindahan halaman", ()
       "baru didaftarkan. Pakai penentu yang benar-benar memengaruhi hasil."
   );
   // Yang boleh jadi dependensi adalah penentu yang dihitung dari pathname,
-  // yaitu apakah ini halaman login dan apakah ini area portal.
+  // yaitu apakah ini halaman login, apakah ini area portal, dan apakah
+  // rute ini membutuhkan snapshot publik penuh.
   assert.match(
     args,
-    /\[isLoginPath, isPortalPath\]/,
-    "dependensi reload harus login/portal, bukan pathname mentah"
+    /\[isLoginPath, isPortalPath, perluSnapshotPenuh\]/,
+    "dependensi reload harus boolean turunan rute, bukan pathname mentah"
   );
 });
 

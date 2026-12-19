@@ -10,8 +10,9 @@ import { RootProviders, htmlClass, bodyClass } from "@/components/root-shell";
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
 import { buildLayoutMetadata, isSupportedLocale } from "@/app/sitemap";
 import { Locale } from "@/lib/translations";
+import { headers } from "next/headers";
 import { getPublicSnapshot } from "@/lib/actions/public";
-import { toPublicSeed } from "@/lib/public-seed";
+import { toPublicSeed, toPublicSeedUntukRute } from "@/lib/public-seed";
 import { resolvePublicSnapshotFallback } from "@/lib/public-settings-server";
 
 /*
@@ -108,7 +109,13 @@ export default async function PublicRootLayout({
    * error, sehingga loadLiveData() tetap mencoba lagi di browser.
    */
   const snapshotResult = await getPublicSnapshot().catch(() => null);
-  const seed = toPublicSeed(snapshotResult);
+  // Seed dipangkas per rute awal lewat header pathname dari proxy.
+  // Rute data tetap menerima snapshot utuh, rute lain hanya pengaturan
+  // toko. Tanpa header (render di luar proxy) jatuh ke seed utuh.
+  const pathnameAwal = (await headers()).get("x-pathname");
+  const seed = pathnameAwal
+    ? toPublicSeedUntukRute(snapshotResult, pathnameAwal)
+    : toPublicSeed(snapshotResult);
   // Footer server menerima pengaturan dari snapshot yang sama. Bila seed
   // kosong (gagal baca atau mode demo), cadangan diturunkan dari hasil yang
   // sama tanpa percobaan snapshot kedua: bentuk kosong di mode live dan

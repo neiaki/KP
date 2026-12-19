@@ -15,7 +15,7 @@ import {
 } from "@/types";
 import { getPortalSnapshot, type PortalSnapshot } from "@/lib/actions/portal";
 import { getPublicSnapshot, type PublicSnapshot } from "@/lib/actions/public";
-import { resolveSeed } from "@/lib/public-seed";
+import { resolveSeed, rutePerluSnapshotPenuh } from "@/lib/public-seed";
 import {
   createProduct as createProductAction,
   updateProduct as updateProductAction,
@@ -127,11 +127,13 @@ function applyPublicSnapshot(
   setProducts: React.Dispatch<React.SetStateAction<Product[]>>,
   setInventoryUnits: React.Dispatch<React.SetStateAction<InventoryUnit[]>>,
   setCurrentProfile: React.Dispatch<React.SetStateAction<Profile | null>>,
+  setProductsDeferred: React.Dispatch<React.SetStateAction<boolean>>,
 ) {
   setCurrentProfile(null);
   setStoreSettings(snapshot.storeSettings);
   setProducts(snapshot.products);
   setInventoryUnits(snapshot.inventoryUnits);
+  setProductsDeferred(Boolean(snapshot.productsDeferred));
 }
 
 function applyPortalSnapshot(
@@ -199,6 +201,12 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
   const [inventoryUnits, setInventoryUnits] = useState<InventoryUnit[]>(
     resolveSeed(seed, liveBackendEnabled, (s) => s.inventoryUnits, [], [])
   );
+  // True selama seed awal sengaja dipangkas layout karena rute awal
+  // pengunjung tidak membaca produk dan unit. Konsumen seperti widget
+  // chat memakainya supaya tidak menjawab dari daftar kosong.
+  const [productsDeferred, setProductsDeferred] = useState<boolean>(
+    liveBackendEnabled ? Boolean(seed?.productsDeferred) : false
+  );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [serviceTickets, setServiceTickets] = useState<ServiceTicket[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -213,21 +221,30 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
   // jadi nilai awal ref ini adalah nilai yang benar untuk seluruh umur tab.
   const publicSeedRef = useRef<PublicSnapshot | null | undefined>(seed);
   const sudahLewatMuatAwalRef = useRef(false);
+  // Snapshot publik penuh sudah berada di state store, dari seed utuh
+  // atau dari pengambilan saat memasuki rute data. Ref ini mencegah
+  // pengambilan ulang yang sama saat pengunjung keluar dan masuk lagi
+  // ke rute data dalam umur tab yang sama.
+  const snapshotPenuhDimuatRef = useRef(false);
   // Identitas tab ini untuk penanda sesi antar-tab (src/lib/session-tab.ts).
   // Cookie sesi adalah satu untuk seluruh browser, jadi login di tab lain
   // mengganti sesi tab ini diam-diam sampai tab ini memuat ulang snapshot.
   // ID tab dibaca dari singleton modul itu supaya daftar dependency
-  // loadLiveData tetap persis [isLoginPath, isPortalPath].
+  // loadLiveData tetap hanya berisi boolean turunan pathname.
   const appliedProfileIdRef = useRef<string | null>(null);
   const lastRevalidateRef = useRef(0);
   const [sessionSupersededRole, setSessionSupersededRole] =
     useState<UserRole | null>(null);
 
   /*
-   * Yang menentukan hasil loadLiveData hanya dua hal: apakah halaman ini
-   * halaman login, dan apakah ini area portal. Keduanya dihitung di luar
-   * callback supaya identity useCallback tidak ikut berubah setiap kali
-   * pathname berubah.
+   * Yang menentukan hasil loadLiveData hanya tiga boolean turunan:
+   * apakah halaman ini halaman login, apakah ini area portal, dan
+   * apakah rute ini rute data yang membutuhkan snapshot penuh.
+   * Ketiganya dihitung di luar callback supaya identity useCallback
+   * tidak ikut berubah setiap kali pathname berubah. Boolean ketiga
+   * yang membuat navigasi lunak dari rute teks ke katalog mengambil
+   * snapshot penuh sekali, tanpa ikut berubah saat ganti locale di
+   * dalam rute data yang sama.
    *
    * Sebelumnya dependensinya `pathname` mentah, jadi effect di bawah ikut
    * jalan lagi pada setiap perpindahan halaman, termasuk saat hanya segmen
@@ -238,6 +255,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
    * tiga query Postgres yang tidak menghasilkan apa pun.
    */
   const { isLoginPath, isPortalPath } = getPortalPathState(pathname);
+  const perluSnapshotPenuh = rutePerluSnapshotPenuh(pathname);
 
   const loadLiveData = useCallback(async (tampilkanLoading = true) => {
     if (!liveBackendEnabled) return;
@@ -255,6 +273,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
       appliedProfileIdRef.current = null;
       setSessionSupersededRole(null);
       setCurrentRole("customer");
+      setProductsDeferred(false);
       setStoreSettings(emptyStoreSettings);
       clearProtectedState(setProducts, setInventoryUnits, setTransactions, setServiceTickets, setProfiles, setCurrentProfile);
       setMounted(true);
@@ -273,10 +292,23 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
      * mengambil data segar karena penanda muat awal sudah terlewati.
      * Jalur portal tidak ikut dilewati: seed publik tidak pernah berisi
      * data terproteksi yang dibutuhkan portal.
+     *
+     * Pengecualian seed terpangkas: bila seed awal rute teks bertanda
+     * productsDeferred dan navigasi lunak sekarang memasuki katalog
+     * atau trade-in, snapshot penuh wajib diambil sekali di sini.
+     * Sesudah itu ref snapshotPenuhDimuat mencegah pengambilan ulang
+     * saat pengunjung keluar dan masuk lagi ke rute data.
      */
     const muatAwal = !sudahLewatMuatAwalRef.current;
     sudahLewatMuatAwalRef.current = true;
-    if (muatAwal && !bacaSnapshotPortal && publicSeedRef.current) {
+    const seedDitunda = Boolean(publicSeedRef.current?.productsDeferred);
+    if (
+      !bacaSnapshotPortal &&
+      publicSeedRef.current &&
+      (muatAwal || snapshotPenuhDimuatRef.current) &&
+      (!seedDitunda || !perluSnapshotPenuh)
+    ) {
+      if (!seedDitunda) snapshotPenuhDimuatRef.current = true;
       setMounted(true);
       setIsHydrating(false);
       return;
@@ -361,8 +393,10 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
         setStoreSettings,
         setProducts,
         setInventoryUnits,
-        setCurrentProfile
+        setCurrentProfile,
+        setProductsDeferred
       );
+      snapshotPenuhDimuatRef.current = true;
       setTransactions([]);
       setServiceTickets([]);
       setProfiles([]);
@@ -370,7 +404,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
 
     setMounted(true);
     setIsHydrating(false);
-  }, [isLoginPath, isPortalPath]);
+  }, [isLoginPath, isPortalPath, perluSnapshotPenuh]);
 
   useEffect(() => {
     if (liveBackendEnabled) {
@@ -882,6 +916,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
     storeSettings,
     updateStoreSettings,
     products,
+    productsDeferred,
     addProduct,
     updateProduct,
     updateProductListing,

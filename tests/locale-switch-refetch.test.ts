@@ -115,8 +115,8 @@ test("loadLiveData tidak lagi bergantung pada pathname mentah", async () => {
   const deps = depArray(isi, "const loadLiveData = useCallback(");
   assert.equal(
     deps,
-    "[isLoginPath, isPortalPath]",
-    "dependency loadLiveData harus area rute, bukan pathname. Selama pathname ikut masuk, tiap ganti locale /id <-> /en menembak getPublicSnapshot() kedua yang hasilnya identik."
+    "[isLoginPath, isPortalPath, perluSnapshotPenuh]",
+    "dependency loadLiveData harus boolean turunan rute, bukan pathname mentah. Boolean ketiga hanya berubah saat memasuki rute data, jadi ganti locale di dalam rute yang sama tetap tidak menembak getPublicSnapshot() kedua yang hasilnya identik."
   );
   assert.doesNotMatch(
     deps,

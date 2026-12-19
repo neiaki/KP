@@ -34,7 +34,7 @@ const MemoProductCard = React.memo(ProductCard);
 const MemoNotifyCard = React.memo(NotifyCard);
 
 export function CatalogContent({ locale }: { locale: Locale }) {
-  const { products, inventoryUnits, storeSettings } = useStore();
+  const { products, inventoryUnits, storeSettings, isHydrating } = useStore();
   const searchParams = useSearchParams();
   const router = useRouter();
   const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
@@ -267,7 +267,20 @@ export function CatalogContent({ locale }: { locale: Locale }) {
           {locale === "en" ? "Catalog results" : "Hasil katalog"}
         </h2>
 
-        {items.length === 0 ? (
+        {items.length === 0 && isHydrating && products.length === 0 ? (
+          // Navigasi lunak dari rute teks dengan seed terpangkas: snapshot
+          // penuh sedang diambil store. Skeleton ini mencegah keadaan
+          // katalog kosong palsu tampil dan bergeser sesudah data datang.
+          <div aria-hidden="true" className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((n) => (
+              <div key={n} className="rounded-xl border border-line bg-card p-4">
+                <div className="aspect-[4/3] animate-pulse rounded-lg bg-paper" />
+                <div className="mt-3 h-3 w-2/3 animate-pulse rounded bg-paper" />
+                <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-paper" />
+              </div>
+            ))}
+          </div>
+        ) : items.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-line bg-card px-4 py-14 text-center">
             <Smartphone className="mx-auto h-10 w-10 text-line" />
             <p className="mt-2 text-sm font-bold text-ink">

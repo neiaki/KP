@@ -283,6 +283,13 @@ export type PublicSnapshot = {
   storeSettings: StoreSettings;
   products: Product[];
   inventoryUnits: InventoryUnit[];
+  /*
+   * Penanda perjalanan saja: seed ini sengaja dipangkas layout karena
+   * rute awal pengunjung tidak membaca daftar produk dan unit.
+   * Field ini tidak pernah disimpan ke cache proses karena layout
+   * menambahkannya lewat spread baru sesudah membaca cache.
+   */
+  productsDeferred?: boolean;
 };
 
 /* Cadangan untuk galat tanpa pesan, misalnya TypeError dari balapan cache kolom. */
