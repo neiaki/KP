@@ -358,7 +358,7 @@ export function LandingContent({
                                 ? `Ask about ${item.brand} ${item.modelName} on WhatsApp`
                                 : `Tanya ${item.brand} ${item.modelName} via WhatsApp`
                             }
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-wa-deep text-white hover:brightness-95"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-wa-deep text-white transition-[filter] hover:brightness-95"
                           >
                             <MessageCircle className="h-4 w-4" />
                           </a>
@@ -421,7 +421,7 @@ export function LandingContent({
               )}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-xs font-bold text-white hover:brightness-95"
+              className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-xs font-bold text-white transition-[filter] hover:brightness-95"
             >
               <MessageCircle className="h-4 w-4" /> {locale === "en" ? "Ask about stock on WA" : "Tanya stok via WA"}
             </a>
@@ -524,7 +524,7 @@ export function LandingContent({
           {reasons.map((f) => (
             <li
               key={f.title}
-              className={`group overflow-hidden rounded-xl border border-line transition-colors hover:border-accent ${
+              className={`group overflow-hidden rounded-xl border border-line transition-colors hover:border-accent focus-within:border-accent ${
                 "tint" in f && f.tint ? "bg-accent-soft" : "bg-card"
               } ${"wide" in f && f.wide ? "lg:col-span-2" : ""}`}
             >
@@ -545,7 +545,7 @@ export function LandingContent({
                       // berkontribusi ke layout induknya, jadi aspect-ratio di
                       // gambar tidak akan membuat wrapper ini punya tinggi
                       // dan kartu non-wide akan runtuh jadi 0 px.
-                      className={`w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] ${
+                      className={`w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.04] ${
                         "wide" in f && f.wide ? "sm:absolute sm:inset-0 sm:h-full" : ""
                       }`}
                     />
@@ -562,7 +562,7 @@ export function LandingContent({
                         className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
                       >
                         {f.linkLabel}
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" />
                       </Link>
                     </div>
                   </div>
@@ -580,7 +580,7 @@ export function LandingContent({
                       className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
                     >
                       {f.linkLabel}
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" />
                     </Link>
                   </div>
                 </div>

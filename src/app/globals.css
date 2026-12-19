@@ -134,6 +134,23 @@ body {
   animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Panel menu mobile turun dari bilah header. Entrance saja: menutup menu
+   harus terasa seketika, dan transform + opacity tidak memicu reflow. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.menu-in {
+  animation: menu-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 /* Reveal on scroll (dipicu IntersectionObserver di komponen Reveal).
    Hanya transform + opacity. Nonaktif total di bawah
    prefers-reduced-motion lewat blok global di bawah. */
@@ -143,7 +160,6 @@ body {
   transition:
     opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: opacity, transform;
 }
 
 .reveal-visible {
@@ -175,20 +191,36 @@ summary::-webkit-details-marker {
 
 a:focus-visible,
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Permukaan browser ikut desain: warna seleksi teks dari palet, bukan
+   biru bawaan UA yang tidak cocok dengan aksen. */
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+  /* Duration saja tidak cukup: .rise dan .reveal membawa animation-delay /
+     transition-delay inline (80-300ms), jadi konten tetap tersembunyi
+     selama delay itu walau durasinya dipangkas. Delay juga wajib nol. */
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
 

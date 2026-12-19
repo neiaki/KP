@@ -89,7 +89,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               {locale === "en" ? "Search phones" : "Cari HP"}
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-muted" />
+              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted" />
               <input
                 id="nav-search"
                 value={keyword}
@@ -99,7 +99,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               />
               <button
                 type="submit"
-                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-4 text-xs font-bold text-white hover:bg-accent-deep sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
+                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-deep sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
               >
                 {locale === "en" ? "Search" : "Cari"}
               </button>
@@ -111,7 +111,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className="whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-bold text-ink hover:bg-paper"
+                className="whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-bold text-ink transition-colors hover:bg-paper"
               >
                 {link.label}
               </Link>
@@ -162,7 +162,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-paper lg:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors hover:bg-paper lg:hidden"
               aria-label={
                 mobileMenuOpen
                   ? locale === "en" ? "Close menu" : "Tutup menu"
@@ -182,17 +182,17 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               {locale === "en" ? "Search phones" : "Cari HP"}
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-muted" />
+              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted" />
               <input
                 id="nav-search-m"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder={t.hero.searchPlaceholder}
-                className="h-10 w-full rounded-lg border border-line bg-paper pl-10 pr-20 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+                className="h-10 w-full rounded-lg border border-line bg-paper pl-10 pr-20 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
               />
               <button
                 type="submit"
-                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-3 text-xs font-bold text-white sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
+                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-3 text-xs font-bold text-white transition-colors hover:bg-accent-deep sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
               >
                 {locale === "en" ? "Search" : "Cari"}
               </button>
@@ -203,7 +203,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
         {mobileMenuOpen && (
           <div
             id="mobile-navigation"
-            className="border-t border-line bg-card px-4 pb-5 pt-3 lg:hidden"
+            className="menu-in border-t border-line bg-card px-4 pb-5 pt-3 lg:hidden"
           >
             <div className="space-y-1">
               {[{ href: `/${locale}`, label: t.nav.home }, ...links].map((link) => (
@@ -211,7 +211,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block rounded-lg px-3 py-2.5 text-sm font-bold text-ink hover:bg-paper"
+                  className="block rounded-lg px-3 py-2.5 text-sm font-bold text-ink transition-colors hover:bg-paper"
                 >
                   {link.label}
                 </Link>
@@ -251,7 +251,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 <Link
                   href={`/${locale}/login`}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-accent text-xs font-bold text-white"
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-accent text-xs font-bold text-white transition-colors hover:bg-accent-deep"
                 >
                   <LogIn className="h-4 w-4" /> {t.nav.signIn}
                 </Link>

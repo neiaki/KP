@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { useDialogFocus } from "@/components/portal/use-dialog-focus";
 
 /* Daftar chip filter status unit.
    Tipenya Record<UnitStatus, string> supaya tsc gagal kalau enum UnitStatus
@@ -53,6 +54,9 @@ export default function InventoryManagementPage() {
 
   // Batch IMEI registration modal / drawer state
   const [showBatchModal, setShowBatchModal] = useState(false);
+  // Fokus dialog registrasi: Tab terjebak di dalam dialog, gulir body
+  // terkunci, dan fokus kembali ke tombol pembuka saat dialog ditutup.
+  const batchDialogRef = useDialogFocus<HTMLDivElement>(showBatchModal);
   const [selectedProductId, setSelectedProductId] = useState<number>(products[0]?.id || 1);
   const activeProductId = products.some((product) => product.id === selectedProductId)
     ? selectedProductId
@@ -748,6 +752,8 @@ export default function InventoryManagementPage() {
       {showBatchModal && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
           <div
+            ref={batchDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="Form registrasi batch nomor IMEI"

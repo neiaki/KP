@@ -26,7 +26,7 @@ export function PublicFooter({
 
   /* py-1 memberi tinggi sentuh ~32px tanpa mengubah jarak antar baris
      (space-y-2 tetap di ul, jadi daftar tidak melar). */
-  const linkClass = "inline-block py-1 text-muted hover:text-ink";
+  const linkClass = "inline-block py-1 text-muted transition-colors hover:text-ink";
   const headingClass = "text-sm font-extrabold text-ink";
 
   /* Ikon merek simpleicons hanya tersedia sebagai gambar raster warna
@@ -211,7 +211,7 @@ export function PublicFooter({
                 storeSettings.address ||
                 (locale === "en" ? "Store location on Google Maps" : "Lokasi toko di Google Maps")
               }
-              className="text-[13px] leading-relaxed text-ink underline decoration-line underline-offset-4 hover:text-accent"
+              className="text-[13px] leading-relaxed text-ink underline decoration-line underline-offset-4 transition-colors hover:text-accent"
             >
               {storeSettings.address}
             </a>

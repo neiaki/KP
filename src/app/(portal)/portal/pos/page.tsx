@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useDialogFocus } from "@/components/portal/use-dialog-focus";
 import dynamic from "next/dynamic";
 
 // Formulir akun pelanggan hanya tampil di modal. Impor dinamis membuat
@@ -196,6 +197,9 @@ export default function SalesPosPage() {
 
   // Invoice Receipt Modal after checkout
   const [completedInvoice, setCompletedInvoice] = useState<CompletedInvoice | null>(null);
+  // Fokus dialog nota: Tab terjebak di dalam dialog, gulir body terkunci,
+  // dan fokus kembali ke tombol checkout saat nota ditutup.
+  const invoiceDialogRef = useDialogFocus<HTMLDivElement>(completedInvoice !== null);
 
   const [notice, setNotice] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
@@ -945,6 +949,8 @@ export default function SalesPosPage() {
       {completedInvoice && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
           <div
+            ref={invoiceDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="Nota hasil transaksi kasir"

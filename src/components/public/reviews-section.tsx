@@ -171,7 +171,7 @@ export function ReviewsSection({
               href={mapsUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-11 items-center rounded-full bg-accent px-4 text-xs font-bold text-white hover:bg-accent-deep"
+              className="inline-flex h-11 items-center rounded-full bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-deep"
             >
               {locale === "en" ? "Write a review" : "Tulis Review"}
             </a>
@@ -179,7 +179,7 @@ export function ReviewsSection({
               href={mapsUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-11 items-center gap-1 rounded-full border border-line px-4 text-xs font-bold text-ink hover:border-accent hover:text-accent-deep"
+              className="inline-flex h-11 items-center gap-1 rounded-full border border-line px-4 text-xs font-bold text-ink transition-colors hover:border-accent hover:text-accent-deep"
             >
               <GoogleG className="h-3.5 w-3.5" />
               Google Maps

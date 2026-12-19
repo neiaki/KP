@@ -373,7 +373,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted" />
+                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted sm:top-3" />
                 <Input
                   id="ticket-code"
                   type="text"
@@ -387,7 +387,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                 type="submit"
                 disabled={searching}
                 aria-busy={searching}
-                className="h-11 shrink-0 px-6"
+                className="shrink-0 px-6"
               >
                 {searching
                   ? locale === "en"
@@ -413,7 +413,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                     // berubah.
                     if (!isLiveBackend || code === initialTicket.trim()) performSearch(code);
                   }}
-                  className="rounded-md bg-paper px-2 py-1 font-mono text-accent-deep hover:bg-line"
+                  className="rounded-md bg-paper px-2 py-1 font-mono text-accent-deep transition-colors hover:bg-line"
                 >
                   {code}
                 </button>
@@ -473,7 +473,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                     </span>
                     <button
                       onClick={() => copyToClipboard(activeTicket.ticket_code)}
-                      className="rounded p-1 text-muted hover:text-ink"
+                      className="rounded p-1 text-muted transition-colors hover:text-ink"
                       title={locale === "en" ? "Copy code" : "Salin kode"}
                       aria-label={locale === "en" ? "Copy receipt code" : "Salin kode nota"}
                     >
@@ -691,7 +691,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                             src={photo}
                             alt={locale === "en" ? `Repair documentation ${i + 1}` : `Dokumentasi servis ${i + 1}`}
-                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] group-active:scale-100"
+                            className="h-full w-full object-cover transition-transform duration-200 motion-safe:group-hover:scale-[1.03] group-active:scale-100"
                           />
                         </button>
                       ))}

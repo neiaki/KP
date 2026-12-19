@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/portal/role-badge";
+import { useDialogFocus } from "@/components/portal/use-dialog-focus";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ButtonLink } from "@/components/button-link";
 
@@ -29,6 +30,9 @@ export default function TechnicianServicePage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedTicket, setSelectedTicket] = useState<ServiceTicket | null>(null);
+  // Fokus meja kerja: Tab terjebak di dialog, gulir body terkunci, dan fokus
+  // kembali ke tombol "Kelola Meja Kerja" saat dialog ditutup.
+  const workbenchDialogRef = useDialogFocus<HTMLDivElement>(selectedTicket !== null);
   // Nomor urut pembukaan modal: respons foto tiket yang dibuka lebih dulu
   // tidak boleh menimpa pratinjau tiket yang dibuka belakangan.
   const bukaModalSeqRef = useRef(0);
@@ -510,6 +514,8 @@ export default function TechnicianServicePage() {
             className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-xs"
           />
           <div
+            ref={workbenchDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={`Kelola tiket servis ${selectedTicket.ticket_code}`}

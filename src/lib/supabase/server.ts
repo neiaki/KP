@@ -26,9 +26,20 @@ export async function createClient() {
               cookieDomain ? { ...options, domain: cookieDomain } : options
             )
           );
-        } catch {
-          // Dipanggil dari Server Component (read-only): refresh sesi
-          // sudah ditangani proxy.ts, jadi abaikan saja.
+        } catch (error) {
+          // Server Component hanya bisa membaca cookie, dan itu satu-satunya
+          // kegagalan yang boleh diabaikan: refresh sesi sudah ditangani
+          // proxy.ts. Kegagalan lain (mis. penulisan cookie di Server Action)
+          // berarti sesi baru tidak tersimpan padahal aksi terlihat sukses,
+          // jadi lempar ulang agar tidak ditelan diam-diam. Nilai cookie tidak
+          // pernah dicetak atau disisipkan ke pesan.
+          if (
+            error instanceof Error &&
+            error.message.includes("Server Action or Route Handler")
+          ) {
+            return;
+          }
+          throw error;
         }
       },
     },

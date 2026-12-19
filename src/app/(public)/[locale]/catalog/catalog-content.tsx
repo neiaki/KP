@@ -367,7 +367,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
             )}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-[13px] font-bold text-white hover:brightness-95"
+            className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-[13px] font-bold text-white transition-[filter] hover:brightness-95"
           >
             <MessageCircle className="h-4 w-4" /> {locale === "en" ? "Ask on WA" : "Tanya via WA"}
           </a>

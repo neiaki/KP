@@ -53,7 +53,7 @@ export function ProductCard({
   const photo = gallery[0];
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-accent">
+    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-accent focus-within:border-accent">
       <div className="relative aspect-[4/3] overflow-hidden bg-paper">
         {photo ? (
           // Foto produk adalah gambar dengan byte terbesar di situs ini,

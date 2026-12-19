@@ -377,7 +377,7 @@ export function TradeInContent({
                     <label htmlFor="tt-bh" className="text-xs font-bold text-ink">
                       {en ? "Battery health" : "Kesehatan baterai"}
                     </label>
-                    <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-extrabold text-accent-deep">
+                    <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-extrabold tabular-nums text-accent-deep">
                       {batteryHealth}%
                     </span>
                   </div>
@@ -445,24 +445,27 @@ export function TradeInContent({
                       ))}
                     </div>
                   )}
-                  <label
-                    htmlFor="tt-photo-input"
-                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-card px-4 py-3 text-xs font-bold text-muted transition-colors hover:border-accent hover:text-accent-deep"
-                  >
-                    <Upload className="h-4 w-4" />
-                    {en ? "Upload photos (max 4, 5MB each)" : "Upload foto (maks 4, tiap 5MB)"}
-                  </label>
+                  {/* Input file disembunyikan secara visual, jadi fokus
+                      keyboard-nya harus terlihat di label: input ditaruh
+                      lebih dulu supaya `peer` bisa menyalakan ring di label. */}
                   <input
                     id="tt-photo-input"
                     type="file"
                     accept="image/*"
                     multiple
-                    className="sr-only"
+                    className="peer sr-only"
                     onChange={(e) => {
                       addPhotos(e.target.files);
                       e.target.value = "";
                     }}
                   />
+                  <label
+                    htmlFor="tt-photo-input"
+                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-card px-4 py-3 text-xs font-bold text-muted transition-colors hover:border-accent hover:text-accent-deep peer-focus-visible:border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent"
+                  >
+                    <Upload className="h-4 w-4" />
+                    {en ? "Upload photos (max 4, 5MB each)" : "Upload foto (maks 4, tiap 5MB)"}
+                  </label>
                   <p className="mt-1 text-xs text-muted">
                     {en
                       ? "Photos help the counter check go faster. You send them manually in the WhatsApp chat after tapping submit."

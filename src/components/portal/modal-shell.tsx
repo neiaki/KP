@@ -2,6 +2,7 @@
 
 import React from "react";
 import { X } from "lucide-react";
+import { useDialogFocus } from "./use-dialog-focus";
 
 /*
  * Kerangka modal bersama halaman portal: overlay + dialog + kepala berjudul
@@ -23,9 +24,13 @@ export function ModalShell({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const dialogRef = useDialogFocus<HTMLDivElement>();
+
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={label}
