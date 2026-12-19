@@ -4,10 +4,13 @@ import { translations } from "@/lib/translations";
 import { BrandLogoGlyph, BrandSquircle } from "@/lib/brand-logo";
 
 /*
- * Kartu Open Graph untuk seluruh halaman publik.
+ * Kartu Open Graph untuk halaman publik.
  *
- * Letaknya di [locale]/ supaya satu berkas menutup semua rute di bawahnya
- * sekaligus, dan og:image ikut berubah bahasa mengikuti segmen locale.
+ * Berkas konvensi ini hanya berlaku untuk segmennya sendiri, yaitu
+ * landing per locale. Segmen anak seperti catalog dan about menumpang
+ * implementasi yang sama lewat berkas opengraph-image.tsx masing-masing
+ * yang me-re-export modul ini, supaya subhalaman yang dibagikan juga
+ * membawa gambar. og:image ikut berubah bahasa mengikuti segmen locale.
  *
  * Teksnya diambil dari kamus yang sudah dipakai halaman (nav.brand dan
  * hero.tag), jadi tidak ada slogan atau nama merek baru yang ditulis ulang
