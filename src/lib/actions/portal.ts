@@ -14,6 +14,7 @@ import {
 } from "./_helpers";
 import { mapUnit, type TransactionRow } from "./_mappers";
 import { getPublicSnapshot, getPublicStoreSettings } from "./public";
+import { getCachedPublicSnapshot } from "@/lib/public-snapshot-cache";
 import { loadAdditionalSource } from "./_additional-source";
 import { assemblePortalSnapshot } from "./_portal-snapshot";
 import type { PortalSnapshot as PortalSnapshotResult } from "./_portal-snapshot";
@@ -71,8 +72,18 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
   // promise di bawah tidak pernah menolak: loadAdditionalSource sudah
   // menelan galat pemanggilnya, dan label trade-in menangkap gagal
   // bacanya sendiri seperti perilaku lama yang memakai baris kosong.
+  // Pengaturan dibaca dari cache snapshot proses bila segar, sama
+  // seperti StoreJsonLd. Hanya entri segar yang dipakai: mutasi
+  // pengaturan menginvalidasi cache itu, jadi jawaban segar tidak
+  // pernah mendahului perubahan staf. Cache miss jatuh ke panggilan
+  // lama. Cache hit juga tidak memotong kuota baca publik karena
+  // bacaan internal portal ini bukan sapuan etalase publik.
   const settingsPromise = loadAdditionalSource(
-    () => getPublicStoreSettings(),
+    () => {
+      const cached = getCachedPublicSnapshot();
+      if (cached) return Promise.resolve(ok(cached.storeSettings));
+      return getPublicStoreSettings();
+    },
     "Pengaturan toko belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
   );
   const publicSnapshotPromise =
