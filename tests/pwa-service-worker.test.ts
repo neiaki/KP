@@ -288,6 +288,20 @@ test("sw.js dibebaskan dari proxy supaya tidak kena refresh sesi dan CSP", () =>
   );
 });
 
+test("aset publik statis dibebaskan dari proxy seperti sw.js", () => {
+  const proxy = readFileSync(
+    new URL("../src/proxy.ts", import.meta.url),
+    "utf8"
+  );
+  const matcher = proxy.slice(proxy.indexOf("matcher:"));
+  for (const pola of [/brand\//, /products\//, /payments\//, /robots\.txt/, /sitemap\.xml/, /manifest\.webmanifest/]) {
+    assert.ok(
+      pola.test(matcher),
+      `pengecualian matcher proxy harus memuat ${pola}`
+    );
+  }
+});
+
 test("CSP mengizinkan service worker dan manifest", () => {
   const csp = readFileSync(
     new URL("../src/lib/csp.ts", import.meta.url),

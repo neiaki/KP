@@ -280,7 +280,13 @@ export const config = {
      * biaya sia-sia, dan yang lebih buruk: header CSP per permintaan yang
      * dipasang di sini akan ikut menempel pada skrip service worker,
      * padahal yang mengatur skrip itu adalah worker-src, bukan script-src.
+     *
+     * Aset publik statis dan metadata ikut dikecualikan dengan alasan
+     * yang sama: ikon brand, foto produk lokal, logo pembayaran, robots,
+     * sitemap, dan manifest bukan halaman, jadi refresh sesi dan nonce
+     * per permintaan di proxy adalah biaya tanpa manfaat. Tradeoff-nya
+     * aset kehilangan header CSP dan keamanan, sama seperti sw.js.
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|sw.js).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|sw.js|robots.txt|sitemap.xml|manifest.webmanifest|brand/|products/|payments/).*)",
   ],
 };
