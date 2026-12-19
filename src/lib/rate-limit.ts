@@ -23,8 +23,12 @@ const SWEEP_INTERVAL_MS = 60_000;
 const MAX_BUCKETS = 10_000;
 let lastSweepAt = 0;
 
-function sweep(now: number): void {
-  if (now - lastSweepAt < SWEEP_INTERVAL_MS && buckets.size < MAX_BUCKETS) return;
+function sweep(now: number, paksa = false): void {
+  // Interval dihormati lebih dulu. Syarat ukuran pada versi sebelumnya
+  // membuat Map penuh memaksa sweep atas seluruh entri pada setiap
+  // panggilan, termasuk untuk kunci yang sudah ada dan tidak butuh
+  // ruang baru. Sweep paksa hanya dipakai jalur kunci baru di bawah.
+  if (!paksa && now - lastSweepAt < SWEEP_INTERVAL_MS) return;
   lastSweepAt = now;
   for (const [key, bucket] of buckets) {
     if (bucket.resetAt <= now) buckets.delete(key);
@@ -53,15 +57,20 @@ export function consumeRateLimit(
 
   const bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
-    // Map penuh oleh kunci baru (kemungkinan besar serangan): tolak kunci
-    // baru, jangan buang bucket aktif. Membuang bucket aktif justru mereset
-    // kuota akun yang sedang dilindungi, tepat saat serangan berlangsung.
+    // Map penuh oleh kunci baru (kemungkinan besar serangan): sweep
+    // paksa sekali untuk membebaskan bucket kedaluwarsa, lalu tolak
+    // kunci baru hanya bila tetap penuh. Jangan buang bucket aktif.
+    // Membuang bucket aktif justru mereset kuota akun yang sedang
+    // dilindungi, tepat saat serangan berlangsung.
     if (!bucket && buckets.size >= MAX_BUCKETS) {
-      return {
-        allowed: false,
-        remaining: 0,
-        retryAfterSeconds: Math.max(1, Math.ceil(windowMs / 1000)),
-      };
+      sweep(now, true);
+      if (buckets.size >= MAX_BUCKETS) {
+        return {
+          allowed: false,
+          remaining: 0,
+          retryAfterSeconds: Math.max(1, Math.ceil(windowMs / 1000)),
+        };
+      }
     }
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, remaining: limit - 1, retryAfterSeconds: 0 };
