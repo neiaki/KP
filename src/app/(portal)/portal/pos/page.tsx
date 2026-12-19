@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useStore } from "@/context/store-context";
 import { formatIDR, formatDate } from "@/lib/utils";
 import { uploadPhoto } from "@/lib/actions/storage";
-import { resolveTradeInOptions } from "@/lib/trade-in-pricing";
+import type { TradeInModelOption } from "@/lib/trade-in-pricing";
 import { UNIT_LABEL_UNKNOWN, unitLabel } from "@/lib/shop";
 import { finalPaymentAmount } from "@/lib/pricing";
 import { phoneDigits } from "@/lib/wa";
@@ -150,9 +150,25 @@ export default function SalesPosPage() {
   const [tradeInBrandModel, setTradeInBrandModel] = useState("");
   // Pilihan model dari katalog yang bisa diubah staf, sama dengan
   // halaman trade-in publik. Tanpa katalog, fallback ke daftar bawaan.
+  // Mesin taksiran trade-in dimuat dinamis saat toggle pertama kali
+  // aktif. Halaman POS tidak perlu membayar data lineup dan rumus
+  // taksiran pada muat awal bila staf tidak pernah memakai trade-in.
+  const [resolveTradeInOptions, setResolveTradeInOptions] = useState<
+    ((catalog: Product[]) => TradeInModelOption[]) | null
+  >(null);
+  useEffect(() => {
+    if (!hasTradeIn || resolveTradeInOptions) return;
+    let batal = false;
+    import("@/lib/trade-in-pricing").then((m) => {
+      if (!batal) setResolveTradeInOptions(() => m.resolveTradeInOptions);
+    });
+    return () => {
+      batal = true;
+    };
+  }, [hasTradeIn, resolveTradeInOptions]);
   const tradeInModelOptions = React.useMemo(
-    () => resolveTradeInOptions(products),
-    [products]
+    () => (resolveTradeInOptions ? resolveTradeInOptions(products) : []),
+    [resolveTradeInOptions, products]
   );
   const [tradeInIMEI, setTradeInIMEI] = useState("");
   const [screenGrading, setScreenGrading] = useState<"good" | "minor_scratches" | "cracked" | "replaced">("good");
