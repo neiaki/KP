@@ -9,7 +9,7 @@ import { resolveTradeInOptions } from "@/lib/trade-in-pricing";
 import { UNIT_LABEL_UNKNOWN, unitLabel } from "@/lib/shop";
 import { finalPaymentAmount } from "@/lib/pricing";
 import { phoneDigits } from "@/lib/wa";
-import { PaymentMethod, Transaction, UnitCondition } from "@/types";
+import { InventoryUnit, PaymentMethod, Product, Transaction, UnitCondition } from "@/types";
 import {
   ShoppingCart,
   QrCode,
@@ -30,6 +30,85 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CustomerAccountForm } from "@/components/portal/customer-account-form";
+
+/**
+ * Daftar unit siap jual di POS.
+ *
+ * Dibungkus React.memo supaya mengetik di form pelanggan, yang hanya mengubah
+ * state lokal halaman ini, tidak merekonsiliasi ulang seluruh tombol unit.
+ * Keempat props stabil antar ketikan: units hasil useMemo, products dari
+ * store, selectedId, dan onSelect adalah setter useState.
+ */
+const UnitPickerList = React.memo(function UnitPickerList({
+  units,
+  products,
+  selectedId,
+  onSelect,
+}: {
+  units: InventoryUnit[];
+  products: Product[];
+  selectedId: number | null;
+  onSelect: (unitId: number) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Daftar unit siap jual per nomor IMEI"
+      className="grid max-h-[60vh] grid-cols-1 gap-2 overflow-y-auto overscroll-contain pr-1 lg:max-h-72"
+    >
+      {units.map((unit) => {
+        const label = unitLabel(unit, products);
+        const isSelected = selectedId === unit.id;
+        return (
+          <button
+            key={unit.id}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            onClick={() => onSelect(unit.id)}
+            className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors ${
+              isSelected
+                ? "border-accent bg-accent-soft/70 ring-2 ring-accent/30"
+                : "border-line bg-card hover:border-muted hover:bg-paper"
+            }`}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                  isSelected
+                    ? "border-accent bg-accent text-white"
+                    : "border-line bg-card"
+                }`}
+              >
+                {isSelected && <CheckCircle2 className="h-4 w-4" />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-ink sm:text-xs">
+                  {label}
+                </span>
+                <span className="mt-0.5 block break-all font-mono text-xs text-accent-deep">
+                  IMEI <span className="font-bold">{unit.imei}</span>
+                </span>
+              </span>
+            </span>
+
+            <span className="shrink-0 text-right">
+              <span className="block text-sm font-black text-ink sm:text-xs">
+                {formatIDR(unit.selling_price)}
+              </span>
+              <Badge
+                variant={unit.condition === "new" ? "success" : "info"}
+                className="mt-0.5 font-mono text-[11px]"
+              >
+                {unit.condition === "new" ? "Baru" : "Seken"}
+              </Badge>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+});
 
 export default function SalesPosPage() {
   const { products, inventoryUnits, processSale, storeSettings, isLiveBackend, profiles } = useStore();
@@ -57,7 +136,10 @@ export default function SalesPosPage() {
   const [tradeInBrandModel, setTradeInBrandModel] = useState("");
   // Pilihan model dari katalog yang bisa diubah staf, sama dengan
   // halaman trade-in publik. Tanpa katalog, fallback ke daftar bawaan.
-  const tradeInModelOptions = resolveTradeInOptions(products);
+  const tradeInModelOptions = React.useMemo(
+    () => resolveTradeInOptions(products),
+    [products]
+  );
   const [tradeInIMEI, setTradeInIMEI] = useState("");
   const [screenGrading, setScreenGrading] = useState<"good" | "minor_scratches" | "cracked" | "replaced">("good");
   const [bodyGrading, setBodyGrading] = useState<"flawless" | "minor_dents" | "heavy_wear">("minor_dents");
@@ -97,12 +179,21 @@ export default function SalesPosPage() {
   }, [completedInvoice]);
 
   // Filter available physical units. Unit demo tidak boleh dijual lewat POS.
-  const availableUnits = inventoryUnits.filter(
-    (u) => u.status === "available" && !u.is_demo
+  // Turunan ini di-memo supaya mengetik di form pelanggan tidak memindai ulang
+  // seluruh inventaris pada setiap ketikan.
+  const availableUnits = React.useMemo(
+    () => inventoryUnits.filter((u) => u.status === "available" && !u.is_demo),
+    [inventoryUnits]
   );
 
-  const selectedUnit = inventoryUnits.find((u) => u.id === selectedUnitId);
-  const selectedCustomer = profiles.find((p) => p.id === selectedCustomerId);
+  const selectedUnit = React.useMemo(
+    () => inventoryUnits.find((u) => u.id === selectedUnitId),
+    [inventoryUnits, selectedUnitId]
+  );
+  const selectedCustomer = React.useMemo(
+    () => profiles.find((p) => p.id === selectedCustomerId),
+    [profiles, selectedCustomerId]
+  );
   // Akun pelanggan lama bisa belum punya nomor HP. Nomor itu wajib ada untuk
   // garansi, jadi kasir harus bisa mengisinya di sini; kalau profil sudah punya
   // nomor yang lolos aturan yang sama dengan phoneSchema, kolomnya dikunci
@@ -338,62 +429,12 @@ export default function SalesPosPage() {
                    tengah tanpa ada petunjuk apa pun kalau masih bisa digulir.
                    Batas tinggi baru dikembalikan di layar lebar, tempat
                    daftar unit pendek dan tidak eats the viewport. */
-                <div
-                  role="radiogroup"
-                  aria-label="Daftar unit siap jual per nomor IMEI"
-                  className="grid max-h-[60vh] grid-cols-1 gap-2 overflow-y-auto overscroll-contain pr-1 lg:max-h-72"
-                >
-                  {availableUnits.map((unit) => {
-                    const label = unitLabel(unit, products);
-                    const isSelected = selectedUnitId === unit.id;
-                    return (
-                      <button
-                        key={unit.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={isSelected}
-                        onClick={() => setSelectedUnitId(unit.id)}
-                        className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors ${
-                          isSelected
-                            ? "border-accent bg-accent-soft/70 ring-2 ring-accent/30"
-                            : "border-line bg-card hover:border-muted hover:bg-paper"
-                        }`}
-                      >
-                        <span className="flex min-w-0 items-center gap-3">
-                          <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
-                              isSelected
-                                ? "border-accent bg-accent text-white"
-                                : "border-line bg-card"
-                            }`}
-                          >
-                            {isSelected && <CheckCircle2 className="h-4 w-4" />}
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block text-sm font-bold text-ink sm:text-xs">
-                              {label}
-                            </span>
-                            <span className="mt-0.5 block break-all font-mono text-xs text-accent-deep">
-                              IMEI <span className="font-bold">{unit.imei}</span>
-                            </span>
-                          </span>
-                        </span>
-
-                        <span className="shrink-0 text-right">
-                          <span className="block text-sm font-black text-ink sm:text-xs">
-                            {formatIDR(unit.selling_price)}
-                          </span>
-                          <Badge
-                            variant={unit.condition === "new" ? "success" : "info"}
-                            className="mt-0.5 font-mono text-[11px]"
-                          >
-                            {unit.condition === "new" ? "Baru" : "Seken"}
-                          </Badge>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <UnitPickerList
+                  units={availableUnits}
+                  products={products}
+                  selectedId={selectedUnitId}
+                  onSelect={setSelectedUnitId}
+                />
               )}
             </CardContent>
           </Card>

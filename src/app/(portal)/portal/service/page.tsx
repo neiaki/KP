@@ -297,14 +297,20 @@ export default function TechnicianServicePage() {
     }
   };
 
-  const filteredTickets = serviceTickets.filter((t) => {
-    const matchesSearch =
-      t.ticket_code.toLowerCase().includes(search.toLowerCase()) ||
-      t.customer_name.toLowerCase().includes(search.toLowerCase()) ||
-      t.device_model.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === "all" || t.repair_status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  // Needle dihitung sekali, bukan tiga kali per tiket, dan hasilnya di-memo
+  // supaya perubahan state lain (modal, biaya, dsb) tidak memindai ulang
+  // seluruh antrean.
+  const filteredTickets = React.useMemo(() => {
+    const needle = search.toLowerCase();
+    return serviceTickets.filter((t) => {
+      const matchesSearch =
+        t.ticket_code.toLowerCase().includes(needle) ||
+        t.customer_name.toLowerCase().includes(needle) ||
+        t.device_model.toLowerCase().includes(needle);
+      const matchesStatus = statusFilter === "all" || t.repair_status === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [serviceTickets, search, statusFilter]);
 
   /* Peta status perbaikan ke Bahasa Indonesia.
      Tipenya Record<RepairStatus, string>, jadi kalau enum RepairStatus di

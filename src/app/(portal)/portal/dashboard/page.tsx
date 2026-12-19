@@ -42,16 +42,29 @@ export default function AdminDashboardPage() {
   );
 
   // Low Stock Warnings Calculation per Product Model
-  const productStockMap = products.map((prod) => {
-    const availableCount = inventoryUnits.filter(
-      (u) => u.product_id === prod.id && u.status === "available" && !u.is_demo
-    ).length;
-    return {
-      product: prod,
-      availableCount,
-      isLowStock: availableCount <= stockThreshold,
-    };
-  });
+  //
+  // Satu lintasan inventaris membangun Map product_id -> jumlah unit available
+  // (O(unit)), lalu setiap produk hanya membaca Map itu. Versi lama memfilter
+  // seluruh daftar unit untuk setiap produk, jadi O(produk x unit) pada setiap
+  // render.
+  const productStockMap = React.useMemo(() => {
+    const availableByProduct = new Map<number, number>();
+    for (const unit of inventoryUnits) {
+      if (unit.product_id === null || unit.is_demo || unit.status !== "available") continue;
+      availableByProduct.set(
+        unit.product_id,
+        (availableByProduct.get(unit.product_id) ?? 0) + 1
+      );
+    }
+    return products.map((prod) => {
+      const availableCount = availableByProduct.get(prod.id) ?? 0;
+      return {
+        product: prod,
+        availableCount,
+        isLowStock: availableCount <= stockThreshold,
+      };
+    });
+  }, [products, inventoryUnits, stockThreshold]);
 
   const lowStockItems = productStockMap.filter((item) => item.isLowStock);
 

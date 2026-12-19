@@ -90,9 +90,22 @@ export const UNIT_LABEL_UNKNOWN = "Model tidak tercatat";
  * sendiri: mencari sendiri membuat product_id null jadi label kosong, dan
  * label kosong di nota garansi berarti pelanggan memegang dokumen yang salah
  * menyebut handset yang ia beli.
+ *
+ * `productById` adalah indeks opsional untuk pemanggil yang memberi label
+ * banyak unit sekaligus. Tanpa itu, setiap unit memindai seluruh daftar
+ * produk, jadi daftar inventaris membayar O(unit x produk).
  */
-export function unitLabel(unit: InventoryUnit, products: Product[]): string {
-  const product = products.find((p) => p.id === unit.product_id);
+export function unitLabel(
+  unit: InventoryUnit,
+  products: Product[],
+  productById?: ReadonlyMap<number, Product>
+): string {
+  const product =
+    unit.product_id === null
+      ? undefined
+      : productById
+        ? productById.get(unit.product_id)
+        : products.find((p) => p.id === unit.product_id);
   if (product) return `${product.brand} ${product.model_name}`;
   if (unit.trade_in_model) return unit.trade_in_model;
   // product_id null tanpa trade_in_model berarti data trade-innya hilang.

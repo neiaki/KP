@@ -351,17 +351,31 @@ export default function InventoryManagementPage() {
 
   // Unit demo hanya untuk riwayat akun contoh, bukan stok fisik toko. Jangan
   // tampilkan di inventaris supaya tidak terlihat seperti unit asli tanpa IMEI.
-  const realUnits = inventoryUnits.filter((unit) => !unit.is_demo);
+  const realUnits = React.useMemo(
+    () => inventoryUnits.filter((unit) => !unit.is_demo),
+    [inventoryUnits]
+  );
+
+  // Indeks product_id -> produk sekali per perubahan katalog. Tanpa ini setiap
+  // unit memanggil products.find sendiri, jadi daftar membayar O(unit x produk)
+  // pada setiap render (setiap ketikan di kolom pencarian).
+  const productById = React.useMemo(
+    () => new Map(products.map((product) => [product.id, product])),
+    [products]
+  );
 
   // Filter units
-  const filteredUnits = realUnits.filter((unit) => {
-    const matchesSearch =
-      (unit.imei ?? "").includes(search) ||
-      unitLabel(unit, products).toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = statusFilter === "all" || unit.status === statusFilter;
-    const matchesCondition = conditionFilter === "all" || unit.condition === conditionFilter;
-    return matchesSearch && matchesStatus && matchesCondition;
-  });
+  const filteredUnits = React.useMemo(() => {
+    const needle = search.toLowerCase();
+    return realUnits.filter((unit) => {
+      const matchesSearch =
+        (unit.imei ?? "").includes(search) ||
+        unitLabel(unit, products, productById).toLowerCase().includes(needle);
+      const matchesStatus = statusFilter === "all" || unit.status === statusFilter;
+      const matchesCondition = conditionFilter === "all" || unit.condition === conditionFilter;
+      return matchesSearch && matchesStatus && matchesCondition;
+    });
+  }, [realUnits, products, productById, search, statusFilter, conditionFilter]);
 
   return (
     <div className="space-y-8 pb-12">
@@ -531,7 +545,7 @@ export default function InventoryManagementPage() {
               </p>
             ) : (
               filteredUnits.map((unit) => {
-                const label = unitLabel(unit, products);
+                const label = unitLabel(unit, products, productById);
                 return (
                   <div key={unit.id} className="space-y-3 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -644,7 +658,7 @@ export default function InventoryManagementPage() {
                   </tr>
                 ) : (
                   filteredUnits.map((unit) => {
-                    const label = unitLabel(unit, products);
+                    const label = unitLabel(unit, products, productById);
                     return (
                       <tr key={unit.id} className="hover:bg-paper/80">
                         <td className="p-3 font-semibold text-ink">{label}</td>

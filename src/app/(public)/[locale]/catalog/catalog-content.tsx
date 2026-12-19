@@ -169,14 +169,19 @@ export function CatalogContent({ locale }: { locale: Locale }) {
   // bergantung pada produk dan unit dari store, jadi useMemo dengan kunci
   // identitas array itu aman karena store mengganti array, tidak
   // memutasi isinya di tempat. Filter dan urutan di bawah tetap berjalan
-  // per ketikan, tetapi biayanya di bawah satu milidetik pada batas
-  // etalase.
+  // pada setiap perubahan kata kunci, tetapi biayanya di bawah satu
+  // milidetik pada batas etalase.
   const allCardItems = React.useMemo(() => {
     const catalog = buildCardCatalog(products, inventoryUnits);
     return sellableUnits(inventoryUnits).map((u) =>
       toCardItemFromCatalog(u, catalog)
     );
   }, [products, inventoryUnits]);
+
+  // Pencarian ditunda: kolom input tetap responsif saat mengetik, dan tiga
+  // daftar turunan di bawah baru dihitung ulang setelah React sempat
+  // menampilkan ketikan terbaru.
+  const deferredSearch = React.useDeferredValue(search);
 
   // Dua kelompok yang tidak boleh tertukar.
   //
@@ -185,21 +190,38 @@ export function CatalogContent({ locale }: { locale: Locale }) {
   // padahal v_public_inventory hanya mengirim unit available, jadi di produksi
   // daftar ini selalu kosong dan bagian "Baru saja habis" tidak pernah muncul.
   // Sekarang sumbernya perproduk, bukan perunit.
-  const filterOpts = { brand: selectedBrand, condition: selectedCondition, query: search };
-  const soldOutProducts = filterProducts(
-    listSoldOutProducts(products, inventoryUnits),
-    filterOpts
-  );
+  //
+  // Satu useMemo untuk ketiga hasil: satu ketikan tidak lagi menyaring tiga
+  // daftar dan mengurutkan ulang kartu berkali-kali.
+  const { soldOutProducts, newProducts, items } = React.useMemo(() => {
+    const filterOpts = {
+      brand: selectedBrand,
+      condition: selectedCondition,
+      query: deferredSearch,
+    };
+    return {
+      soldOutProducts: filterProducts(
+        listSoldOutProducts(products, inventoryUnits),
+        filterOpts
+      ),
+      // Produk yang belum pernah punya unit satu pun. Batteri mana pun: bukan
+      // sold, bukan in_service, bukan reserved.
+      newProducts: filterProducts(
+        listProductsWithoutUnits(products, inventoryUnits),
+        filterOpts
+      ),
+      items: sortItems(filterItems(allCardItems, filterOpts), sortOrder),
+    };
+  }, [
+    products,
+    inventoryUnits,
+    allCardItems,
+    selectedBrand,
+    selectedCondition,
+    deferredSearch,
+    sortOrder,
+  ]);
   const soldOutCopy = soldOutSectionCopy(locale);
-
-  // Produk yang belum pernah punya unit satu pun. Batteri mana pun: bukan
-  // sold, bukan in_service, bukan reserved.
-  const newProducts = filterProducts(
-    listProductsWithoutUnits(products, inventoryUnits),
-    filterOpts
-  );
-
-  const items = sortItems(filterItems(allCardItems, filterOpts), sortOrder);
 
   return (
     <div className="bg-paper">
