@@ -64,6 +64,48 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     .order("created_at", { ascending: false })
     .limit(500);
 
+  // Bacaan sampingan dimulai sekarang, sejajar dengan Promise.all utama.
+  // Pengaturan toko, snapshot publik customer, dan label trade-in tidak
+  // bergantung pada lima query utama, jadi menjalankannya sesudahnya
+  // hanya menambah RTT serial pada waktu dinding snapshot. Ketiga
+  // promise di bawah tidak pernah menolak: loadAdditionalSource sudah
+  // menelan galat pemanggilnya, dan label trade-in menangkap gagal
+  // bacanya sendiri seperti perilaku lama yang memakai baris kosong.
+  const settingsPromise = loadAdditionalSource(
+    () => getPublicStoreSettings(),
+    "Pengaturan toko belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
+  );
+  const publicSnapshotPromise =
+    guard.profile.role === "customer"
+      ? loadAdditionalSource(
+          () => getPublicSnapshot(),
+          "Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
+        )
+      : null;
+  const tradeInLabelsPromise =
+    guard.profile.role === "customer"
+      ? null
+      : (async (): Promise<Map<number, string>> => {
+          const tradeInLabels = new Map<number, string>();
+          try {
+            const { data: tradeInRows } = await supabase
+              .from("trade_in_records")
+              .select("resulting_unit_id, original_brand_model")
+              .limit(2000);
+            for (const row of (tradeInRows ?? []) as TradeInLabelRow[]) {
+              if (row.resulting_unit_id === null) continue;
+              // Baris pertama yang menang kalau-kalau ada duplikat. Isinya sama
+              // untuk satu unit, jadi hasilnya tidak bergantung urutan.
+              if (!tradeInLabels.has(row.resulting_unit_id)) {
+                tradeInLabels.set(row.resulting_unit_id, row.original_brand_model);
+              }
+            }
+          } catch {
+            return tradeInLabels;
+          }
+          return tradeInLabels;
+        })();
+
   if (guard.profile.role === "customer") {
     transactionsQuery.eq("customer_id", guard.profile.id);
     ticketsQuery.eq("customer_id", guard.profile.id);
@@ -124,35 +166,31 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
   // memuat unit available dan tidak pernah membawa purchase_cost.
   let portalInventoryUnits: InventoryUnit[];
   if (guard.profile.role === "customer") {
-    const publicResult = await loadAdditionalSource(
-      () => getPublicSnapshot(),
-      "Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
-    );
-    if (!publicResult.ok) return fail(publicResult.error);
+    const publicResult = publicSnapshotPromise
+      ? await publicSnapshotPromise
+      : null;
+    if (!publicResult?.ok) {
+      return fail(
+        publicResult?.error ??
+          "Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
+      );
+    }
     portalInventoryUnits = publicResult.data.inventoryUnits;
   } else {
     // Unit trade-in punya product_id NULL karena tidak punya baris katalog,
     // jadi dari products tidak ada apa pun yang bisa ditampilkan. Label
     // aslinya ada di trade_in_records.original_brand_model.
     //
-    // Query ini sengaja terpisah dari unitsQuery, bukan di-embed. Embed lewat
-    // PostgREST akan mengalikan baris inventory_units untuk unit yang punya
-    // lebih dari satu trade_in_records (resulting_unit_id tidak punya UNIQUE),
-    // dan itu juga bisa menggeser urutan created_at. Dengan query terpisah,
-    // himpunan baris inventory_units dan urutannya dijamin tidak berubah.
-    const tradeInLabels = new Map<number, string>();
-    const { data: tradeInRows } = await supabase
-      .from("trade_in_records")
-      .select("resulting_unit_id, original_brand_model")
-      .limit(2000);
-    for (const row of (tradeInRows ?? []) as TradeInLabelRow[]) {
-      if (row.resulting_unit_id === null) continue;
-      // Baris pertama yang menang kalau-kalau ada duplikat. Isinya sama
-      // untuk satu unit, jadi hasilnya tidak bergantung urutan.
-      if (!tradeInLabels.has(row.resulting_unit_id)) {
-        tradeInLabels.set(row.resulting_unit_id, row.original_brand_model);
-      }
-    }
+    // Query label ini sengaja terpisah dari unitsQuery, bukan di-embed.
+    // Embed lewat PostgREST akan mengalikan baris inventory_units untuk
+    // unit yang punya lebih dari satu trade_in_records (resulting_unit_id
+    // tidak punya UNIQUE), dan itu juga bisa menggeser urutan created_at.
+    // Dengan query terpisah, himpunan baris inventory_units dan urutannya
+    // dijamin tidak berubah. Bacaannya sendiri sudah dimulai sejajar
+    // dengan query utama di atas.
+    const tradeInLabels = tradeInLabelsPromise
+      ? await tradeInLabelsPromise
+      : new Map<number, string>();
     portalInventoryUnits = (
       unitsResult.data as unknown as Array<Parameters<typeof mapUnit>[0]>
     ).map((unit) => ({
@@ -234,10 +272,7 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
       ? rawProfileRows.map((row) => ({ ...row, phone_number: "", email: "" }))
       : rawProfileRows;
 
-  const settingsResult = await loadAdditionalSource(
-    () => getPublicStoreSettings(),
-    "Pengaturan toko belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
-  );
+  const settingsResult = await settingsPromise;
   if (!settingsResult.ok) return fail(settingsResult.error);
 
   // Penanda eksplisit bila snapshot menyentuh batas query: UI memperingatkan
