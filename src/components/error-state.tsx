@@ -94,6 +94,7 @@ export function ErrorState({
             <Image
               width={800}
               height={600}
+              sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1151px) 38vw, 437px"
               src={image}
               alt={imageAlt}
               className="aspect-[4/3] h-auto w-full object-cover"
