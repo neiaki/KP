@@ -324,7 +324,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                   value={ticketInput}
                   onChange={(e) => setTicketInput(e.target.value)}
                   placeholder={TICKET_CODE_EXAMPLE}
-                  className="h-11 bg-card pl-10 font-mono text-sm uppercase"
+                  className="h-11 bg-card pl-10 font-mono text-sm uppercase placeholder:text-muted"
                 />
               </div>
               <Button

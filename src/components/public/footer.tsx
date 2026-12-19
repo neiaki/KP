@@ -223,7 +223,7 @@ export function PublicFooter({
                     ? `WhatsApp ${storeSettings.whatsapp_number}`
                     : "WhatsApp At Cell"
                 }
-                className="inline-flex items-center gap-1.5 font-bold text-wa hover:underline"
+                className="inline-flex items-center gap-1.5 font-bold text-wa-deep hover:underline"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 {storeSettings.whatsapp_number}

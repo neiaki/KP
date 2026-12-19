@@ -218,6 +218,13 @@ export function CatalogContent({ locale }: { locale: Locale }) {
           />
         </div>
 
+        {/* Heading level 2 untuk hasil katalog: judul kartu produk adalah h3,
+            jadi tanpa ini hierarki melompat h1 ke h3. Teks ini juga memberi
+            titik navigasi heading bagi pembaca layar, bukan sekadar pengisi. */}
+        <h2 className="sr-only">
+          {locale === "en" ? "Catalog results" : "Hasil katalog"}
+        </h2>
+
         {items.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-line bg-card px-4 py-14 text-center">
             <Smartphone className="mx-auto h-10 w-10 text-line" />

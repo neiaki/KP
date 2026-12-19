@@ -293,9 +293,9 @@ export function LiveChatWidget() {
 
                 {isTyping && (
                   <div className="flex items-center gap-1.5 text-xs text-muted bg-card p-2.5 rounded-xl border border-line w-fit">
-                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce [animation-delay:0.2s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce [animation-delay:0.4s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse [animation-delay:0.2s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse [animation-delay:0.4s]" />
                     <span className="text-[11px] font-medium ml-1">At Cell sedang mengetik...</span>
                   </div>
                 )}

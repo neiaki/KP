@@ -227,7 +227,7 @@ export function PortalSidebar({
                 ? "warning"
                 : "info"
             }
-            className="px-2 py-0 font-mono text-[10px]"
+            className="px-2 py-0 font-mono text-[11px]"
           >
             {ROLE_LABEL[currentRole] ?? currentRole}
           </Badge>
@@ -326,7 +326,7 @@ export function PortalSidebar({
             <ExternalLink className="h-4 w-4 shrink-0" />
             <span>Buka web publik</span>
           </span>
-          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">/id</span>
+          <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-400">/id</span>
         </Link>
 
         {isLiveBackend ? (

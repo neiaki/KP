@@ -35,7 +35,7 @@ export function TicketTrackForm({ locale }: { locale: Locale }) {
           value={ticketQuery}
           onChange={(e) => setTicketQuery(e.target.value)}
           placeholder={TICKET_CODE_EXAMPLE}
-          className="h-10 flex-1 font-mono text-xs uppercase"
+          className="h-10 flex-1 font-mono text-xs uppercase placeholder:text-muted"
         />
         <Button type="submit" className="h-10 shrink-0">
           {locale === "en" ? "Track" : "Lacak"}

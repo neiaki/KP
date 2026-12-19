@@ -109,7 +109,7 @@ export default function AdminDashboardPage() {
             <div className="text-xl font-black text-ink sm:text-2xl">
               {formatIDR(totalRevenue)}
             </div>
-            <div className="mt-1 text-[11px] font-medium text-good">
+            <div className="mt-1 text-xs font-medium text-good">
               {/* Format uang selalu lewat formatIDR. Versi lama memakai
                   toLocaleString("id-ID") yang mencetak "Rp1.500.000" tanpa
                   pemisah ribuan gaya Indonesia, jadi angkanya beda dari
@@ -117,7 +117,7 @@ export default function AdminDashboardPage() {
               Termasuk potongan trade-in {formatIDR(totalTradeInDeductions)}
             </div>
             {snapshotTruncated && (
-              <div className="mt-1 text-[11px] font-medium text-muted">
+              <div className="mt-1 text-xs font-medium text-muted">
                 Dari 500 transaksi terakhir yang dimuat
               </div>
             )}
@@ -137,7 +137,7 @@ export default function AdminDashboardPage() {
             <div className="text-xl font-black text-ink sm:text-2xl">
               {totalTransactionsCount} Transaksi
             </div>
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-1 text-xs text-muted">
               Faktur terbit dengan garansi IMEI resmi toko
             </p>
           </CardContent>
@@ -156,7 +156,7 @@ export default function AdminDashboardPage() {
             <div className="text-xl font-black text-warn sm:text-2xl">
               {activeTickets.length} Unit
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
               <span className="font-semibold text-good">{completedTickets.length} selesai</span>
               <Link
                 href="/portal/service"
@@ -181,7 +181,7 @@ export default function AdminDashboardPage() {
             <div className="text-xl font-black text-bad sm:text-2xl">
               {lowStockItems.length} Model
             </div>
-            <p className="mt-1 text-[11px] text-muted">
+            <p className="mt-1 text-xs text-muted">
               Stok di bawah {stockThreshold} unit fisik yang berstatus tersedia
             </p>
           </CardContent>
@@ -241,7 +241,7 @@ export default function AdminDashboardPage() {
                           <div className="text-sm font-bold text-ink">
                             {item.product.brand} {item.product.model_name}
                           </div>
-                          <div className="text-[11px] text-muted">
+                          <div className="text-xs text-muted">
                             Harga acuan: {formatIDR(item.product.default_price)}
                           </div>
                         </div>
@@ -314,13 +314,13 @@ export default function AdminDashboardPage() {
                             {ticket.device_model}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[11px] text-muted">
+                        <div className="mt-0.5 text-xs text-muted">
                           {ticket.customer_name} &middot; {ticket.issue_notes.slice(0, 35)}...
                         </div>
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant="warning" className="text-[10px] font-bold">
+                        <Badge variant="warning" className="text-[11px] font-bold">
                           {ticket.repair_status.replace("_", " ")}
                         </Badge>
                         <ButtonLink
@@ -462,7 +462,7 @@ export default function AdminDashboardPage() {
                       <td className="p-3 font-medium text-ink">
                         {tx.customer_name || "Tamu walk-in"}
                         {tx.customer_phone && (
-                          <div className="font-mono text-[10px] text-muted">
+                          <div className="font-mono text-[11px] text-muted">
                             {tx.customer_phone}
                           </div>
                         )}
@@ -474,7 +474,7 @@ export default function AdminDashboardPage() {
                               Unit #{item.unit_id}
                             </span>
                             {item.unit?.imei && (
-                              <span className="block font-mono text-[10px] text-muted">
+                              <span className="block font-mono text-[11px] text-muted">
                                 IMEI: {item.unit.imei}
                               </span>
                             )}
@@ -484,10 +484,10 @@ export default function AdminDashboardPage() {
                       <td className="p-3">
                         {tx.trade_in ? (
                           <div>
-                            <Badge variant="info" className="text-[10px]">
+                            <Badge variant="info" className="text-[11px]">
                               -{formatIDR(tx.trade_in_deduction ?? 0)}
                             </Badge>
-                            <div className="mt-0.5 text-[10px] text-muted">
+                            <div className="mt-0.5 text-[11px] text-muted">
                               {tx.trade_in.original_brand_model}
                             </div>
                           </div>

@@ -385,7 +385,7 @@ export default function SalesPosPage() {
                           </span>
                           <Badge
                             variant={unit.condition === "new" ? "success" : "info"}
-                            className="mt-0.5 font-mono text-[10px]"
+                            className="mt-0.5 font-mono text-[11px]"
                           >
                             {unit.condition === "new" ? "Baru" : "Seken"}
                           </Badge>
@@ -721,7 +721,7 @@ export default function SalesPosPage() {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="Contoh: Anisa Rahmawati"
-                  className="sm:text-xs"
+                  className="placeholder:text-muted sm:text-xs"
                   disabled={!!selectedCustomerId}
                 />
               </div>
@@ -742,7 +742,7 @@ export default function SalesPosPage() {
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="Contoh: 082155667788"
-                  className="font-mono sm:text-xs"
+                  className="placeholder:text-muted font-mono sm:text-xs"
                   disabled={customerPhoneLocked}
                 />
                 {selectedCustomerId && !customerPhoneLocked && (
@@ -825,7 +825,7 @@ export default function SalesPosPage() {
             <CardHeader className="border-b border-line pb-3">
               <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base font-bold text-ink">
                 <span>Rincian Transaksi Checkout</span>
-                <Badge variant="info" className="text-[10px]">
+                <Badge variant="info" className="text-[11px]">
                   Faktur kasir
                 </Badge>
               </CardTitle>

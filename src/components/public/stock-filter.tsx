@@ -58,7 +58,7 @@ export function StockFilter({
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="search"
-            className="h-10 bg-card pl-9 pr-9 text-sm"
+            className="h-10 bg-card pl-9 pr-9 text-sm placeholder:text-muted"
           />
           {search !== "" && (
             <button
