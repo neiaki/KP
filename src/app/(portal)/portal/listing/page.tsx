@@ -13,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { RoleBadge } from "@/components/portal/role-badge";
 import { NoticeBanner } from "@/components/portal/notice-banner";
-import { hargaAcuanLayak } from "@/lib/validations";
 
 /*
  * Etalase & Harga: satu tempat untuk memperbarui dua hal yang paling sering
@@ -63,6 +62,9 @@ export default function EtalaseHargaPage() {
 
   const simpan = async (p: Product) => {
     const harga = drafHarga.trim() === "" ? 0 : Number(drafHarga);
+    // Impor dinamis: validations menarik zod ke bundle rute ini padahal
+    // hargaAcuanLayak hanya dipakai saat simpan dimulai.
+    const { hargaAcuanLayak } = await import("@/lib/validations");
     if (!hargaAcuanLayak(harga)) {
       setNotice({ type: "error", text: "Harga acuan harus angka 0 sampai 999 miliar. Kosongkan untuk menyembunyikan harga." });
       return;

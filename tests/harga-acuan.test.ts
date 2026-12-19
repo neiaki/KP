@@ -90,8 +90,12 @@ test("harga acuan negatif dan nilai bukan angka tetap ditolak", () => {
  * teruji. Yang dicek hanya pemanggilannya, bukan alur lengkap form.
  */
 test("form portal memakai hargaAcuanLayak, bukan penjagaan inline sendiri", () => {
+  // Bentuk impornya dinamis dan disengaja: validations menarik zod ke
+  // bundle rute portal padahal aturan ini hanya dipakai saat submit.
+  // Yang dikunci test ini adalah sumber aturannya tetap satu, yaitu
+  // modul yang sama, bukan bentuk impor statisnya.
   assert.ok(
-    formSrc.includes('from "@/lib/validations"'),
+    formSrc.includes('"@/lib/validations"'),
     "form produk harus mengimpor hargaAcuanLayak dari lib/validations"
   );
   assert.ok(

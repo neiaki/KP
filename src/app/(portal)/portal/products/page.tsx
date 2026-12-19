@@ -7,7 +7,6 @@ import { formatIDR } from "@/lib/utils";
 import { isRealPhoto } from "@/lib/shop";
 import { Product } from "@/types";
 import { Boxes, Plus, Search, Edit2, CheckCircle2, AlertCircle, X } from "lucide-react";
-import { hargaAcuanLayak } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -99,6 +98,9 @@ export default function MasterProductsPage() {
     // pertamanya inline di sini, dan tidak ada test yang mengunci `< 0`, jadi
     // satu karakter yang berubah menjadi `<= 0` akan lolos tanpa ada yang
     // memberitahu, dan produk tanpa harga kembali mustahil disimpan.
+    // Impor dinamis: validations menarik zod ke bundle rute ini padahal
+    // hargaAcuanLayak hanya dipakai saat submit dimulai.
+    const { hargaAcuanLayak } = await import("@/lib/validations");
     if (!hargaAcuanLayak(defaultPrice)) {
       setNotice({ type: "error", text: "Harga acuan tidak boleh negatif." });
       return;
