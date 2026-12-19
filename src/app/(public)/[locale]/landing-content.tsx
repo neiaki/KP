@@ -84,13 +84,9 @@ export function LandingContent({
   const secondPrices = availableInventory
     .filter((u) => u.condition === "second")
     .map((u) => u.selling_price);
-  const allPrices = availableInventory.map((u) => u.selling_price);
-  const cheapestSecond =
-    secondPrices.length > 0
-      ? Math.min(...secondPrices)
-      : allPrices.length > 0
-        ? Math.min(...allPrices)
-        : 0;
+  // Hanya harga unit second. Kalau tidak ada unit second, hero memakai copy
+  // umum, bukan "Second mulai RpX" dengan harga unit baru.
+  const cheapestSecond = secondPrices.length > 0 ? Math.min(...secondPrices) : 0;
   const storeAddress =
     storeSettings.address ||
     "Paku Jaya, Kec. Serpong Utara, Kota Tangerang Selatan, Banten 15220";
@@ -317,7 +313,9 @@ export function LandingContent({
                 </div>
                 <ButtonLink
                   href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                    `Halo At Cell, saya mau tanya stok ${featuredItem.brand} ${featuredItem.modelName} seharga ${formatIDR(featuredItem.price)}. Masih ada?`
+                    locale === "en"
+                      ? `Hello At Cell, I want to ask about stock for ${featuredItem.brand} ${featuredItem.modelName} at ${formatIDR(featuredItem.price)}. Is it still available?`
+                      : `Halo At Cell, saya mau tanya stok ${featuredItem.brand} ${featuredItem.modelName} seharga ${formatIDR(featuredItem.price)}. Masih ada?`
                   )}`}
                   target="_blank"
                   rel="noreferrer"
@@ -347,7 +345,9 @@ export function LandingContent({
                           </p>
                           <a
                             href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                              `Halo At Cell, saya mau tanya stok ${item.brand} ${item.modelName} seharga ${formatIDR(item.price)}. Masih ada?`
+                              locale === "en"
+                                ? `Hello At Cell, I want to ask about stock for ${item.brand} ${item.modelName} at ${formatIDR(item.price)}. Is it still available?`
+                                : `Halo At Cell, saya mau tanya stok ${item.brand} ${item.modelName} seharga ${formatIDR(item.price)}. Masih ada?`
                             )}`}
                             target="_blank"
                             rel="noreferrer"
@@ -413,7 +413,9 @@ export function LandingContent({
             </p>
             <a
               href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                "Halo At Cell, saya cari HP. Apa yang ready sekarang?"
+                locale === "en"
+                  ? "Hello At Cell, I am looking for a phone. What is ready right now?"
+                  : "Halo At Cell, saya cari HP. Apa yang ready sekarang?"
               )}`}
               target="_blank"
               rel="noreferrer"
@@ -528,7 +530,7 @@ export function LandingContent({
                 <div className={`flex h-full flex-col ${"wide" in f && f.wide ? "sm:grid sm:grid-cols-5 sm:flex-row" : ""}`}>
                   <div
                     className={`relative overflow-hidden bg-paper aspect-[4/3] ${
-                      "wide" in f && f.wide ? "sm:col-span-2 sm:aspect-auto sm:min-h-56 sm:min-h-full" : ""
+                      "wide" in f && f.wide ? "sm:col-span-2 sm:aspect-auto sm:min-h-56" : ""
                     }`}
                   >
                     <Image
@@ -631,7 +633,9 @@ export function LandingContent({
             <div className="mt-5 flex flex-wrap gap-2">
               <ButtonLink
                 href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                  "Halo At Cell, saya mau tanya stok HP."
+                  locale === "en"
+                    ? "Hello At Cell, I want to ask about phone stock."
+                    : "Halo At Cell, saya mau tanya stok HP."
                 )}`}
                 target="_blank"
                 rel="noreferrer"

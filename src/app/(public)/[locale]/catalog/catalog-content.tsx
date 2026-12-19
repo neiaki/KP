@@ -305,7 +305,11 @@ export function CatalogContent({ locale }: { locale: Locale }) {
               : "Sebutkan tipenya. Kalau unit second yang cocok masuk, Anda dikabari duluan."}
           </p>
           <a
-            href={`https://wa.me/${cleanWa}?text=${encodeURIComponent("Halo At Cell, saya cari HP. Apa yang ready sekarang?")}`}
+            href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+              locale === "en"
+                ? "Hello At Cell, I am looking for a phone. What is ready right now?"
+                : "Halo At Cell, saya cari HP. Apa yang ready sekarang?"
+            )}`}
             target="_blank"
             rel="noreferrer"
             className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-[13px] font-bold text-white hover:brightness-95"

@@ -129,7 +129,9 @@ export function PublicFooter({
               <li>
                 <a
                   href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
-                    "Halo At Cell, saya mau tanya soal garansi."
+                    locale === "en"
+                      ? "Hello At Cell, I want to ask about the warranty."
+                      : "Halo At Cell, saya mau tanya soal garansi."
                   )}`}
                   target="_blank"
                   rel="noreferrer"

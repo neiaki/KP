@@ -155,7 +155,9 @@ export function ProductCard({
         <div className="mt-3">
           <ButtonLink
             href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-              `Halo At Cell, saya mau tanya stok ${item.brand} ${item.modelName} (${item.condition}) seharga ${formatIDR(item.price)}${item.imeiTail ? ` (IMEI ****${item.imeiTail})` : ""}. Masih ada?`
+              locale === "en"
+                ? `Hello At Cell, I want to ask about stock for ${item.brand} ${item.modelName} (${item.condition}) at ${formatIDR(item.price)}${item.imeiTail ? ` (IMEI ****${item.imeiTail})` : ""}. Is it still available?`
+                : `Halo At Cell, saya mau tanya stok ${item.brand} ${item.modelName} (${item.condition}) seharga ${formatIDR(item.price)}${item.imeiTail ? ` (IMEI ****${item.imeiTail})` : ""}. Masih ada?`
             )}`}
             target="_blank"
             rel="noreferrer"

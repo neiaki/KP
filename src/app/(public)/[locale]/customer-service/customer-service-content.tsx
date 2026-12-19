@@ -23,7 +23,14 @@ export function CustomerServiceContent({
   // satu-satunya bagian halaman yang membutuhkan state browser.
   storeSettings: StoreSettings;
 }) {
+  // Nomor telepon dan tautan peta opsional di pengaturan toko. Sama seperti
+  // halaman kontak, tautan kosong tidak dirender: `tel:` tanpa nomor tidak
+  // menelepon siapa pun, dan `href=""` cuma memuat ulang halaman.
+  const phoneDigits = (storeSettings.phone_number || "").replace(/\D/g, "");
+  const hasPhone = phoneDigits.length > 0;
   const phoneHref = `tel:${(storeSettings.phone_number || "").replace(/[^+\d]/g, "")}`;
+  const mapsUrl = (storeSettings.maps_url || "").trim();
+  const hasMaps = mapsUrl.length > 0;
 
   const faqs = (
     locale === "en"
@@ -126,14 +133,16 @@ export function CustomerServiceContent({
                   ? "For urgent matters such as pickup timing and claim status."
                   : "Untuk hal mendesak seperti jadwal ambil dan status klaim."}
               </p>
-              <ButtonLink
-                href={phoneHref}
-                variant="outline"
-                size="sm"
-                className="mt-3"
-              >
-                {locale === "en" ? "Call the shop" : "Telepon toko"}
-              </ButtonLink>
+              {hasPhone && (
+                <ButtonLink
+                  href={phoneHref}
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                >
+                  {locale === "en" ? "Call the shop" : "Telepon toko"}
+                </ButtonLink>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -158,15 +167,17 @@ export function CustomerServiceContent({
                 <span className="font-bold text-ink">{storeSettings.opening_hours.saturday_sunday}</span>
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <ButtonLink
-                  href={storeSettings.maps_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  variant="outline"
-                  size="sm"
-                >
-                  {locale === "en" ? "Open maps" : "Buka peta"}
-                </ButtonLink>
+                {hasMaps && (
+                  <ButtonLink
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    variant="outline"
+                    size="sm"
+                  >
+                    {locale === "en" ? "Open maps" : "Buka peta"}
+                  </ButtonLink>
+                )}
                 <ButtonLink
                   href={`/${locale}/about`}
                   variant="ghost"

@@ -57,11 +57,45 @@ export function Lightbox({
   onClose: () => void;
   onMove: (dir: 1 | -1) => void;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // aria-modal tanpa ini hanya janji: Tab masih bisa menjelajah halaman di
+  // belakang overlay. Fokus dipindah ke dialog saat dibuka, latar dikunci
+  // dari gulir, dan fokus dikembalikan ke tombol pemicu saat ditutup.
+  useEffect(() => {
+    const sebelumnya = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      sebelumnya?.focus();
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight") onMove(1);
       if (e.key === "ArrowLeft") onMove(-1);
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const aktif = document.activeElement;
+        if (e.shiftKey && (aktif === first || aktif === dialogRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && aktif === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -76,6 +110,8 @@ export function Lightbox({
         className="absolute inset-0 cursor-zoom-out bg-black/85"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`${locale === "en" ? "Photo" : "Foto"} ${index + 1} ${locale === "en" ? "of" : "dari"} ${photos.length} (${ticketCode})`}
@@ -165,7 +201,14 @@ export function TrackingContent({ locale }: { locale: Locale }) {
   if (initialTicket !== paramTiketTerakhir) {
     setParamTiketTerakhir(initialTicket);
     setTicketInput(initialTicket);
-    if (initialTicket.trim()) setHasSearched(true);
+    setHasSearched(initialTicket.trim() !== "");
+    if (!initialTicket.trim()) {
+      // Parameter dihapus (mis. tombol Back ke URL tanpa ?ticket=): hasil
+      // lama bukan jawaban untuk kode mana pun lagi, jadi jangan tetap
+      // tampil di bawah input yang sudah kosong.
+      setRemoteTicket(null);
+      setSearchError(null);
+    }
   }
 
   // Hasil pencarian diturunkan saat render (bukan state + effect),
@@ -247,14 +290,28 @@ export function TrackingContent({ locale }: { locale: Locale }) {
 
   const handleSearchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ticketInput.trim()) return;
-    router.push(`/${locale}/tracking?ticket=${encodeURIComponent(ticketInput.trim())}`);
-    await performSearch(ticketInput);
+    const code = ticketInput.trim();
+    if (!code) return;
+    router.push(`/${locale}/tracking?ticket=${encodeURIComponent(code)}`);
+    // Di mode live, perubahan ?ticket= memicu effect di bawah yang mencari
+    // sekali. Memanggil performSearch di sini juga membuat dua request untuk
+    // satu klik dan memotong kuota lacak dua kali. Panggilan langsung hanya
+    // perlu saat URL tidak berubah, karena effect tidak akan jalan lagi.
+    if (!isLiveBackend || code === initialTicket.trim()) {
+      await performSearch(code);
+    }
   };
 
   useEffect(() => {
-    if (!isLiveBackend || !initialTicket.trim()) return;
+    if (!isLiveBackend) return;
     const frame = window.requestAnimationFrame(() => {
+      if (!initialTicket.trim()) {
+        // Parameter dihapus saat pencarian live masih berjalan: buang hasil
+        // yang mungkin mendarat belakangan dan matikan indikatornya.
+        searchRequestId.current++;
+        setSearching(false);
+        return;
+      }
       void performSearch(initialTicket);
     });
     return () => window.cancelAnimationFrame(frame);
@@ -352,7 +409,10 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                   onClick={() => {
                     setTicketInput(code);
                     router.push(`/${locale}/tracking?ticket=${code}`);
-                    performSearch(code);
+                    // Sama seperti submit: mode live mencari lewat effect
+                    // ?ticket=, jadi panggil langsung hanya bila URL tidak
+                    // berubah.
+                    if (!isLiveBackend || code === initialTicket.trim()) performSearch(code);
                   }}
                   className="rounded-md bg-paper px-2 py-1 font-mono text-accent-deep hover:bg-line"
                 >
@@ -571,7 +631,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                   {!isLiveBackend ? (
                     <>
                       <div className="flex justify-between border-b border-line py-2">
-                        <span className="text-muted">Sparepart</span>
+                        <span className="text-muted">{locale === "en" ? "Spare part" : "Sparepart"}</span>
                         <span className="font-bold text-ink">{formatIDR(activeTicket.sparepart_fee)}</span>
                       </div>
                       <div className="flex justify-between border-b border-line py-2">

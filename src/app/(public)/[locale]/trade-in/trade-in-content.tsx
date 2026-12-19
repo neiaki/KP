@@ -483,7 +483,7 @@ export function TradeInContent({
                     id="tt-imei"
                     value={imei}
                     onChange={(e) => setImei(e.target.value.replace(/\D/g, "").slice(0, 15))}
-                    placeholder="15 digit, mis. 352948110293841"
+                    placeholder={en ? "15 digits, e.g. 352948110293841" : "15 digit, mis. 352948110293841"}
                     inputMode="numeric"
                     className="bg-card font-mono text-sm font-medium"
                   />

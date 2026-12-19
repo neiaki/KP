@@ -188,7 +188,7 @@ export function AboutContent({
         <h2 className="mt-10 text-2xl font-extrabold tracking-tight text-ink">
           {locale === "en" ? "Brands on the shelf" : "Merek yang dijual"}
         </h2>
-        <ul className="mt-4 flex flex-wrap items-center gap-2" aria-label="Brand HP">
+        <ul className="mt-4 flex flex-wrap items-center gap-2" aria-label={locale === "en" ? "Phone brands" : "Brand HP"}>
           {BRANDS.map((b) => (
             <li
               key={b}

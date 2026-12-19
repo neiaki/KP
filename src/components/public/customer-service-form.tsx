@@ -28,7 +28,12 @@ export function CustomerServiceForm({ locale }: { locale: Locale }) {
   const topics = locale === "en" ? TOPICS_EN : TOPICS_ID;
 
   const [name, setName] = useState("");
-  const [topic, setTopic] = useState(topics[0]);
+  // Simpan indeks, bukan label: saat locale berganti lewat navigasi klien,
+  // komponen ini tidak remount, jadi label lama ("Garansi") akan tertinggal
+  // di daftar topik berbahasa Inggris. Indeks yang sama menunjuk topik yang
+  // sepadan di kedua bahasa dan pilihan pengguna tetap terbawa.
+  const [topicIndex, setTopicIndex] = useState(0);
+  const topic = topics[topicIndex] ?? topics[0];
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -71,11 +76,11 @@ export function CustomerServiceForm({ locale }: { locale: Locale }) {
             {locale === "en" ? "Topic" : "Topik"}
           </span>
           <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="cs-topic-label">
-            {topics.map((t) => (
+            {topics.map((t, i) => (
               <button
                 key={t}
                 type="button"
-                onClick={() => setTopic(t)}
+                onClick={() => setTopicIndex(i)}
                 aria-pressed={topic === t}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   topic === t

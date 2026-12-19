@@ -239,11 +239,13 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
    */
   const { isLoginPath, isPortalPath } = getPortalPathState(pathname);
 
-  const loadLiveData = useCallback(async () => {
+  const loadLiveData = useCallback(async (tampilkanLoading = true) => {
     if (!liveBackendEnabled) return;
     const requestId = ++loadRequestId.current;
 
-    setIsHydrating(true);
+    // Refresh latar belakang (tab kembali fokus) tidak boleh mengedipkan
+    // status loading penuh ke seluruh konsumen store.
+    if (tampilkanLoading) setIsHydrating(true);
     setBackendError(null);
 
     const isPortalHost =
@@ -443,7 +445,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
       if (liveBackendEnabled) {
         const onPortalHost = /^(login|portal)\./i.test(window.location.hostname);
         if (!isPortalPath && !onPortalHost) return;
-        void loadLiveData();
+        void loadLiveData(false);
         return;
       }
       void loadDemoModule()

@@ -153,7 +153,9 @@ export function ReviewsSection({
 
       {state === "fallback" && (
         <div className="mx-auto max-w-xl rounded-xl border border-line bg-card p-6 text-center">
-          <div className="flex items-center justify-center">
+          <div className="flex items-center justify-center" aria-hidden="true">
+            {/* Bintang dekoratif: tidak ada rating terukur di fallback, jadi
+                jangan diumumkan sebagai "Rating 5 dari 5". */}
             <Stars value={5} className="h-4 w-4" locale={locale} />
           </div>
           <p className="mt-2 text-sm font-bold text-ink">
