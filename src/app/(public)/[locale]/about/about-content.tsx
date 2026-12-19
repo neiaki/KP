@@ -105,6 +105,7 @@ export function AboutContent({
             <Image
               width={1280}
               height={720}
+              sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 959px) calc(100vw - 48px), 832px"
               src={imageUrls[STORE_PHOTO] ?? `/${STORE_PHOTO}`}
               alt={locale === "en" ? "iPhone 13 sold at At Cell" : "iPhone 13 yang dijual At Cell"}
               className="aspect-[16/9] w-full object-cover"
