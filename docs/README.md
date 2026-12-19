@@ -35,6 +35,7 @@ digantikan, dan usulan yang belum disetujui owner.
 | `operasional/CSP.md` | Explanation + reference | Aktif | Content-Security-Policy berbasis nonce: directive, alasan, dan cara mengujinya |
 | `operasional/ANDROID-APP.md` | How-to / runbook | Aktif | Build, signing, dan Digital Asset Links aplikasi Android `my.id.atcell` |
 | `operasional/MIGRASI-POSTGRES-VPS.md` | Explanation + rencana migrasi | Draf, menunggu keputusan owner | Rencana meninggalkan Supabase ke PostgreSQL dan storage di VPS sendiri: inventaris pemakaian Supabase, pengganti auth dan storage, fase rehearsal sampai cutover, dan keputusan owner yang dibutuhkan |
+| `operasional/RESEARCH-VPS-TUNING.md` | Research + reference | Aktif sebagai rujukan | Riset tuning VPS 2 GB untuk Next.js 16, Coolify, dan Postgres/Supabase: anggaran memori per container, rotasi log, health check, dan parameter Postgres, semuanya dengan sumber primer |
 | `operasional/STAF.md` | How-to + runbook uji | Aktif | Panduan staf: publikasi model tanpa unit dan uji alur ber-kredensial |
 | `STATUS.md` | Status / backlog | Aktif | Status repo, backlog terbuka, keputusan owner, dan urutan kerja yang disarankan |
 
