@@ -173,6 +173,38 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     return fail("Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.");
   }
 
+  const transactionRows = transactionsResult.data as unknown as TransactionRow[];
+
+  // Unit milik customer untuk transaksi mereka hanya bergantung pada
+  // transactionRows di atas, bukan pada snapshot publik. Query itu
+  // dimulai sekarang sejajar dengan snapshot publik, lalu di-await di
+  // titik pakai sesudah snapshot. Promise ini tidak pernah menolak:
+  // galat baca dan DB tidak tersedia sama-sama menjadi null dan
+  // diterjemahkan menjadi pesan gagal yang sama di titik pakai.
+  const customerUnitRowsPromise =
+    guard.profile.role === "customer"
+      ? (async (): Promise<Array<typeof inventoryUnits.$inferSelect> | null> => {
+          try {
+            const unitIds = Array.from(
+              new Set(
+                transactionRows.flatMap((row) =>
+                  (row.transaction_items ?? []).map((item) => item.unit_id)
+                )
+              )
+            );
+            if (unitIds.length === 0) return [];
+            const db = getDb();
+            if (!db) return null;
+            return await db
+              .select()
+              .from(inventoryUnits)
+              .where(inArray(inventoryUnits.id, unitIds));
+          } catch {
+            return null;
+          }
+        })()
+      : null;
+
   // Inventory tidak diexpos oleh RLS untuk customer. Public snapshot hanya
   // memuat unit available dan tidak pernah membawa purchase_cost.
   let portalInventoryUnits: InventoryUnit[];
@@ -215,7 +247,6 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
   const productRows = productsResult.data as unknown as Parameters<
     typeof assemblePortalSnapshot
   >[0]["productRows"];
-  const transactionRows = transactionsResult.data as unknown as TransactionRow[];
   // Teknisi dibatasi proxy dari dashboard/POS/reports. Transaksi penuh
   // (nama/nomor pelanggan dan total) tidak perlu masuk snapshot servisnya.
   const visibleTransactionRows =
@@ -232,15 +263,10 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
       )
     );
     if (unitIds.length > 0) {
-      const db = getDb();
-      if (!db) return fail("Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.");
-      let unitRows: Array<typeof inventoryUnits.$inferSelect>;
-      try {
-        unitRows = await db
-          .select()
-          .from(inventoryUnits)
-          .where(inArray(inventoryUnits.id, unitIds));
-      } catch {
+      const unitRows = customerUnitRowsPromise
+        ? await customerUnitRowsPromise
+        : null;
+      if (!unitRows) {
         return fail("Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman.");
       }
       const unitsById = new Map(
