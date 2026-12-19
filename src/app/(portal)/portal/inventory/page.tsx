@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useStore } from "@/context/store-context";
 import { unitLabel } from "@/lib/shop";
 import {
@@ -84,14 +84,32 @@ export default function InventoryManagementPage() {
   const [editError, setEditError] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
+  // Isian batch dibuang setiap dialog ditutup, baik setelah berhasil maupun
+  // dibatalkan, supaya batch berikutnya tidak mewarisi harga atau IMEI lama.
+  const resetBatchForm = useCallback(() => {
+    setPurchaseCost(0);
+    setSellingPrice(0);
+    setSeededSellingPrice(null);
+    // Dikosongkan supaya saat dialog dibuka lagi harga jual di-seed ulang dari
+    // katalog produk yang sedang dipilih, bukan menyisakan angka batch lama.
+    setLastPricedProductId(null);
+    setImeiInputText("");
+    setValidationError("");
+  }, []);
+
+  const closeBatchModal = useCallback(() => {
+    setShowBatchModal(false);
+    resetBatchForm();
+  }, [resetBatchForm]);
+
   useEffect(() => {
     if (!showBatchModal) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowBatchModal(false);
+      if (e.key === "Escape") closeBatchModal();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [showBatchModal]);
+  }, [showBatchModal, closeBatchModal]);
 
   // Harga jual diturunkan dari master produk tiap kali produk berganti, bukan
   // dari angka tetap. Sebelumnya memakai 12 juta untuk semua model, jadi unit
@@ -187,6 +205,19 @@ export default function InventoryManagementPage() {
       return;
     }
 
+    // IMEI yang sama dua kali di satu batch akan mendaftarkan unit ganda atau
+    // gagal di tengah jalan. Sebut nomornya supaya staf tahu baris mana yang
+    // harus dibuang.
+    const repeatedImeis = [
+      ...new Set(imeis.filter((imei, index) => imeis.indexOf(imei) !== index)),
+    ];
+    if (repeatedImeis.length > 0) {
+      setValidationError(
+        `IMEI muncul lebih dari sekali di daftar: ${repeatedImeis.join(", ")}. Setiap unit harus punya IMEI unik.`
+      );
+      return;
+    }
+
     // Check duplication with existing
     const existingIMEIs = new Set(inventoryUnits.map((u) => u.imei));
     const duplicates = imeis.filter((imei) => existingIMEIs.has(imei));
@@ -200,8 +231,7 @@ export default function InventoryManagementPage() {
     setIsSaving(true);
     try {
       await addBatchIMEI(activeProductId, imeis, batchCondition, purchaseCost, sellingPrice);
-      setShowBatchModal(false);
-      setImeiInputText("");
+      closeBatchModal();
       setNotice({ type: "success", text: `Berhasil mendaftarkan ${imeis.length} unit fisik IMEI ke inventaris.` });
     } catch (error) {
       setNotice({
@@ -559,15 +589,18 @@ export default function InventoryManagementPage() {
                       <select
                         id={`unit-status-${unit.id}`}
                         value={unit.status}
-                        disabled={pendingStatusUnitId === unit.id}
+                        disabled={unit.status === "sold" || pendingStatusUnitId === unit.id}
                         onChange={(e) =>
                           void handleUnitStatusChange(unit.id, e.target.value as UnitStatus)
                         }
                         className="h-11 w-full rounded-lg border border-line bg-paper px-3 text-base text-ink sm:text-sm"
                       >
+                        {/* "sold" hanya muncul untuk unit yang sudah terjual:
+                            updateUnitStatus menolaknya karena status itu harus
+                            lahir dari transaksi POS, bukan dari dropdown ini. */}
                         <option value="available">available</option>
                         <option value="reserved">reserved</option>
-                        <option value="sold">sold</option>
+                        {unit.status === "sold" && <option value="sold">sold</option>}
                         <option value="in_service">in_service</option>
                         <option value="returned">returned</option>
                       </select>
@@ -658,7 +691,7 @@ export default function InventoryManagementPage() {
                           <select
                             id={`unit-status-wide-${unit.id}`}
                             value={unit.status}
-                            disabled={pendingStatusUnitId === unit.id}
+                            disabled={unit.status === "sold" || pendingStatusUnitId === unit.id}
                             onChange={(e) =>
                               void handleUnitStatusChange(unit.id, e.target.value as UnitStatus)
                             }
@@ -666,7 +699,7 @@ export default function InventoryManagementPage() {
                           >
                             <option value="available">available</option>
                             <option value="reserved">reserved</option>
-                            <option value="sold">sold</option>
+                            {unit.status === "sold" && <option value="sold">sold</option>}
                             <option value="in_service">in_service</option>
                             <option value="returned">returned</option>
                           </select>
@@ -713,7 +746,7 @@ export default function InventoryManagementPage() {
               </h3>
               <button
                 type="button"
-                onClick={() => setShowBatchModal(false)}
+                onClick={closeBatchModal}
                 aria-label="Tutup dialog registrasi IMEI"
                 className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-paper hover:text-ink"
               >
@@ -878,7 +911,7 @@ export default function InventoryManagementPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setShowBatchModal(false)}
+                  onClick={closeBatchModal}
                   className="w-full sm:w-auto"
                 >
                   Batal

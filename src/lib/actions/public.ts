@@ -21,6 +21,7 @@ import { attemptWithRetry, pesanError } from "@/lib/retry";
 import {
   getCachedPublicImageUrls,
   getCachedPublicSnapshot,
+  getPublicSnapshotGeneration,
   getStalePublicSnapshot,
   putCachedPublicImageUrls,
   putCachedPublicSnapshot,
@@ -123,13 +124,16 @@ export async function getPublicInventory(opts?: {
   if (kuota) return fail(kuota);
   const db = getDb();
   if (!db) return backendOffline();
-  // Panjang dibatasi: nilai ini parameter terikat (bukan injection), tapi
-  // string bebas yang sangat panjang dari pemanggil publik tidak perlu
-  // ikut masuk ke query. Pencocokan memakai strpos di bawah, bukan ILIKE,
-  // supaya %/_ dari pemanggil tidak pernah berfungsi sebagai wildcard pola.
-  const brand = opts?.brand?.trim() ? opts.brand.trim().slice(0, 100) : null;
-  const condition = opts?.condition ?? null;
-  const limit = Math.min(Math.max(opts?.limit ?? 100, 1), 500);
+  // Nilai dari pemanggil publik bisa berbentuk apa saja saat runtime, jadi
+  // tipe diperiksa dulu. Panjang dibatasi: parameter tetap terikat (bukan
+  // injection), tapi string sangat panjang tidak perlu masuk ke query.
+  // Pencocokan memakai strpos di bawah, bukan ILIKE, supaya %/_ dari
+  // pemanggil tidak pernah berfungsi sebagai wildcard pola.
+  const brandInput = typeof opts?.brand === "string" ? opts.brand.trim().slice(0, 100) : "";
+  const brand = brandInput ? brandInput : null;
+  const condition = typeof opts?.condition === "string" ? opts.condition.slice(0, 20) : null;
+  const limitInput = typeof opts?.limit === "number" && Number.isFinite(opts.limit) ? opts.limit : 100;
+  const limit = Math.min(Math.max(Math.trunc(limitInput), 1), 500);
   let result: PublicInventoryRow[];
   try {
     result = await db.execute<PublicInventoryRow>(sql`
@@ -264,13 +268,14 @@ export async function getPublicImageUrls(): Promise<Record<string, string>> {
   // Cache proses 60 detik yang sama dengan snapshot publik: registry gambar
   // berubah hanya lewat mutasi produk, dan mutasi itu sudah membuang cache
   // lewat invalidatePublicSnapshotCache().
+  const generasiBaca = getPublicSnapshotGeneration();
   const dariCache = getCachedPublicImageUrls();
   if (dariCache) return dariCache;
   const hasil = await cacheImageUrls();
   // Hasil kosong tidak di-cache: cacheImageUrls mengembalikan {} juga saat
   // database gagal, dan meng-cache kegagalan itu akan menahan foto kosong
   // selama 60 detik setelah database pulih.
-  if (Object.keys(hasil).length > 0) putCachedPublicImageUrls(hasil);
+  if (Object.keys(hasil).length > 0) putCachedPublicImageUrls(hasil, Date.now(), generasiBaca);
   return hasil;
 }
 
@@ -417,6 +422,7 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
    * cache: putCachedPublicSnapshot hanya dipanggil untuk hasil yang lolos
    * di bawah.
    */
+  const generasiBaca = getPublicSnapshotGeneration();
   const dariCache = getCachedPublicSnapshot();
   if (dariCache) return ok(dariCache);
 
@@ -486,7 +492,7 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
     // Hanya hasil sukses yang masuk cache 60 detik. Mutasi portal membuang
     // entri ini lewat invalidatePublicSnapshotCache() di actions produk,
     // inventaris, POS, dan pengaturan.
-    putCachedPublicSnapshot(hasil.value);
+    putCachedPublicSnapshot(hasil.value, Date.now(), generasiBaca);
     return ok(hasil.value);
   } finally {
     // Hanya pembacaan milik permintaan inilah yang boleh dikosongkan. Pembacaan

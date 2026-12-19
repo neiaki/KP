@@ -110,47 +110,90 @@ export function LandingContent({
           { icon: ShieldCheck, verb: "Ambil unit bergaransi", desc: "Bawa kode nota saat pengambilan. Garansi pengerjaan 30 hari, sampai 90 hari untuk ganti sparepart tertentu." },
         ];
 
-  const reasons = [
-    {
-      icon: BadgeCheck,
-      title: "IMEI ditulis di nota",
-      desc: "Nomor unit yang Anda bayar sama dengan yang dibawa pulang. Cocokkan kapan pun.",
-      photo: "products/iphone-13-2.jpg",
-      photoAlt: "Unit iPhone second yang siap dicek di konter",
-      wide: true,
-      href: `/${locale}/catalog`,
-      linkLabel: locale === "en" ? "See live stock" : "Lihat stok live",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Garansi toko yang jelas",
-      desc: "Ada masalah bawaan, kembali ke konter dan kami urus. Masanya tercetak di nota.",
-      tint: true,
-      wide: false,
-      href: `/${locale}/warranty`,
-      linkLabel: locale === "en" ? "Read warranty terms" : "Baca ketentuan garansi",
-    },
-    {
-      icon: CreditCard,
-      title: "Cicilan dan tukar tambah",
-      desc: "0% sampai 12 bulan, atau potong harga pakai HP lama.",
-      photo: "products/a55-1.jpg",
-      photoAlt: "Unit Samsung Galaxy A55 di etalase toko",
-      wide: false,
-      href: `/${locale}/trade-in`,
-      linkLabel: locale === "en" ? "Estimate trade-in" : "Hitung tukar tambah",
-    },
-    {
-      icon: Store,
-      title: "Beli dan servis satu tempat",
-      desc: "Konter yang menjual HP Anda juga yang merawatnya. Riwayat unit tercatat.",
-      photo: "products/vivo-v30-2.jpg",
-      photoAlt: "Dua unit Vivo V30 di meja display",
-      wide: true,
-      href: `/${locale}/tracking`,
-      linkLabel: locale === "en" ? "Track a repair" : "Lacak servis",
-    },
-  ];
+  const reasons =
+    locale === "en"
+      ? [
+          {
+            icon: BadgeCheck,
+            title: "IMEI written on the receipt",
+            desc: "The unit you pay for is the one you take home. Check it anytime.",
+            photo: "products/iphone-13-2.jpg",
+            photoAlt: "Second-hand iPhone unit ready to check at the counter",
+            wide: true,
+            href: `/${locale}/catalog`,
+            linkLabel: "See live stock",
+          },
+          {
+            icon: ShieldCheck,
+            title: "Clear store warranty",
+            desc: "If a defect shows up, come back to the counter and we handle it. The period is printed on the receipt.",
+            tint: true,
+            wide: false,
+            href: `/${locale}/warranty`,
+            linkLabel: "Read warranty terms",
+          },
+          {
+            icon: CreditCard,
+            title: "Installments and trade-in",
+            desc: "0% up to 12 months, or cut the price with your old phone.",
+            photo: "products/a55-1.jpg",
+            photoAlt: "Samsung Galaxy A55 unit in the shop display",
+            wide: false,
+            href: `/${locale}/trade-in`,
+            linkLabel: "Estimate trade-in",
+          },
+          {
+            icon: Store,
+            title: "Buy and service in one place",
+            desc: "The counter that sells your phone also repairs it. Unit history is recorded.",
+            photo: "products/vivo-v30-2.jpg",
+            photoAlt: "Two Vivo V30 units on the display table",
+            wide: true,
+            href: `/${locale}/tracking`,
+            linkLabel: "Track a repair",
+          },
+        ]
+      : [
+          {
+            icon: BadgeCheck,
+            title: "IMEI ditulis di nota",
+            desc: "Nomor unit yang Anda bayar sama dengan yang dibawa pulang. Cocokkan kapan pun.",
+            photo: "products/iphone-13-2.jpg",
+            photoAlt: "Unit iPhone second yang siap dicek di konter",
+            wide: true,
+            href: `/${locale}/catalog`,
+            linkLabel: "Lihat stok live",
+          },
+          {
+            icon: ShieldCheck,
+            title: "Garansi toko yang jelas",
+            desc: "Ada masalah bawaan, kembali ke konter dan kami urus. Masanya tercetak di nota.",
+            tint: true,
+            wide: false,
+            href: `/${locale}/warranty`,
+            linkLabel: "Baca ketentuan garansi",
+          },
+          {
+            icon: CreditCard,
+            title: "Cicilan dan tukar tambah",
+            desc: "0% sampai 12 bulan, atau potong harga pakai HP lama.",
+            photo: "products/a55-1.jpg",
+            photoAlt: "Unit Samsung Galaxy A55 di etalase toko",
+            wide: false,
+            href: `/${locale}/trade-in`,
+            linkLabel: "Hitung tukar tambah",
+          },
+          {
+            icon: Store,
+            title: "Beli dan servis satu tempat",
+            desc: "Konter yang menjual HP Anda juga yang merawatnya. Riwayat unit tercatat.",
+            photo: "products/vivo-v30-2.jpg",
+            photoAlt: "Dua unit Vivo V30 di meja display",
+            wide: true,
+            href: `/${locale}/tracking`,
+            linkLabel: "Lacak servis",
+          },
+        ];
 
   return (
     <div className="bg-paper pb-16">
@@ -238,7 +281,7 @@ export function LandingContent({
                   {featuredItem.images[0] ? (
                     <Image
                       src={featuredItem.images[0]}
-                      alt={`${featuredItem.brand} ${featuredItem.modelName} di etalase At Cell`}
+                      alt={`${featuredItem.brand} ${featuredItem.modelName} ${locale === "en" ? "on display at At Cell" : "di etalase At Cell"}`}
                       fill
                       priority
                       sizes="(max-width: 1024px) 100vw, 50vw"
@@ -376,7 +419,7 @@ export function LandingContent({
               rel="noreferrer"
               className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-xs font-bold text-white hover:brightness-95"
             >
-              <MessageCircle className="h-4 w-4" /> Tanya stok via WA
+              <MessageCircle className="h-4 w-4" /> {locale === "en" ? "Ask about stock on WA" : "Tanya stok via WA"}
             </a>
           </div>
         ) : (
@@ -570,14 +613,16 @@ export function LandingContent({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 font-bold text-accent-deep hover:underline"
                 >
-                  Rute ke toko <ExternalLink className="h-3.5 w-3.5" />
+                  {locale === "en" ? "Directions to the store" : "Rute ke toko"} <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </p>
               <p className="text-muted">
-                Senin-Jumat <span className="font-bold text-ink">{storeSettings.opening_hours.monday_friday}</span>
+                {locale === "en" ? "Mon-Fri" : "Senin-Jumat"}{" "}
+                <span className="font-bold text-ink">{storeSettings.opening_hours.monday_friday}</span>
               </p>
               <p className="text-muted">
-                Sabtu-Minggu <span className="font-bold text-ink">{storeSettings.opening_hours.saturday_sunday}</span>
+                {locale === "en" ? "Sat-Sun" : "Sabtu-Minggu"}{" "}
+                <span className="font-bold text-ink">{storeSettings.opening_hours.saturday_sunday}</span>
               </p>
               <p className="font-mono text-muted">
                 WA <span className="font-bold text-ink">{storeSettings.whatsapp_number}</span>

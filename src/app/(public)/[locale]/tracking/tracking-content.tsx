@@ -235,11 +235,15 @@ export function TrackingContent({ locale }: { locale: Locale }) {
     } catch {
       if (requestId !== searchRequestId.current) return;
       setRemoteTicket(null);
-      setSearchError("Layanan pelacakan sedang tidak dapat dihubungi. Coba lagi sebentar.");
+      setSearchError(
+        locale === "en"
+          ? "Tracking service is unreachable. Try again in a moment."
+          : "Layanan pelacakan sedang tidak dapat dihubungi. Coba lagi sebentar."
+      );
     } finally {
       if (requestId === searchRequestId.current) setSearching(false);
     }
-  }, [isLiveBackend]);
+  }, [isLiveBackend, locale]);
 
   const handleSearchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -387,9 +391,14 @@ export function TrackingContent({ locale }: { locale: Locale }) {
         {hasSearched && !activeTicket && !searching && !isHydrating && (
           <div className="mx-auto mt-5 max-w-2xl rounded-xl border border-dashed border-bad/40 bg-card p-8 text-center">
             <AlertCircle className="mx-auto h-11 w-11 text-bad" />
-            <h2 className="mt-2 text-base font-extrabold text-ink">Kode tidak ketemu</h2>
+            <h2 className="mt-2 text-base font-extrabold text-ink">
+              {locale === "en" ? "Ticket code not found" : "Kode tidak ketemu"}
+            </h2>
             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted">
-              {searchError || "Cek lagi huruf dan angkanya. Kalau tetap tidak ketemu, chat toko via WhatsApp."}
+              {searchError ||
+                (locale === "en"
+                  ? "Double-check the letters and numbers. If it still isn't found, chat the shop on WhatsApp."
+                  : "Cek lagi huruf dan angkanya. Kalau tetap tidak ketemu, chat toko via WhatsApp.")}
             </p>
           </div>
         )}
@@ -406,8 +415,8 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                     <button
                       onClick={() => copyToClipboard(activeTicket.ticket_code)}
                       className="rounded p-1 text-muted hover:text-ink"
-                      title="Salin kode"
-                      aria-label="Salin kode nota"
+                      title={locale === "en" ? "Copy code" : "Salin kode"}
+                      aria-label={locale === "en" ? "Copy receipt code" : "Salin kode nota"}
                     >
                       {copied ? <Check className="h-4 w-4 text-good" /> : <Copy className="h-4 w-4" />}
                     </button>
@@ -444,7 +453,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                       onClick={() =>
                         activeTicket &&
                         openNotaPrintWindow(
-                          `Nota ${activeTicket.ticket_code}`,
+                          `${locale === "en" ? "Receipt" : "Nota"} ${activeTicket.ticket_code}`,
                           buildServiceNotaHtml({
                             ticket: activeTicket,
                             storeName: "At Cell",
@@ -456,7 +465,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                       className="no-print"
                     >
                       <Printer className="h-4 w-4" />
-                      Cetak nota
+                      {locale === "en" ? "Print receipt" : "Cetak nota"}
                     </Button>
                   ) : null}
                 </div>
@@ -465,27 +474,31 @@ export function TrackingContent({ locale }: { locale: Locale }) {
               <dl className="grid grid-cols-2 gap-4 pt-5 text-xs sm:grid-cols-4">
                 {!isLiveBackend ? (
                   <div>
-                    <dt className="text-muted">Pemilik</dt>
+                    <dt className="text-muted">{locale === "en" ? "Owner" : "Pemilik"}</dt>
                     <dd className="mt-0.5 font-bold text-ink">{activeTicket.customer_name}</dd>
                   </div>
                 ) : null}
                 <div>
-                  <dt className="text-muted">Masuk</dt>
-                  <dd className="mt-0.5 font-bold text-ink">{formatDate(activeTicket.created_at)}</dd>
+                  <dt className="text-muted">{locale === "en" ? "Checked in" : "Masuk"}</dt>
+                  <dd className="mt-0.5 font-bold text-ink">{formatDate(activeTicket.created_at, locale)}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Update terakhir</dt>
-                  <dd className="mt-0.5 font-bold text-ink">{formatDate(activeTicket.updated_at)}</dd>
+                  <dt className="text-muted">{locale === "en" ? "Last update" : "Update terakhir"}</dt>
+                  <dd className="mt-0.5 font-bold text-ink">{formatDate(activeTicket.updated_at, locale)}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Garansi servis</dt>
+                  <dt className="text-muted">{locale === "en" ? "Service warranty" : "Garansi servis"}</dt>
                   <dd className="mt-0.5 flex items-center gap-1 font-bold text-good">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    {activeTicket.warranty_days || 30} hari
+                    {activeTicket.warranty_days || 30} {locale === "en" ? "days" : "hari"}
                   </dd>
                   {warrantyEnd && (
                     <p className="mt-0.5 text-xs text-muted">
-                      Berlaku sampai {formatDateOnly(warrantyEnd, locale)}
+                      {locale === "en" ? (
+                        <>Valid until {formatDateOnly(warrantyEnd, locale)}</>
+                      ) : (
+                        <>Berlaku sampai {formatDateOnly(warrantyEnd, locale)}</>
+                      )}
                     </p>
                   )}
                 </div>
@@ -493,14 +506,16 @@ export function TrackingContent({ locale }: { locale: Locale }) {
 
               {!isLiveBackend ? (
                 <div className="mt-4 rounded-lg bg-paper p-3.5 text-xs">
-                  <p className="font-bold text-ink">Keluhan awal</p>
+                  <p className="font-bold text-ink">{locale === "en" ? "Reported issue" : "Keluhan awal"}</p>
                   <p className="mt-0.5 leading-relaxed text-muted">{activeTicket.issue_notes}</p>
                 </div>
               ) : null}
             </div>
 
             <div className="rounded-xl border border-line bg-card p-5 sm:p-6">
-              <h2 className="text-base font-extrabold text-ink">Progres pengerjaan</h2>
+              <h2 className="text-base font-extrabold text-ink">
+                {locale === "en" ? "Repair progress" : "Progres pengerjaan"}
+              </h2>
               <ul className="mt-4">
                 {WORKFLOW_STEPS.map((step, idx) => {
                   const isDone = currentStepIndex > idx || activeTicket.repair_status === "picked_up";
@@ -530,7 +545,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                           {locale === "en" ? step.verbEn : step.verbId}
                           {isCurrent && (
                             <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-extrabold text-accent-deep">
-                              Posisi sekarang
+                              {locale === "en" ? "Current step" : "Posisi sekarang"}
                             </span>
                           )}
                         </p>
@@ -549,7 +564,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <FileText className="h-4 w-4 text-accent" />
-                    Rincian biaya
+                    {locale === "en" ? "Cost breakdown" : "Rincian biaya"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-xs">
@@ -560,7 +575,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                         <span className="font-bold text-ink">{formatIDR(activeTicket.sparepart_fee)}</span>
                       </div>
                       <div className="flex justify-between border-b border-line py-2">
-                        <span className="text-muted">Jasa teknisi</span>
+                        <span className="text-muted">{locale === "en" ? "Technician fee" : "Jasa teknisi"}</span>
                         <span className="font-bold text-ink">{formatIDR(activeTicket.labor_fee)}</span>
                       </div>
                       <div className="flex justify-between rounded-lg bg-paper p-3 text-sm font-extrabold text-ink">
@@ -568,12 +583,16 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                         <span className="text-accent-deep">{formatIDR(activeTicket.total_fee)}</span>
                       </div>
                       <p className="pt-1 text-[11px] text-muted">
-                        Bayar saat ambil HP di kasir At Cell.
+                        {locale === "en"
+                          ? "Pay at the At Cell counter when you pick up your phone."
+                          : "Bayar saat ambil HP di kasir At Cell."}
                       </p>
                     </>
                   ) : (
                     <p className="rounded-lg bg-paper p-3 leading-relaxed text-muted">
-                      Rincian biaya dapat dikonfirmasi langsung ke kasir At Cell.
+                      {locale === "en"
+                        ? "Cost details can be confirmed directly at the At Cell counter."
+                        : "Rincian biaya dapat dikonfirmasi langsung ke kasir At Cell."}
                     </p>
                   )}
                 </CardContent>
@@ -583,7 +602,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Camera className="h-4 w-4 text-accent" />
-                    Foto dokumentasi
+                    {locale === "en" ? "Documentation photos" : "Foto dokumentasi"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
@@ -621,8 +640,12 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                     <div className="rounded-xl border border-dashed border-line bg-paper py-8 text-center text-xs text-muted">
                       <Camera className="mx-auto mb-2 h-8 w-8 text-line" />
                       {isLiveBackend
-                        ? "Foto servis tidak ditampilkan pada halaman publik."
-                        : "Belum ada foto untuk nota ini."}
+                        ? locale === "en"
+                          ? "Service photos are not shown on the public page."
+                          : "Foto servis tidak ditampilkan pada halaman publik."
+                        : locale === "en"
+                          ? "No photos for this receipt yet."
+                          : "Belum ada foto untuk nota ini."}
                     </div>
                   )}
                   <ButtonLink
@@ -637,7 +660,7 @@ export function TrackingContent({ locale }: { locale: Locale }) {
                     size="sm"
                     className="w-full"
                   >
-                    Tanya teknisi via WhatsApp
+                    {locale === "en" ? "Ask a technician on WhatsApp" : "Tanya teknisi via WhatsApp"}
                   </ButtonLink>
                 </CardContent>
               </Card>

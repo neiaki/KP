@@ -21,6 +21,7 @@ import {
   fail,
   ok,
   pesanValidasiDariIssues,
+  pgErrorCode,
   requireRole,
   requireWriteAccess,
   setAuditActor,
@@ -187,7 +188,7 @@ export async function executeSale(raw: PosSaleInput): Promise<ActionResult<Trans
     if (err.message === "CUSTOMER_NOT_FOUND") {
       return fail("Akun pelanggan tidak ditemukan. Pilih pelanggan lain.");
     }
-    if (err.code === "23505") {
+    if (pgErrorCode(err) === "23505") {
       return fail("IMEI unit trade-in sudah terdaftar di inventaris.");
     }
     return fail("Gagal memproses penjualan. Silakan coba lagi.");

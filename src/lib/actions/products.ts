@@ -153,7 +153,14 @@ export async function setProductActive(
   const db = getDb();
   if (!db) return backendOffline();
   try {
-    await db.update(products).set({ isActive }).where(eq(products.id, id));
+    const updated = await db
+      .update(products)
+      .set({ isActive })
+      .where(eq(products.id, id))
+      .returning({ id: products.id });
+    if (updated.length === 0) {
+      return fail("Produk tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+    }
     revalidatePath("/portal/products");
     revalidatePath("/id", "layout");
     invalidatePublicSnapshotCache();

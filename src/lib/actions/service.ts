@@ -1,5 +1,6 @@
 "use server";
 
+import { isDeepStrictEqual } from "node:util";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { and, desc, eq } from "drizzle-orm";
@@ -131,6 +132,8 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
           labor: serviceTickets.laborFee,
           technician: serviceTickets.technicianId,
           breakdown: serviceTickets.costBreakdown,
+          notes: serviceTickets.technicianNotes,
+          warranty: serviceTickets.warrantyDays,
         })
         .from(serviceTickets)
         .where(eq(serviceTickets.id, v.ticketId))
@@ -147,15 +150,23 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
       // Guard sales diperluas ke seluruh kolom hasil pengerjaan, bukan hanya
       // fee dan status: costBreakdown tercetak di nota dan warrantyDays
       // menentukan masa garansi.
+      // Form selalu mengirim semua field, jadi sales tidak boleh ditolak
+      // hanya karena field-nya hadir. Yang dilarang adalah MENGUBAH nilai
+      // kolom hasil pengerjaan; nilai yang sama dengan yang tersimpan lolos.
+      const angkaBerubah = (baru: number | undefined, lama: unknown) =>
+        baru !== undefined && baru !== Number(lama);
+      const breakdownBaru =
+        v.costBreakdown && v.costBreakdown.length > 0 ? v.costBreakdown : null;
+      const breakdownLama = (current.breakdown as unknown[] | null) ?? null;
       if (
         guard.profile.role === "sales" &&
-        (v.sparepartFee !== undefined ||
-          v.laborFee !== undefined ||
+        (angkaBerubah(v.sparepartFee, current.sparepart) ||
+          angkaBerubah(v.laborFee, current.labor) ||
           v.repairStatus !== from ||
-          v.costBreakdown !== undefined ||
-          v.technicianNotes !== undefined ||
-          v.warrantyDays !== undefined ||
-          v.technicianId !== undefined)
+          !isDeepStrictEqual(breakdownBaru, breakdownLama) ||
+          (v.technicianNotes ?? "") !== (current.notes ?? "") ||
+          angkaBerubah(v.warrantyDays, current.warranty) ||
+          (v.technicianId !== undefined && v.technicianId !== current.technician))
       ) {
         return {
           error: "Sales hanya boleh mencatat tiket masuk, bukan mengubah biaya atau status pengerjaan.",

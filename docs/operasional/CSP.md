@@ -97,7 +97,7 @@ group.
 | `img-src` | `'self'`, `data:`, `blob:`, `https://cdn.simpleicons.org`, `https://images.unsplash.com`, plus host Storage | Logo merek, foto mode mock, dan foto produk. |
 | `font-src` | `'self'` | Font lewat `next/font` di-host sendiri, bukan dari CDN. |
 | `connect-src` | `'self'`, `https://*.ingest.sentry.io`, `https://*.ingest.us.sentry.io`, `https://*.ingest.de.sentry.io` | Browser tidak pernah bicara langsung ke Supabase, tapi SDK browser Sentry mengirim envelope galat ke host ingest Sentry. Sentry punya dua topologi host, jadi keduanya ditulis. |
-| `frame-src` | `https://www.google.com` | Peta kontak di halaman kaki. |
+| `frame-src` | `https://www.google.com` `https://challenges.cloudflare.com` | Peta kontak di halaman kaki dan widget Turnstile. |
 | `media-src` | `'self'` | Tidak ada media dari luar. |
 | `manifest-src` | `'self'` | Manifest dibuat sendiri. |
 | `worker-src` | `'self'`, `blob:` | Service worker dan worker dari `blob:`. |
@@ -175,9 +175,8 @@ DSN regional tidak hilang diam-diam. Kalau Sentry pindah ke region lain,
   menaikkan alamat `http` jadi `https` juga di localhost, sehingga `next start`
   lokal tidak bisa diuji. Ada test yang menjaga agar directive ini tidak
   diam-diam dikembalikan.
-- `connect-src` tidak dibuka ke host Supabase. `createBrowserClient` di
-  [`src/lib/supabase/client.ts`](../../src/lib/supabase/client.ts) tidak punya
-  pemanggil, semua akses lewat server action. Kalau nanti ada pemanggil, host itu
+- `connect-src` tidak dibuka ke host Supabase. Tidak ada klien Supabase di
+  browser, semua akses lewat server action. Kalau nanti ada pemanggil, host itu
   wajib ditambahkan beserta test-nya.
 - Host ingest Sentry tidak ditutup. Alasannya ada di bagian
   "Kenapa Sentry boleh lewat di `connect-src`" di atas, dan

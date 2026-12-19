@@ -19,13 +19,7 @@ const ROLE_LABEL: Record<UserRole, string> = {
   customer: "Peran Pelanggan",
 };
 
-/* Badge di sidebar memakai bentuk lebih pendek karena ruangnya sempit. */
-export const ROLE_LABEL_SHORT: Record<UserRole, string> = {
-  admin: "Admin",
-  sales: "Sales",
-  technician: "Teknisi",
-  customer: "Pelanggan",
-};
+
 
 /* admin dan customer memakai warna aksen yang sama supaya tidak ada warna
    baru; sales dan technisi tetap memakai warna status yang sudah ada. */

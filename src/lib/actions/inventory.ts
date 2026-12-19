@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { invalidatePublicSnapshotCache } from "@/lib/public-snapshot-cache";
-import { and, desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { inventoryUnits, products, type InventoryUnitRow } from "@/db/schema";
 import {
@@ -21,6 +21,7 @@ import {
   fail,
   ok,
   pesanValidasiDariIssues,
+  pgErrorCode,
   requireRole,
   requireWriteAccess,
   setAuditActor,
@@ -56,39 +57,12 @@ function mapUnit(u: InventoryUnitRow, includePurchaseCost = true): InventoryUnit
     purchase_cost: includePurchaseCost ? toNumber(u.purchaseCost) : 0,
     selling_price: toNumber(u.sellingPrice),
     created_at: toISO(u.createdAt),
+    // Wajib ikut: filter POS dan inventaris memakai !is_demo, jadi unit demo
+    // akan terlihat seperti stok nyata yang bisa dijual setelah update.
+    is_demo: u.isDemo ?? false,
   };
 }
 
-/** Daftar unit fisik dengan filter opsional (staf saja; purchase_cost internal dan disembunyikan untuk teknisi). */
-export async function listUnits(opts?: {
-  productId?: number;
-  status?: InventoryUnit["status"];
-  limit?: number;
-}): Promise<ActionResult<InventoryUnit[]>> {
-  const guard = await requireRole(["admin", "sales", "technician"]);
-  if ("error" in guard) return fail(guard.error);
-  // Panjang status dibatasi supaya string bebas yang sangat panjang tidak
-  // ikut masuk ke query. Nilai di luar enum tidak akan match apa pun juga.
-  if (opts?.status && opts.status.length > 20) return fail("Filter status tidak valid.");
-  const db = getDb();
-  if (!db) return backendOffline();
-  // Filter disusun dinamis: hanya kondisi yang diisi yang ikut ke WHERE.
-  const filters = [
-    opts?.productId ? eq(inventoryUnits.productId, opts.productId) : undefined,
-    opts?.status ? eq(inventoryUnits.status, opts.status) : undefined,
-  ].filter((f) => f !== undefined);
-  try {
-    const rows = await db
-      .select()
-      .from(inventoryUnits)
-      .where(filters.length > 0 ? and(...filters) : undefined)
-      .orderBy(desc(inventoryUnits.createdAt))
-      .limit(Math.min(Math.max(opts?.limit ?? 200, 1), 200));
-    return ok(rows.map((u) => mapUnit(u, guard.profile.role !== "technician")));
-  } catch {
-    return fail("Gagal memuat unit inventaris. Coba lagi.");
-  }
-}
 
 /** Registrasi batch IMEI di bawah katalog Admin (Sales/Admin). FR-A-01. */
 export async function registerUnits(
@@ -134,7 +108,7 @@ export async function registerUnits(
     return ok(rows.map((u) => mapUnit(u)));
   } catch (e) {
     // 23505 = unique violation: ada IMEI yang sudah terdaftar di DB.
-    if ((e as { code?: string }).code === "23505") {
+    if (pgErrorCode(e) === "23505") {
       return fail("Ada IMEI yang sudah terdaftar di inventaris. Periksa lagi batch-nya.");
     }
     return fail("Gagal mendaftarkan unit. Periksa koneksi dan coba lagi.");
@@ -220,7 +194,8 @@ export async function updateUnitStatus(
     }
     revalidatePath("/portal/inventory");
     invalidatePublicSnapshotCache();
-    return ok(mapUnit(result.updated));
+    // Teknisi tidak membuka halaman finansial; modal beli tidak boleh ikut.
+    return ok(mapUnit(result.updated, guard.profile.role !== "technician"));
   } catch {
     return fail("Gagal memperbarui status unit. Coba lagi.");
   }

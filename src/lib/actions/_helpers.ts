@@ -106,10 +106,19 @@ export async function requireRole(
   return { profile };
 }
 
-/** Pesan error Supabase yang ramah untuk kasus umum POS/inventaris. */
-export function friendlyDbError(code: string, fallback: string): string {
-  if (code === "23505") return "Data duplikat: IMEI / kode sudah terdaftar.";
-  if (code === "23503") return "Data induk tidak ditemukan (produk/unit sudah dihapus?).";
-  if (code === "23514") return "Format data ditolak database (cek IMEI 15 digit / nominal >= 0).";
-  return fallback;
+
+/**
+ * Kode error SQLSTATE dari error apa pun.
+ *
+ * Drizzle membungkus error driver dalam DrizzleQueryError tanpa menyalin
+ * `code`, jadi pemeriksaan `error.code` langsung tidak pernah cocok. Error
+ * Supabase/PostgREST tetap membawa `code` di objeknya sendiri. Keduanya
+ * dibaca di sini supaya pemanggil tidak perlu tahu asalnya.
+ */
+export function pgErrorCode(error: unknown): string | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const e = error as { code?: unknown; cause?: unknown };
+  if (typeof e.code === "string") return e.code;
+  const cause = e.cause as { code?: unknown } | undefined;
+  return typeof cause?.code === "string" ? cause.code : undefined;
 }

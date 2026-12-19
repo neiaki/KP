@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import * as Sentry from "@sentry/nextjs";
 
 /**
  * Fallback terakhir saat root layout sendiri crash. File ini menggantikan
@@ -24,7 +23,10 @@ export default function GlobalError({
     // server tidak pernah sempat melaporkannya. Capture di sini satu-satunya
     // kesempatan mendapatkannya ke Sentry.
     if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
-      Sentry.captureException(error, { tags: { boundary: "global" } });
+      // Impor dinamis: jangan tarik SDK Sentry ke bundle awal semua rute.
+      void import("@sentry/nextjs").then((Sentry) =>
+        Sentry.captureException(error, { tags: { boundary: "global" } })
+      );
     }
     console.error(error);
   }, [error]);

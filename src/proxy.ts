@@ -83,9 +83,23 @@ export async function proxy(request: NextRequest) {
     hostname.endsWith(".atcell.my.id") ||
     hostname === "localhost" ||
     hostname.endsWith(".vercel.app");
+  // Origin kanonik untuk Host yang tidak dikenali: pakai SITE_URL operator
+  // bila ada (Coolify di domain lain, dev via IP LAN), bukan memaksa domain
+  // produksi. Nilai ini datang dari env, bukan dari request, jadi tetap aman
+  // dipakai untuk redirect absolut.
+  const originEnv = (process.env.SITE_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
+  let originKanonik = "https://atcell.my.id";
+  if (originEnv) {
+    try {
+      const u = new URL(originEnv);
+      if (u.protocol === "https:" || u.protocol === "http:") originKanonik = u.origin;
+    } catch {
+      /* nilai env bukan URL: pakai bawaan */
+    }
+  }
   const canonicalOrigin = hostTerpercaya
     ? request.nextUrl.origin
-    : "https://atcell.my.id";
+    : originKanonik;
   const absoluteUrl = (path: string) => new URL(path, `${canonicalOrigin}/`);
 
   // Check if request comes from login subdomain (e.g. login.atcell.my.id or login.localhost:3000)
@@ -99,13 +113,16 @@ export async function proxy(request: NextRequest) {
     // Subdomain login mengarah ke halaman login publik ber-locale.
     // /portal/login lama ikut dipetakan ke /id/login agar bookmark tetap jalan.
     if (pathname === "/" || pathname === "") {
-      response = rewriteTo(new URL("/id/login", request.url));
+      // Pertahankan query (?next=...) seperti cabang rewrite portal di bawah.
+      const keLogin = new URL("/id/login", request.url);
+      keLogin.search = request.nextUrl.search;
+      response = rewriteTo(keLogin);
       effectivePathname = "/id/login";
     } else if (isPortalLoginPath(pathname)) {
       if (pathname === "/portal/login" || pathname.startsWith("/portal/login/")) {
-        response = rewriteTo(
-          new URL(pathname.replace("/portal/login", "/id/login"), request.url)
-        );
+        const keLogin = new URL(pathname.replace("/portal/login", "/id/login"), request.url);
+        keLogin.search = request.nextUrl.search;
+        response = rewriteTo(keLogin);
         effectivePathname = "/id/login";
       } else {
         // Login locale pada subdomain boleh dilayani tanpa rewrite.
@@ -214,7 +231,13 @@ export async function proxy(request: NextRequest) {
         return withCsp(redirect);
       }
     } else {
-      await supabase.auth.getClaims();
+      // Refresh sesi untuk halaman publik. Kegagalan (mis. GoTrue sedang
+      // down) tidak boleh menjatuhkan halaman; request berikutnya mencoba lagi.
+      try {
+        await supabase.auth.getClaims();
+      } catch {
+        /* abaikan, halaman publik tetap tampil */
+      }
     }
   } else if (
     process.env.NODE_ENV === "production" &&

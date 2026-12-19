@@ -53,26 +53,40 @@ export default function CustomerAccountPage() {
   // kali nilai server berubah, ketikan yang sedang berjalan tidak pernah
   // ikut tertimpa.
   const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
-  const phoneInput = phoneDraft ?? storedPhone;
+  // Nomor yang sudah dikonfirmasi server pada sesi ini. Profil dari server
+  // bisa belum tersegarkan saat aksi selesai, jadi hasil aksi dipakai langsung
+  // supaya input tidak kembali ke nomor lama.
+  const [savedPhone, setSavedPhone] = useState<string | null>(null);
+  const phoneInput = phoneDraft ?? savedPhone ?? storedPhone;
   const [savingPhone, setSavingPhone] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [phoneSaved, setPhoneSaved] = useState(false);
 
   const handleSavePhone = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingPhone) return;
     setSavingPhone(true);
     setPhoneError(null);
     setPhoneSaved(false);
-    const result = await updateMyPhoneNumber(phoneInput);
-    setSavingPhone(false);
-    if (!result.ok) {
-      setPhoneError(result.error);
-      return;
+    try {
+      const result = await updateMyPhoneNumber(phoneInput);
+      if (!result.ok) {
+        setPhoneError(result.error);
+        return;
+      }
+      // Pakai nilai dari server (sudah dinormalisasi), bukan ketikan mentah.
+      setSavedPhone(result.data.phoneNumber);
+      setPhoneDraft(null);
+      setPhoneSaved(true);
+    } catch (error) {
+      setPhoneError(
+        error instanceof Error
+          ? error.message
+          : "Nomor kontak belum tersimpan. Periksa koneksi lalu coba lagi."
+      );
+    } finally {
+      setSavingPhone(false);
     }
-    setPhoneSaved(true);
-    // Buang draf supaya input kembali ke nilai yang disimpan server, termasuk
-    // kalau server menormalisasi nomornya.
-    setPhoneDraft(null);
   };
 
   // Data live sudah difilter server lewat customer_id. Mode demo memakai

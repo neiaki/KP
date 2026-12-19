@@ -130,7 +130,9 @@ const POOL_MAX_BAWAAN = 12;
 const POOL_MAX = (() => {
   const mentah = Number(process.env.DB_POOL_MAX);
   if (!Number.isInteger(mentah) || mentah < 1) return POOL_MAX_BAWAAN;
-  if (mentah > 50) return POOL_MAX_BAWAAN;
+  // Nilai valid di atas batas dijepit ke 50: menulis 60 tidak boleh diam-diam
+  // berubah menjadi 12 (lebih kecil dari yang diminta).
+  if (mentah > 50) return 50;
   return mentah;
 })();
 

@@ -651,7 +651,12 @@ export async function deactivateStaff(userId: string): Promise<ActionResult<{ us
   // sama-sama lolos dengan hitungan basi.
   try {
     const admin = createAdminClient();
-    const result = await db.transaction(async (tx) => {
+    // Pemeriksaan admin terakhir tetap di dalam transaksi yang mengunci baris,
+    // tetapi deleteUser dipindah ke luarnya: auth.users cascade ke profiles,
+    // jadi GoTrue akan menunggu baris yang justru dikunci transaksi ini dan
+    // kedua sisi saling menunggu. Penghapusan Auth juga tidak bisa di-rollback,
+    // sehingga tidak boleh berada di dalam transaksi yang masih bisa gagal.
+    const check = await db.transaction(async (tx) => {
       await setAuditActor(tx, guard.profile.id);
       const adminRows = await tx
         .select({ id: profiles.id })
@@ -677,11 +682,11 @@ export async function deactivateStaff(userId: string): Promise<ActionResult<{ us
       ) {
         return { error: PESAN_SISA_ADMIN } as const;
       }
-      const { error } = await admin.auth.admin.deleteUser(userId);
-      if (error) return { error: "Gagal menonaktifkan akun. Coba lagi." } as const;
       return { error: null } as const;
     });
-    if (result.error) return fail(result.error);
+    if (check.error) return fail(check.error);
+    const { error } = await admin.auth.admin.deleteUser(userId);
+    if (error) return fail("Gagal menonaktifkan akun. Coba lagi.");
   } catch {
     return fail("Gagal menonaktifkan akun. Coba lagi.");
   }

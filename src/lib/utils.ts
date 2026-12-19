@@ -44,6 +44,9 @@ export function formatIDR(amount: number): string {
 
 export function formatDate(dateStr: string | Date, locale: string = "id"): string {
   const d = typeof dateStr === "string" ? new Date(dateStr) : dateStr;
+  // Intl melempar RangeError untuk Date invalid; satu tanggal rusak dari data
+  // tidak boleh menjatuhkan seluruh render.
+  if (Number.isNaN(d.getTime())) return "-";
   return dateFormatter(locale, "medium").format(d);
 }
 
@@ -53,5 +56,6 @@ export function formatDate(dateStr: string | Date, locale: string = "id"): strin
  */
 export function formatDateOnly(dateStr: string | Date, locale: string = "id"): string {
   const d = typeof dateStr === "string" ? new Date(dateStr) : dateStr;
+  if (Number.isNaN(d.getTime())) return "-";
   return dateFormatter(locale, "long").format(d);
 }

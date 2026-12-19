@@ -397,7 +397,11 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
           // Chunk demo gagal diunduh: halaman tetap dipakai, tapi tanpa isi.
           console.warn("Gagal memuat modul demo:", error);
           setMounted(true);
-        });
+        })
+        // Jalur live mematikan isHydrating di loadLiveData, jalur demo tidak.
+        // Tanpa ini form pengaturan terkunci selamanya dan halaman lacak
+        // menampilkan "Mencari..." tanpa akhir di mode demo.
+        .finally(() => setIsHydrating(false));
     });
 
     return () => window.cancelAnimationFrame(frame);
@@ -558,7 +562,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
     }
 
     const demo = await loadDemoModule();
-    return demo.demoUpdateProduct(id, updates, setProducts);
+    return demo.demoUpdateProduct(id, updates, products, setProducts);
   };
 
   const addInventoryUnits = async (
@@ -664,16 +668,18 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
             : undefined,
         })
       );
-      const tradeInImei = params.tradeIn?.imei.trim();
       setTransactions((prev) => [transaction, ...prev]);
+      // Unit trade-in dibuat server dan baru terlihat lewat refresh(), jadi di
+      // sini cukup menandai unit yang terjual.
       setInventoryUnits((prev) =>
-        prev.map((unit) => {
-          if (unit.id === params.unitId) return { ...unit, status: "sold" };
-          if (tradeInImei && unit.imei === tradeInImei) return unit;
-          return unit;
-        })
+        prev.map((unit) =>
+          unit.id === params.unitId ? { ...unit, status: "sold" } : unit
+        )
       );
-      await refresh();
+      // Data lokal di atas sudah memperbarui transaksi dan stok. Refresh penuh
+      // hanya konsistensi latar belakang; kegagalannya tidak boleh membuat
+      // penjualan yang sudah tercatat tampak gagal di kasir.
+      void refresh();
       return transaction;
     }
 
@@ -839,6 +845,7 @@ export function useAtCellStore(publicSeed?: PublicSnapshot | null) {
     return demo.demoUpdateProduct(
       id,
       { default_price: updates.default_price, official_images: updates.official_images },
+      products,
       setProducts
     );
   };

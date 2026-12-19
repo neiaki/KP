@@ -181,13 +181,13 @@ export function PublicFooter({
             </h2>
             <div className="space-y-1.5 text-[13px] text-muted">
               <p>
-                Senin-Jumat{" "}
+                {locale === "en" ? "Mon-Fri" : "Senin-Jumat"}{" "}
                 <span className="font-bold text-ink">
                   {storeSettings.opening_hours.monday_friday}
                 </span>
               </p>
               <p>
-                Sabtu-Minggu{" "}
+                {locale === "en" ? "Sat-Sun" : "Sabtu-Minggu"}{" "}
                 <span className="font-bold text-ink">
                   {storeSettings.opening_hours.saturday_sunday}
                 </span>
@@ -289,11 +289,11 @@ export function PublicFooter({
             {locale === "en" ? "Payment methods" : "Metode pembayaran"}
           </span>
           {[
-            { label: "Tunai", icon: Banknote },
+            { label: locale === "en" ? "Cash" : "Tunai", icon: Banknote },
             { label: "Transfer", icon: Landmark },
             { label: "QRIS", logo: "/payments/qris.svg" },
             { label: "Debit", icon: CreditCard },
-            { label: "Kartu kredit", icon: CreditCard },
+            { label: locale === "en" ? "Credit card" : "Kartu kredit", icon: CreditCard },
           ].map((m) => (
             <span
               key={m.label}

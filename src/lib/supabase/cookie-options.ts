@@ -10,8 +10,7 @@
  *
  * Override ini aman untuk aplikasi ini karena TIDAK ADA pembaca client-side
  * terhadap cookie tersebut:
- * - `createBrowserClient` (src/lib/supabase/client.ts) tidak dipakai siapa pun.
- * - Tidak ada `document.cookie` di seluruh `src/`.
+ * - Tidak ada `createBrowserClient` maupun `document.cookie` di seluruh `src/`.
  * - Seluruh alur auth (login, refresh di proxy, signOut) berjalan di server,
  *   dan server membaca cookie lewat header permintaan yang tidak terpengaruh
  *   flag httpOnly.

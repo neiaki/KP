@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import * as Sentry from "@sentry/nextjs";
 import { RotateCcw } from "lucide-react";
 import { ErrorState } from "@/components/error-state";
 
@@ -21,7 +20,11 @@ export default function SegmentError({ error, retry, reset }: SegmentErrorProps)
     // Sentry.init() tidak dijalankan sama sekali tanpa DSN, jadi pemanggilan
     // di sini aman di demo lokal.
     if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
-      Sentry.captureException(error, { tags: { boundary: "segment" } });
+      // Impor dinamis: instrumentation-client sengaja menunda Sentry, jadi
+      // error boundary tidak boleh menarik seluruh SDK ke bundle semua rute.
+      void import("@sentry/nextjs").then((Sentry) =>
+        Sentry.captureException(error, { tags: { boundary: "segment" } })
+      );
     }
     console.error(error);
   }, [error]);

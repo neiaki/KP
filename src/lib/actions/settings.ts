@@ -11,14 +11,8 @@ import {
 } from "@/lib/validations";
 import type { StoreSettings } from "@/types";
 import { backendOffline, fail, ok, pesanValidasiDariIssues, requireRole, requireWriteAccess, type ActionResult } from "./_helpers";
-import { getPublicStoreSettings } from "./public";
 import { mapStoreSettings } from "./_mappers";
 
-export async function getStoreSettings(): Promise<ActionResult<StoreSettings>> {
-  const guard = await requireRole(["admin"]);
-  if ("error" in guard) return fail(guard.error);
-  return getPublicStoreSettings();
-}
 
 /** Kelola konten publik toko tanpa ubah kode (FR-D-02). Eksklusif Admin. */
 export async function updateStoreSettings(

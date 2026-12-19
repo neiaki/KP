@@ -98,7 +98,11 @@ const nextConfig: NextConfig = {
   // dikondisikan seperti sebelumnya, environment tanpa NEXT_PUBLIC_SUPABASE_URL
   // kehilangan seluruh konfigurasi optimizer dan setiap URL absolut ditolak
   // tanpa sebab yang jelas.
-  images: { remotePatterns },
+  // Foto produk di Supabase Storage dikirim dengan max-age 1 jam, sedangkan
+  // bawaan Next 4 jam. Konvensi repo mengganti foto dengan nama file baru
+  // (bukan menimpa), jadi cache optimizer aman diperpanjang 31 hari dan
+  // kerja optimizer di VPS tidak diulang tiap jam untuk setiap ukuran.
+  images: { remotePatterns, minimumCacheTTL: 60 * 60 * 24 * 31 },
   experimental: {
     // 404 global. Aplikasi ini punya dua root layout, satu di route group
     // (public) dan satu lagi di (portal), jadi tidak ada layout di src/app/

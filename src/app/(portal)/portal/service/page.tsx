@@ -58,6 +58,9 @@ export default function TechnicianServicePage() {
   const [progressPhotos, setProgressPhotos] = useState<string[]>([]);
   const [progressPhotoPreviews, setProgressPhotoPreviews] = useState<string[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  // Tombol Simpan dikunci selama request berjalan supaya klik ganda tidak
+  // mengirim dua pembaruan tiket yang saling menimpa.
+  const [isSaving, setIsSaving] = useState(false);
 
   const MAX_COST_ITEMS = 50;
   const MAX_PHOTOS = 10;
@@ -215,7 +218,7 @@ export default function TechnicianServicePage() {
 
   const handleSaveTicket = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedTicket) return;
+    if (!selectedTicket || isSaving) return;
 
     // Baris biaya yang belum diisi namanya akan ditolak costItemSchema, jadi
     // dicegah di sini dengan pesan yang menunjuk baris bermasalahnya.
@@ -238,6 +241,7 @@ export default function TechnicianServicePage() {
       return;
     }
 
+    setIsSaving(true);
     try {
       const costBreakdown = costItems.map((item) => ({
         ...item,
@@ -288,6 +292,8 @@ export default function TechnicianServicePage() {
         type: "error",
         text: error instanceof Error ? error.message : "Gagal memperbarui tiket servis. Muat ulang halaman lalu coba lagi.",
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -878,8 +884,13 @@ export default function TechnicianServicePage() {
                 >
                   Tutup
                 </Button>
-                <Button type="submit" form="ticket-workbench-form" className="w-full font-bold sm:w-auto">
-                  Simpan Perubahan Meja Kerja
+                <Button
+                  type="submit"
+                  form="ticket-workbench-form"
+                  disabled={isSaving}
+                  className="w-full font-bold sm:w-auto"
+                >
+                  {isSaving ? "Menyimpan..." : "Simpan Perubahan Meja Kerja"}
                 </Button>
               </div>
             </div>

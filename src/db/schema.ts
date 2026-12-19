@@ -14,7 +14,7 @@
 // dan tidak boleh dijalankan ke database production: canonical migration tetap
 // file di supabase/migrations/.
 
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -373,70 +373,6 @@ export const serviceTicketAudit = pgTable(
     index("service_ticket_audit_created_idx").on(t.createdAt.desc()),
   ]
 );
-
-// --- Relasi antar tabel (hanya dipakai query bertingkat db.query, tidak
-// mengubah struktur DB). Contoh: ambil transaksi beserta item dan unitnya.
-export const profilesRelations = relations(profiles, ({ many }) => ({
-  salesTransactions: many(transactions, { relationName: "sales" }),
-  customerTransactions: many(transactions, { relationName: "customer" }),
-  handledTickets: many(serviceTickets),
-}));
-
-export const productsRelations = relations(products, ({ many }) => ({
-  units: many(inventoryUnits),
-}));
-
-export const inventoryUnitsRelations = relations(inventoryUnits, ({ one, many }) => ({
-  product: one(products, { fields: [inventoryUnits.productId], references: [products.id] }),
-  items: many(transactionItems),
-}));
-
-export const transactionsRelations = relations(transactions, ({ one, many }) => ({
-  sales: one(profiles, {
-    relationName: "sales",
-    fields: [transactions.salesId],
-    references: [profiles.id],
-  }),
-  customer: one(profiles, {
-    relationName: "customer",
-    fields: [transactions.customerId],
-    references: [profiles.id],
-  }),
-  items: many(transactionItems),
-  tradeIn: one(tradeInRecords, {
-    fields: [transactions.id],
-    references: [tradeInRecords.transactionId],
-  }),
-}));
-
-export const transactionItemsRelations = relations(transactionItems, ({ one }) => ({
-  transaction: one(transactions, {
-    fields: [transactionItems.transactionId],
-    references: [transactions.id],
-  }),
-  unit: one(inventoryUnits, {
-    fields: [transactionItems.unitId],
-    references: [inventoryUnits.id],
-  }),
-}));
-
-export const tradeInRecordsRelations = relations(tradeInRecords, ({ one }) => ({
-  transaction: one(transactions, {
-    fields: [tradeInRecords.transactionId],
-    references: [transactions.id],
-  }),
-  resultingUnit: one(inventoryUnits, {
-    fields: [tradeInRecords.resultingUnitId],
-    references: [inventoryUnits.id],
-  }),
-}));
-
-export const serviceTicketsRelations = relations(serviceTickets, ({ one }) => ({
-  technician: one(profiles, {
-    fields: [serviceTickets.technicianId],
-    references: [profiles.id],
-  }),
-}));
 
 // Tipe baris siap pakai (Select = hasil baca, Insert = payload tulis).
 export type ProductRow = typeof products.$inferSelect;

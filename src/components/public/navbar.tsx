@@ -106,7 +106,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
             </div>
           </form>
 
-          <nav className="ml-auto hidden shrink-0 items-center gap-1 lg:flex" aria-label="Utama">
+          <nav className="ml-auto hidden shrink-0 items-center gap-1 lg:flex" aria-label={locale === "en" ? "Main" : "Utama"}>
             {links.map((link) => (
               <Link
                 key={link.href}
@@ -124,6 +124,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 sudut segmen menusup keluar dari kurva wrapper. Versi mobile
                 di bawah memakai angka yang sama. */}
             <div
+              role="group"
               className="hidden items-center rounded-lg border border-line p-0.5 text-xs font-bold sm:flex"
               aria-label={locale === "en" ? "Language" : "Bahasa"}
             >
@@ -162,7 +163,11 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-paper lg:hidden"
-              aria-label={mobileMenuOpen ? "Tutup menu" : "Buka menu"}
+              aria-label={
+                mobileMenuOpen
+                  ? locale === "en" ? "Close menu" : "Tutup menu"
+                  : locale === "en" ? "Open menu" : "Buka menu"
+              }
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation"
             >
@@ -217,6 +222,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 {locale === "en" ? "Language" : "Bahasa"}
               </span>
               <div
+                role="group"
                 className="flex items-center rounded-lg border border-line p-0.5 text-xs font-bold"
                 aria-label={locale === "en" ? "Language" : "Bahasa"}
               >

@@ -694,7 +694,19 @@ const storeMapsUrl = z
     { message: "URL peta harus diawali http:// atau https://." }
   );
 const storePhone = z.string().trim().min(5, "Nomor telepon toko wajib diisi.");
-const storeWhatsapp = z.string().trim().max(16, "Nomor WhatsApp maksimal 16 karakter.");
+const storeWhatsapp = z
+  .string()
+  .trim()
+  .max(16, "Nomor WhatsApp maksimal 16 karakter.")
+  // Boleh kosong (jatuh ke nomor cadangan), tetapi nomor yang diisi harus
+  // punya 9-15 digit seperti phoneSchema. Tanpa ini "62" atau "0812" lolos
+  // dan menghasilkan link wa.me yang mati.
+  .refine(
+    (value) =>
+      value === "" ||
+      (phoneDigits(value).length >= 9 && phoneDigits(value).length <= 15),
+    "Nomor WhatsApp harus berisi 9 sampai 15 digit angka."
+  );
 // Menerima format apa pun yang diketik staf, termasuk 0812..., lalu
 // cleanWaNumber yang menormalkan ke 62812... untuk link wa.me. Validasi di sini
 // hanya menjaga panjang masuk akal, bukan menolak format lokal.

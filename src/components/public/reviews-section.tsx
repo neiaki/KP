@@ -5,9 +5,13 @@ import { Star } from "lucide-react";
 import { Locale } from "@/lib/translations";
 import type { GoogleReviewsData } from "@/lib/reviews";
 
-function Stars({ value, className = "h-3.5 w-3.5" }: { value: number; className?: string }) {
+function Stars({ value, className = "h-3.5 w-3.5", locale }: { value: number; className?: string; locale: Locale }) {
   return (
-    <span className="inline-flex items-center gap-0.5" role="img" aria-label={`Rating ${value} dari 5`}>
+    <span
+      className="inline-flex items-center gap-0.5"
+      role="img"
+      aria-label={locale === "en" ? `Rating ${value} out of 5` : `Rating ${value} dari 5`}
+    >
       {[0, 1, 2, 3, 4].map((i) => (
         <Star
           key={i}
@@ -82,7 +86,7 @@ export function ReviewsSection({
   }, []);
 
   const list = data?.reviews ?? [];
-  const countLabel = new Intl.NumberFormat("id-ID").format(data?.count ?? 0);
+  const countLabel = new Intl.NumberFormat(locale === "en" ? "en-US" : "id-ID").format(data?.count ?? 0);
 
   return (
     <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
@@ -94,10 +98,11 @@ export function ReviewsSection({
           <div className="flex shrink-0 flex-col justify-between rounded-xl border border-line bg-card p-6 lg:w-64">
             <div>
               <p className="text-3xl font-extrabold tracking-tight text-ink">
-                {data.rating.toFixed(1)} <span className="text-2xl font-bold">Stars</span>
+                {data.rating.toFixed(1)}{" "}
+                <span className="text-2xl font-bold">{locale === "en" ? "Stars" : "Bintang"}</span>
               </p>
               <div className="mt-2">
-                <Stars value={data.rating} className="h-4 w-4" />
+                <Stars value={data.rating} className="h-4 w-4" locale={locale} />
               </div>
               <p className="mt-2 text-[13px] text-muted">
                 {locale === "en"
@@ -133,7 +138,7 @@ export function ReviewsSection({
               >
                 <GoogleG className="absolute right-4 top-4 h-4 w-4" />
                 <div className="flex items-center gap-2 pr-6">
-                  <Stars value={r.rating} />
+                  <Stars value={r.rating} locale={locale} />
                   {r.time ? <span className="text-[11px] text-muted">{r.time}</span> : null}
                 </div>
                 <blockquote className="mt-3 flex-1 text-[13px] leading-relaxed text-ink">
@@ -149,7 +154,7 @@ export function ReviewsSection({
       {state === "fallback" && (
         <div className="mx-auto max-w-xl rounded-xl border border-line bg-card p-6 text-center">
           <div className="flex items-center justify-center">
-            <Stars value={5} className="h-4 w-4" />
+            <Stars value={5} className="h-4 w-4" locale={locale} />
           </div>
           <p className="mt-2 text-sm font-bold text-ink">
             {locale === "en" ? "Shopped here? Tell others." : "Pernah belanja di sini? Ceritakan."}

@@ -36,7 +36,7 @@ Bukti dari repo per Desember 2026:
 | Storage | Hanya dua operasi: unggah foto privat dan membuat signed URL 600 detik. Bucket: `product-images` publik, `service-photos` dan `trade-in-photos` privat | `src/lib/actions/storage.ts` (`uploadPhoto`, `signPhotoPaths`) |
 | RLS dan `auth.uid()` | 15 kemunculan di 3 berkas migration; `private.current_actor_id()` 8 kemunculan. Pertahanan utama tetap guard server action | `supabase/migrations/` |
 | Realtime | Tidak dipakai sama sekali | Tidak ada `channel(` atau listener realtime di `src/` |
-| Browser client | Tidak ada komponen yang mengimpor klien browser Supabase. Browser hanya bicara ke Server Action | `src/lib/supabase/client.ts` hanya dirujuk konfigurasi cookie |
+| Browser client | Tidak ada komponen yang mengimpor klien browser Supabase. Browser hanya bicara ke Server Action | Tidak ada klien browser Supabase di repo |
 | Edge Functions | Tidak ada | Folder `supabase/functions` tidak ada |
 
 Kesimpulan inventaris: database adalah bagian termudah karena jalur

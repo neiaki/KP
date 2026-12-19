@@ -194,9 +194,9 @@ test("tambah dan ubah produk bertahan di storage", () => {
   );
   assert.ok(dibuat.id);
   assert.equal(wadah.nilai().length, 1);
-  const ubah = demoUpdateProduct(dibuat.id, { specs: "Baru" }, wadah.set);
+  const ubah = demoUpdateProduct(dibuat.id, { specs: "Baru" }, wadah.nilai(), wadah.set);
   assert.equal(ubah?.specs, "Baru");
-  assert.equal(demoUpdateProduct(999999, {}, wadah.set), undefined);
+  assert.equal(demoUpdateProduct(999999, {}, wadah.nilai(), wadah.set), undefined);
 });
 
 test("registrasi IMEI menolak duplikat dan format salah", () => {

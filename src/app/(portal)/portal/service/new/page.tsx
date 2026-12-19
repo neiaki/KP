@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { uploadPhoto } from "@/lib/actions/storage";
+import { phoneDigits } from "@/lib/wa";
 import { ButtonLink } from "@/components/button-link";
 
 export default function NewServiceTicketPage() {
@@ -59,6 +60,17 @@ export default function NewServiceTicketPage() {
     if (!issueNotes) fieldKosong.push("keluhan");
     if (fieldKosong.length > 0) {
       setNotice({ type: "error", text: `Isi dulu: ${fieldKosong.join(", ")}.` });
+      return;
+    }
+
+    // createTicketSchema memakai phoneSchema yang wajib diisi, jadi nomor HP
+    // pemilik dicek dulu di sini (9-15 digit) sebelum request dikirim.
+    const digitHp = phoneDigits(customerPhone).length;
+    if (digitHp < 9 || digitHp > 15) {
+      setNotice({
+        type: "error",
+        text: "Nomor HP pemilik wajib diisi, 9 sampai 15 digit angka.",
+      });
       return;
     }
 
@@ -165,7 +177,7 @@ export default function NewServiceTicketPage() {
                   htmlFor="ticket-customer-phone"
                   className="mb-1 block text-xs font-semibold text-muted"
                 >
-                  Nomor WhatsApp / Kontak Pemilik
+                  Nomor WhatsApp / Kontak Pemilik <span className="text-bad">*</span>
                 </label>
                 <Input
                   id="ticket-customer-phone"
@@ -177,6 +189,7 @@ export default function NewServiceTicketPage() {
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="Contoh: 081299887711"
                   className="font-mono sm:text-xs"
+                  required
                 />
               </div>
             </div>

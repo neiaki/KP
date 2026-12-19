@@ -66,24 +66,6 @@ export function brandChipClass(brand: string, active: boolean) {
   return "border-transparent bg-paper text-muted hover:text-ink";
 }
 
-// Warna ring seleksi mengikuti warna resmi tiap brand. Dipakai marquee
-// agar lingkaran aktif terlihat disengaja, bukan artefak.
-export function brandRingClass(brand: string) {
-  switch (brand) {
-    case "Apple":
-      return "ring-neutral-900 dark:ring-white";
-    case "Samsung":
-      return "ring-[#1428A0] dark:ring-[#5B8DEF]";
-    case "Xiaomi":
-      return "ring-[#FF6900] dark:ring-[#FF7A1A]";
-    case "Oppo":
-      return "ring-[#00755A] dark:ring-[#00A881]";
-    case "Vivo":
-      return "ring-[#415FFF] dark:ring-[#6B84FF]";
-    default:
-      return "ring-accent";
-  }
-}
 
 export function BrandLogo({
   brand,

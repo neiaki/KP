@@ -148,7 +148,9 @@ export function buildContentSecurityPolicy({
     "img-src": imgSrc,
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...ASAL_INGEST_SENTRY],
-    "frame-src": [ASAL_PETA_EMBED],
+    // Turnstile merender widget-nya sebagai iframe dari domain ini. Tanpa izin
+    // di sini verifikasi manusia tidak pernah muncul walau script-nya lolos.
+    "frame-src": [ASAL_PETA_EMBED, "https://challenges.cloudflare.com"],
     "media-src": ["'self'"],
     "manifest-src": ["'self'"],
     "worker-src": ["'self'", "blob:"],

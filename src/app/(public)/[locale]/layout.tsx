@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import "../../globals.css";
 import { PublicNavbar } from "@/components/public/navbar";
@@ -145,7 +146,11 @@ export default async function PublicRootLayout({
             </a>
             <PublicNavbar locale={locale} />
             <main id="konten-utama" className="flex-1">
-              <StoreJsonLd />
+              {/* JSON-LD menunggu review Google dan snapshot DB. Jangan tahan
+                  shell halaman yang sudah siap tampil karena isinya hanya script. */}
+              <Suspense fallback={null}>
+                <StoreJsonLd />
+              </Suspense>
               {children}
             </main>
             <PublicFooter locale={locale} storeSettings={footerSettings} />

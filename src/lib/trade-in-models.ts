@@ -81,32 +81,11 @@ export const IPHONE_LINEUP: Array<{
   },
 ];
 
-/** Semua model dalam bentuk datar, untuk dropdown tanpa pengelompokan. */
-export const TRADE_IN_MODELS: string[] = IPHONE_LINEUP.flatMap((s) =>
-  s.models.map((m) => m.value)
-);
 
-export function storageFactor(gb: number): number {
-  if (gb >= 1024) return 1.3;
-  if (gb >= 512) return 1.2;
-  if (gb >= 256) return 1.1;
-  if (gb <= 64) return 0.9;
-  return 1;
-}
 
 export function storageLabel(gb: number): string {
   return gb >= 1024 ? `${Math.round(gb / 1024)}TB` : `${gb}GB`;
 }
 
-export function seriesOf(model: string) {
-  return IPHONE_LINEUP.find((s) => s.models.some((m) => m.value === model)) ?? IPHONE_LINEUP[1];
-}
 
 /** Basis taksiran rupiah untuk sebuah model, lintas semua seri. */
-export function basePriceOf(model: string): number {
-  for (const s of IPHONE_LINEUP) {
-    const found = s.models.find((m) => m.value === model);
-    if (found) return found.base;
-  }
-  return 3500000;
-}

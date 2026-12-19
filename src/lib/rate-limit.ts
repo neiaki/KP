@@ -29,13 +29,6 @@ function sweep(now: number): void {
   for (const [key, bucket] of buckets) {
     if (bucket.resetAt <= now) buckets.delete(key);
   }
-  // Kalau bucket sudah penuhi, buang yang paling cepat expired.
-  if (buckets.size >= MAX_BUCKETS) {
-    const entries = [...buckets.entries()].sort((a, b) => a[1].resetAt - b[1].resetAt);
-    for (const [key] of entries.slice(0, Math.ceil(MAX_BUCKETS / 4))) {
-      buckets.delete(key);
-    }
-  }
 }
 
 export type RateLimitVerdict = {
@@ -60,6 +53,16 @@ export function consumeRateLimit(
 
   const bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
+    // Map penuh oleh kunci baru (kemungkinan besar serangan): tolak kunci
+    // baru, jangan buang bucket aktif. Membuang bucket aktif justru mereset
+    // kuota akun yang sedang dilindungi, tepat saat serangan berlangsung.
+    if (!bucket && buckets.size >= MAX_BUCKETS) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.max(1, Math.ceil(windowMs / 1000)),
+      };
+    }
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return { allowed: true, remaining: limit - 1, retryAfterSeconds: 0 };
   }

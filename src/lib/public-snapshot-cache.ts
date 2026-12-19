@@ -48,6 +48,17 @@ export const PUBLIC_SNAPSHOT_TTL_MS = 60_000;
  */
 export const PUBLIC_SNAPSHOT_STALE_TTL_MS = 5 * 60_000;
 
+/**
+ * Versi cache. Menaik setiap invalidasi supaya pembacaan yang dimulai
+ * sebelum mutasi tidak menulis hasil lamanya sebagai jawaban segar.
+ */
+let generasi = 0;
+
+/** Versi cache saat ini, diambil pemanggil sebelum mulai membaca DB. */
+export function getPublicSnapshotGeneration(): number {
+  return generasi;
+}
+
 let entri:
   | {
       nilai: PublicSnapshot;
@@ -89,8 +100,12 @@ export function getStalePublicSnapshot(
 /** Simpan snapshot sebagai jawaban etalase untuk jendela TTL berikutnya. */
 export function putCachedPublicSnapshot(
   nilai: PublicSnapshot,
-  sekarang: number = Date.now()
+  sekarang: number = Date.now(),
+  generasiBaca: number = generasi
 ): void {
+  // Pembacaan yang dimulai sebelum mutasi portal bisa selesai sesudahnya.
+  // Tanpa cek ini snapshot pra-mutasi dihidupkan lagi selama 60 detik.
+  if (generasiBaca !== generasi) return;
   entri = {
     nilai,
     disimpanPada: sekarang,
@@ -101,6 +116,7 @@ export function putCachedPublicSnapshot(
 
 /** Buang snapshot. Dipanggil mutasi portal yang mengubah etalase publik. */
 export function invalidatePublicSnapshotCache(): void {
+  generasi += 1;
   entri = undefined;
   entriGambar = undefined;
 }
@@ -133,7 +149,9 @@ export function getCachedPublicImageUrls(
 /** Simpan peta gambar untuk jendela TTL yang sama dengan snapshot. */
 export function putCachedPublicImageUrls(
   nilai: Record<string, string>,
-  sekarang: number = Date.now()
+  sekarang: number = Date.now(),
+  generasiBaca: number = generasi
 ): void {
+  if (generasiBaca !== generasi) return;
   entriGambar = { nilai, kedaluwarsaPada: sekarang + PUBLIC_SNAPSHOT_TTL_MS };
 }

@@ -15,8 +15,8 @@ export default function StoreSettingsPage() {
   const [descriptionId, setDescriptionId] = useState(storeSettings.description_id);
   const [descriptionEn, setDescriptionEn] = useState(storeSettings.description_en);
   const [address, setAddress] = useState(storeSettings.address);
-  const [latitude, setLatitude] = useState(storeSettings.latitude);
-  const [longitude, setLongitude] = useState(storeSettings.longitude);
+  const [latitude, setLatitude] = useState(String(storeSettings.latitude));
+  const [longitude, setLongitude] = useState(String(storeSettings.longitude));
   const [phoneNumber, setPhoneNumber] = useState(storeSettings.phone_number);
   const [whatsappNumber, setWhatsappNumber] = useState(storeSettings.whatsapp_number || "");
   const [ownerName, setOwnerName] = useState(storeSettings.owner_name || "");
@@ -42,8 +42,8 @@ export default function StoreSettingsPage() {
       setDescriptionId(storeSettings.description_id);
       setDescriptionEn(storeSettings.description_en);
       setAddress(storeSettings.address);
-      setLatitude(storeSettings.latitude);
-      setLongitude(storeSettings.longitude);
+      setLatitude(String(storeSettings.latitude));
+      setLongitude(String(storeSettings.longitude));
       setPhoneNumber(storeSettings.phone_number);
       setWhatsappNumber(storeSettings.whatsapp_number || "");
       setOwnerName(storeSettings.owner_name || "");
@@ -62,14 +62,31 @@ export default function StoreSettingsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaveError(null);
+    // Disimpan sebagai string: Number("") adalah 0, jadi input kosong dulu
+    // lolos required dan diam-diam menyimpan koordinat 0,0.
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    if (
+      latitude.trim() === "" ||
+      longitude.trim() === "" ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lng) > 180
+    ) {
+      setSaveError(
+        "Latitude harus -90 sampai 90 dan longitude -180 sampai 180, keduanya wajib diisi."
+      );
+      return;
+    }
     try {
       await updateStoreSettings({
         store_name: storeName,
         description_id: descriptionId,
         description_en: descriptionEn,
         address,
-        latitude: Number(latitude),
-        longitude: Number(longitude),
+        latitude: lat,
+        longitude: lng,
         phone_number: phoneNumber,
         whatsapp_number: whatsappNumber,
         owner_name: ownerName,
@@ -242,7 +259,7 @@ export default function StoreSettingsPage() {
                   inputMode="decimal"
                   step="any"
                   value={latitude}
-                  onChange={(e) => setLatitude(Number(e.target.value))}
+                  onChange={(e) => setLatitude(e.target.value)}
                   className="font-mono sm:text-xs"
                   required
                 />
@@ -262,7 +279,7 @@ export default function StoreSettingsPage() {
                   inputMode="decimal"
                   step="any"
                   value={longitude}
-                  onChange={(e) => setLongitude(Number(e.target.value))}
+                  onChange={(e) => setLongitude(e.target.value)}
                   className="font-mono sm:text-xs"
                   required
                 />

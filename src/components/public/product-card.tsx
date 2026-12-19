@@ -63,7 +63,7 @@ export function ProductCard({
           // Supabase Storage, keduanya didukung remotePatterns.
           <Image
             src={photo}
-            alt={`${item.brand} ${item.modelName} di etalase At Cell`}
+            alt={`${item.brand} ${item.modelName} ${locale === "en" ? "on display at At Cell" : "di etalase At Cell"}`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover"
@@ -164,7 +164,7 @@ export function ProductCard({
             className="w-full"
           >
             <MessageCircle className="h-3.5 w-3.5" />
-            Tanya stok
+            {locale === "en" ? "Ask about stock" : "Tanya stok"}
           </ButtonLink>
           <p className="mt-1 text-center">
             <Link

@@ -300,18 +300,18 @@ export function demoAddProduct(
 export function demoUpdateProduct(
   id: number,
   updates: Partial<Product>,
+  products: Product[],
   setProducts: DemoSetter<Product[]>
 ): Product | undefined {
-  let updatedProduct: Product | undefined;
-  setProducts((prev) => {
-    const updated = prev.map((product) => {
-      if (product.id !== id) return product;
-      updatedProduct = { ...product, ...updates };
-      return updatedProduct;
-    });
-    localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
-    return updated;
-  });
+  // Daftar diterima sebagai argumen dan dihitung di luar updater: updater
+  // React bisa dipanggil dua kali (StrictMode) atau ditunda, sehingga menulis
+  // localStorage di dalamnya bisa terjadi ganda dan nilai baliknya undefined.
+  const updated = products.map((product) =>
+    product.id === id ? { ...product, ...updates } : product
+  );
+  const updatedProduct = updated.find((product) => product.id === id);
+  setProducts(updated);
+  localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(updated));
   return updatedProduct;
 }
 

@@ -221,8 +221,12 @@ export function CatalogContent({ locale }: { locale: Locale }) {
         {items.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-line bg-card px-4 py-14 text-center">
             <Smartphone className="mx-auto h-10 w-10 text-line" />
-            <p className="mt-2 text-sm font-bold text-ink">Tidak ada yang cocok</p>
-            <p className="mt-0.5 text-xs text-muted">Coba kata kunci atau filter lain.</p>
+            <p className="mt-2 text-sm font-bold text-ink">
+              {locale === "en" ? "Nothing matches" : "Tidak ada yang cocok"}
+            </p>
+            <p className="mt-0.5 text-xs text-muted">
+              {locale === "en" ? "Try another keyword or filter." : "Coba kata kunci atau filter lain."}
+            </p>
           </div>
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -299,7 +303,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
             rel="noreferrer"
             className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-[13px] font-bold text-white hover:brightness-95"
           >
-            <MessageCircle className="h-4 w-4" /> Tanya via WA
+            <MessageCircle className="h-4 w-4" /> {locale === "en" ? "Ask on WA" : "Tanya via WA"}
           </a>
         </div>
       </div>
