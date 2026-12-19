@@ -165,26 +165,31 @@ async function pathsYangTerpakai(paths: string[]): Promise<Set<string>> {
    * Nama tabelnya ditulis mati di daftar BAHAN_FOTO, bukan disambung dari
    * input, jadi tidak ada identifier yang bisa datang dari pemanggil.
    */
-  for (const tabel of BAHAN_FOTO) {
-    try {
-      const baris = await db.execute<{ photo_urls: string[] | null }>(sql`
-        select photo_urls from ${sql.identifier(tabel)} where photo_urls ?| ${paths}
-      `);
-      for (const row of baris) {
-        // Disaring ulang di JavaScript: operator jsonb membandingkan sebagai
-        // teks, dan baris yang dikembalikan bisa punya entri lain yang tidak
-        // diminta. Hanya path yang benar-benar ada di daftar permintaan yang
-        // boleh lewat.
-        for (const p of row.photo_urls ?? []) {
-          if (typeof p === "string" && paths.includes(p)) boleh.add(p);
+  // Kedua tabel tidak bergantung satu sama lain, jadi dibaca sejajar.
+  // Urutan hasil akhir tidak berubah karena yang dikumpulkan adalah
+  // himpunan path yang terbukti terpakai.
+  await Promise.all(
+    BAHAN_FOTO.map(async (tabel) => {
+      try {
+        const baris = await db.execute<{ photo_urls: string[] | null }>(sql`
+          select photo_urls from ${sql.identifier(tabel)} where photo_urls ?| ${paths}
+        `);
+        for (const row of baris) {
+          // Disaring ulang di JavaScript: operator jsonb membandingkan sebagai
+          // teks, dan baris yang dikembalikan bisa punya entri lain yang tidak
+          // diminta. Hanya path yang benar-benar ada di daftar permintaan yang
+          // boleh lewat.
+          for (const p of row.photo_urls ?? []) {
+            if (typeof p === "string" && paths.includes(p)) boleh.add(p);
+          }
         }
+      } catch {
+        // Database tidak bisa dibaca. Tidak ada path yang bisa dibuktikan, jadi
+        // yang lolos tinggal folder sendiri di bawah. Kegagalan di sini tidak
+        // merusak apa pun: pemanggil tetap melihat pratinjau fotonya sendiri.
       }
-    } catch {
-      // Database tidak bisa dibaca. Tidak ada path yang bisa dibuktikan, jadi
-      // yang lolos tinggal folder sendiri di bawah. Kegagalan di sini tidak
-      // merusak apa pun: pemanggil tetap melihat pratinjau fotonya sendiri.
-    }
-  }
+    })
+  );
   return boleh;
 }
 
