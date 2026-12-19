@@ -1,5 +1,9 @@
 import React from "react";
 import { getPublicImageUrls, getPublicStoreSettings } from "@/lib/actions/public";
+import {
+  getCachedPublicImageUrls,
+  getCachedPublicSnapshot,
+} from "@/lib/public-snapshot-cache";
 import { getGoogleReviews } from "@/lib/reviews";
 import { dbBatch } from "@/db/client";
 import { SITE_ORIGIN, STORE_IMAGE_PATH, buildLocalBusinessJsonLd, escapeJsonLd } from "@/app/sitemap";
@@ -38,23 +42,46 @@ export async function StoreJsonLd() {
   // JSON-LD yang bersifat tambahan bisa menjatuhkan seluruh halaman. Komponen
   // ini memang wajar mengembalikan null: tanpa structured data, halaman tetap
   // benar, hanya Google yang tidak membaca nomor tokomu.
-  let settingsResult: Awaited<ReturnType<typeof getPublicStoreSettings>> | null = null;
-  let imageUrls: Record<string, string> = {};
+  // Layout publik sudah membaca snapshot yang sama pada request ini,
+  // dan snapshot segar hidup 60 detik di cache proses server. Cache
+  // React untuk pengaturan hanya hidup dalam satu request, jadi tanpa
+  // pemeriksaan ini setiap halaman teks hangat tetap membayar satu
+  // SELECT pengaturan hanya untuk structured data. Yang dipakai di
+  // sini hanya entri segar: snapshot basi tidak dipakai supaya perilaku
+  // saat database sakit tetap sama persis seperti sebelumnya, yaitu
+  // tanpa JSON-LD. Cache miss jatuh ke jalur database lama.
+  let settings = getCachedPublicSnapshot()?.storeSettings ?? null;
+  let imageUrls: Record<string, string> = getCachedPublicImageUrls() ?? {};
+  const perluSettings = !settings;
+  const perluGambar = !getCachedPublicImageUrls();
   try {
-    [settingsResult, imageUrls] = await dbBatch([
-      // getPublicStoreSettings() mengembalikan { ok: false } saat backend mati,
-      // bukan melempar, tapi panggilan tetap dibungkus catch supaya satu
-      // kegagalan jaringan tidak menjatuhkan seluruh render layout.
-      () => getPublicStoreSettings().catch(() => null),
-      () => getPublicImageUrls().catch((): Record<string, string> => ({})),
-    ]);
+    if (perluSettings || perluGambar) {
+      const [settingsResult, gambarHasil] = await dbBatch([
+        // getPublicStoreSettings() mengembalikan { ok: false } saat backend mati,
+        // bukan melempar, tapi panggilan tetap dibungkus catch supaya satu
+        // kegagalan jaringan tidak menjatuhkan seluruh render layout.
+        () =>
+          perluSettings
+            ? getPublicStoreSettings().catch(() => null)
+            : Promise.resolve(null),
+        () =>
+          perluGambar
+            ? getPublicImageUrls().catch((): Record<string, string> => ({}))
+            : Promise.resolve({} as Record<string, string>),
+      ]);
+      if (perluSettings) {
+        settings = settingsResult?.ok ? settingsResult.data : null;
+      }
+      if (perluGambar) {
+        imageUrls = gambarHasil;
+      }
+    }
   } catch {
-    settingsResult = null;
-    imageUrls = {};
+    if (perluSettings) settings = null;
+    if (perluGambar) imageUrls = {};
   }
   const reviews = await reviewsP;
 
-  const settings = settingsResult?.ok ? settingsResult.data : null;
   if (!settings) return null;
 
   // Foto resmi toko diambil dari registry, sama seperti foto yang tampil di
