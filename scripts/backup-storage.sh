@@ -60,13 +60,41 @@ done
 
 supabase_url="${STORAGE_SUPABASE_URL:?GAGAL: STORAGE_SUPABASE_URL wajib diisi}"
 supabase_url="${supabase_url%/}"
-case "$supabase_url" in
-  https://*|http://localhost*|http://127.0.0.1*) ;;
-  *)
-    echo "GAGAL: STORAGE_SUPABASE_URL harus https (http hanya localhost)." >&2
-    exit 1
-    ;;
-esac
+# Host dari URL: userinfo dibuang (curl mengurai host SESUDAH '@' terakhir),
+# port/path dipotong, IPv6 dalam kurung dibiarkan isinya. Keputusan
+# "http hanya loopback" harus memakai host hasil urai ini, bukan glob
+# prefix: pola http://localhost* juga cocok dengan http://localhost@evil.com
+# dan http://localhost.evil.com, yang oleh curl dikirim ke host lain
+# bersama header kredensial.
+host_dari_url() {
+  local sisa hostport host
+  sisa="${1#*://}"
+  hostport="${sisa%%/*}"
+  host="${hostport##*@}"
+  if [[ "$host" == \[* ]]; then
+    host="${host%%]*}"
+    host="${host#[}"
+  else
+    host="${host%%:*}"
+  fi
+  printf '%s' "$host" | tr '[:upper:]' '[:lower:]'
+}
+url_https_atau_loopback() {
+  case "$1" in
+    https://*) return 0 ;;
+    http://*)
+      case "$(host_dari_url "$1")" in
+        localhost|127.0.0.1|::1) return 0 ;;
+        *) return 1 ;;
+      esac
+      ;;
+    *) return 1 ;;
+  esac
+}
+if ! url_https_atau_loopback "$supabase_url"; then
+  echo "GAGAL: STORAGE_SUPABASE_URL harus https (http hanya localhost)." >&2
+  exit 1
+fi
 
 api_key=""
 if [ -n "${STORAGE_API_KEY_FILE:-}" ]; then

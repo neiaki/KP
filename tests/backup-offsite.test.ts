@@ -243,6 +243,23 @@ test("offsite tidak pernah keluar 0 tanpa mengirim apa pun", async () => {
   assert.doesNotMatch(hasil.stdout, /terkirim terenkripsi/);
 });
 
+test("offsite menolak OFFSITE_PUT_URL ber-userinfo yang tampak localhost", async () => {
+  // curl mengurai host sebagai teks sesudah '@' terakhir: host sebenarnya
+  // adalah 203.0.113.1, bukan localhost. Glob lama http://localhost*
+  // meloloskan bentuk ini, lalu header Authorization bearer terkirim ke
+  // host penyerang lewat HTTP polos. Guard harus menolak sebelum curl.
+  const { dumps, staging, ppFile, bin } = await siapkanDirektoriUji();
+  const hasil = jalankanScript({
+    BACKUP_DIR: dumps,
+    OFFSITE_STAGING_DIR: staging,
+    OFFSITE_PASSPHRASE_FILE: ppFile,
+    OFFSITE_PUT_URL: "http://localhost@203.0.113.1/offsite",
+    OFFSITE_PUT_TOKEN: "token-uji-buangan",
+    PATH: `${bin}:${process.env.PATH ?? ""}`,
+  });
+  assert.notEqual(hasil.status, 0, "URL ber-userinfo bukan loopback harus ditolak");
+  assert.match(hasil.stderr, /harus https/);
+});
 test("offsite hanya menyentuh berkas miliknya sendiri", () => {
   // Pola nama dikunci ke atcell-*.dump dan atcell-*.dump.enc supaya file
   // lain di direktori yang sama tidak ikut terenkripsi atau terhapus oleh

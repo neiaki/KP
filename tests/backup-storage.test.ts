@@ -404,6 +404,29 @@ test("fail-closed: tanpa API key tidak ada jalan keluar 0", async () => {
   await server.tutup();
 });
 
+test("fail-closed: URL ber-userinfo yang tampak localhost ditolak guard skema", async () => {
+  // curl mengurai host sebagai teks sesudah '@' terakhir, jadi host
+  // sebenarnya dari URL ini adalah 203.0.113.1 (TEST-NET-3), bukan
+  // localhost. Glob prefix lama http://localhost* meloloskan bentuk ini
+  // dan header API key akan dikirim ke host lain lewat HTTP polos.
+  const server = await mulaiServerTiruan("normal");
+  const lingkungan = buatLingkungan({ server });
+  lingkungan.env.STORAGE_SUPABASE_URL = "http://localhost@203.0.113.1/storage/v1";
+  const hasil = await jalankan(lingkungan.env);
+  assert.equal(hasil.status, 1);
+  assert.match(hasil.stderr, /harus https/);
+  await server.tutup();
+});
+test("fail-closed: URL http://localhost.evil.com ditolak guard skema", async () => {
+  // Sufiks domain yang menempel pada nama localhost bukan loopback.
+  const server = await mulaiServerTiruan("normal");
+  const lingkungan = buatLingkungan({ server });
+  lingkungan.env.STORAGE_SUPABASE_URL = "http://localhost.evil.com/storage/v1";
+  const hasil = await jalankan(lingkungan.env);
+  assert.equal(hasil.status, 1);
+  assert.match(hasil.stderr, /harus https/);
+  await server.tutup();
+});
 test("fail-closed: metadata tanpa storage.buckets/objects ditolak (exit 72)", async () => {
   const server = await mulaiServerTiruan("normal");
   const lingkungan = buatLingkungan({ server, metadata: "-- dump: tak ada table storage. kosong" });

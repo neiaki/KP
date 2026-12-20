@@ -661,6 +661,31 @@ test("restore menolak target yang sama dengan sumber backup", async (t) => {
   assert.equal(source.uploads.length, 0);
 });
 
+test("restore menolak URL target ber-userinfo yang menyamar sebagai localhost", async (t) => {
+  // curl mengurai host sebagai teks sesudah '@' terakhir, jadi host
+  // sebenarnya dari URL ini adalah 203.0.113.1. Parser lama memotong di
+  // ':' pertama dan membaca 127.0.0.1, sehingga pengecualian loopback
+  // meloloskan restore ke host penyerang dengan kredensial service role.
+  const source = await buatStorageServer(true);
+  t.after(() => source.close());
+  const backup = await backupSekali(source.url);
+  t.after(backup.bersihkan);
+  const stub = await mkdtemp(join(tmpdir(), "atcell-storage-docker-"));
+  t.after(() => rm(stub, { recursive: true, force: true }));
+  await buatStubDocker(stub, 0);
+  const hasil = await jalankan(restoreScript, {
+    PATH: `${stub}:${process.env.PATH ?? ""}`,
+    ALLOW_STORAGE_RESTORE: "YES",
+    STORAGE_ARCHIVE: backup.archive,
+    STORAGE_PASSPHRASE_FILE: backup.passphrase,
+    STORAGE_RESTORE_URL: "https://127.0.0.1:443@203.0.113.1/storage/v1",
+    STORAGE_RESTORE_SECRET_KEY: KEY,
+    STORAGE_RESTORE_DATABASE_URL: DSN,
+  });
+  assert.equal(hasil.kode, 3, hasil.stderr);
+  assert.match(hasil.stderr, /host target 203\.0\.113\.1 tidak diizinkan/);
+  assert.equal(source.uploads.length, 0);
+});
 test("restore menolak bucket target yang sudah ada tanpa izin timpa", async (t) => {
   const source = await buatStorageServer(true);
   const target = await buatStorageServer(true);

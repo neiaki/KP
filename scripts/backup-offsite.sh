@@ -178,8 +178,34 @@ if [ -n "${OFFSITE_PUT_URL:-}" ]; then
     echo "OFFSITE_PUT_URL diisi tapi token kosong." >&2
     exit 1
   }
+  # Host ditentukan dari uraian URL (userinfo dibuang, host adalah teks
+  # sesudah '@' terakhir seperti yang dipakai curl), bukan glob prefix:
+  # http://localhost* juga cocok dengan http://localhost@evil.com, yang
+  # akan menerima header Authorization bearer ke host penyerang.
+  host_dari_url() {
+    local sisa hostport host
+    sisa="${1#*://}"
+    hostport="${sisa%%/*}"
+    host="${hostport##*@}"
+    if [[ "$host" == \[* ]]; then
+      host="${host%%]*}"
+      host="${host#[}"
+    else
+      host="${host%%:*}"
+    fi
+    printf '%s' "$host" | tr '[:upper:]' '[:lower:]'
+  }
   case "$OFFSITE_PUT_URL" in
-    https://*|http://localhost*|http://127.0.0.1*) ;;
+    https://*) ;;
+    http://*)
+      case "$(host_dari_url "$OFFSITE_PUT_URL")" in
+        localhost|127.0.0.1|::1) ;;
+        *)
+          echo "OFFSITE_PUT_URL harus https (http hanya localhost)." >&2
+          exit 1
+          ;;
+      esac
+      ;;
     *)
       echo "OFFSITE_PUT_URL harus https (http hanya localhost)." >&2
       exit 1

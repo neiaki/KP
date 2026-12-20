@@ -273,6 +273,11 @@ host_target() {
   local url="$1" sisa hostport host
   sisa="${url#*://}"
   hostport="${sisa%%/*}"
+  # Userinfo dibuang: curl mengurai host sebagai teks SESUDAH '@' terakhir,
+  # jadi https://127.0.0.1:443@evil.com adalah host evil.com, bukan loopback.
+  # Tanpa langkah ini keputusan same-host/localhost/allowlist memakai host
+  # yang salah dari host yang benar-benar dihubungi curl.
+  hostport="${hostport##*@}"
   if [[ "$hostport" == \[* ]]; then
     host="${hostport%%]*}"
     host="${host#[}"
