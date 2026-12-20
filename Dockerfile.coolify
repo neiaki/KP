@@ -31,6 +31,6 @@
 # tests/deploy-image-pin.test.ts menjaga satu hal yang di sini bisa kembali
 # rusak tanpa deploy gagal: tag tetap berbentuk sha dan bukan latest.
 # Keberadaan commit/tag di registry baru terlihat saat deploy menarik image.
-FROM ghcr.io/neiaki/kp:sha-b35b2fa9fcb7e79d424a333ed25b77b5338d62b4
+FROM ghcr.io/neiaki/kp:sha-1d7d0fc6ba5444cc96cc5a935eb2eee100da59d3
 
 # CMD, ENV, EXPOSE, dan USER sudah ada di image, tidak perlu diulang di sini.
