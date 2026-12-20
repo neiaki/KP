@@ -9,7 +9,10 @@
 # Pakai mode webpack karena image produksi dibangun lewat Docker, bukan Nixpacks.
 
 # ---------- base ----------
-FROM node:22-bookworm-slim AS base
+# Base image di-pin ke digest manifest list, bukan hanya tag, supaya build
+# memakai lapisan yang persis sama antar waktu. Naikkan digest secara sadar
+# lewat resolusi tag upstream terbaru (docker buildx imagetools inspect).
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
@@ -18,7 +21,7 @@ WORKDIR /app
 # diambil dari image resmi oven/bun supaya tahap di bawah tidak perlu
 # mengunduh apa pun lewat curl. Jalur ini yang dipakai image resmi oven/bun;
 # kalau build gagal di COPY ini, periksa dulu isi image oven/bun:1.4.3.
-COPY --from=oven/bun:1.4.3 /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=oven/bun:1.4.3@sha256:ec06c3b6cea04192ae6770c434f668ca41d343ad19fa6472216c7b48be39c598 /usr/local/bin/bun /usr/local/bin/bun
 
 # ---------- deps ----------
 FROM base AS deps
