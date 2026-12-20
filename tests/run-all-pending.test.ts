@@ -165,6 +165,10 @@ const SECTIONS: { label: string; source: string }[] = [
     label: "20261220120000_technician_rls_narrowing",
     source: "20261220120000_technician_rls_narrowing.sql",
   },
+  {
+    label: "20261220130000_dummy_catalogue_per_brand",
+    source: "20261220130000_dummy_catalogue_per_brand.sql",
+  },
 ];
 
 /** Setiap berkas di supabase/migrations/ wajib muncul, tanpa kecuali. */

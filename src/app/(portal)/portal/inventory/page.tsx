@@ -359,9 +359,14 @@ export default function InventoryManagementPage() {
   };
 
   // Unit demo hanya untuk riwayat akun contoh, bukan stok fisik toko. Jangan
-  // tampilkan di inventaris supaya tidak terlihat seperti unit asli tanpa IMEI.
+  // campurkan ke daftar stok asli supaya tidak terlihat seperti unit asli;
+  // daftarnya sendiri yang berlabel Contoh ada di bagian bawah halaman.
   const realUnits = React.useMemo(
     () => inventoryUnits.filter((unit) => !unit.is_demo),
+    [inventoryUnits]
+  );
+  const demoUnits = React.useMemo(
+    () => inventoryUnits.filter((unit) => unit.is_demo),
     [inventoryUnits]
   );
 
@@ -744,6 +749,54 @@ export default function InventoryManagementPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Unit contoh dipisah dari stok asli: terlihat dan berlabel di
+          portal, tapi tidak ikut hitungan stok, filter, pencarian, POS,
+          atau laporan. IMEI dummy diawali sepuluh nol. */}
+      {demoUnits.length > 0 && (
+        <Card className="border-line shadow-sm">
+          <CardContent className="space-y-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-bold text-ink">Unit contoh (dummy)</h2>
+              <Badge variant="warning" className="text-[11px]">
+                Contoh · {demoUnits.length} unit
+              </Badge>
+            </div>
+            <p className="text-xs leading-relaxed text-muted">
+              Data contoh untuk melihat tampilan katalog per merek. Unit ini
+              tidak tampil di etalase publik, tidak bisa dijual lewat kasir,
+              dan tidak masuk laporan penjualan. IMEI contoh diawali sepuluh
+              angka nol.
+            </p>
+            <ul className="divide-y divide-line">
+              {demoUnits.map((unit) => (
+                <li
+                  key={unit.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="font-bold text-ink">
+                      {unitLabel(unit, products, productById)}
+                    </span>{" "}
+                    <span className="font-mono text-xs text-muted">
+                      {unit.imei ?? "tanpa IMEI"}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2 text-xs text-muted">
+                    <span>
+                      {UNIT_CONDITION_LABEL[unit.condition] ?? unit.condition} ·{" "}
+                      {formatIDR(unit.selling_price)}
+                    </span>
+                    <Badge variant="warning" className="text-[11px]">
+                      Contoh
+                    </Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Dialog registrasi batch IMEI. Overlay yang menggulir supaya form
           panjang ini tetap bisa dijangkau di layar HP pendek, dan footer

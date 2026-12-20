@@ -156,10 +156,16 @@ export default function MasterProductsPage() {
   // Satu lintasan atas inventoryUnits untuk semua kartu, bukan satu filter
   // per kartu per render. Unit trade-in punya product_id null dan tidak boleh
   // dihitung ke model mana pun. Unit demo juga tidak boleh terlihat sebagai
-  // stok asli di halaman master produk.
+  // stok asli di halaman master produk, jadi hitungannya dipisah dan
+  // kartunya dilabeli Contoh di bawah.
   const unitCountByProductId = new Map<number, { total: number; available: number }>();
+  const demoCountByProductId = new Map<number, number>();
   for (const u of inventoryUnits) {
-    if (u.product_id === null || u.is_demo) continue;
+    if (u.product_id === null) continue;
+    if (u.is_demo) {
+      demoCountByProductId.set(u.product_id, (demoCountByProductId.get(u.product_id) ?? 0) + 1);
+      continue;
+    }
     const entry = unitCountByProductId.get(u.product_id) ?? { total: 0, available: 0 };
     entry.total += 1;
     if (u.status === "available") entry.available += 1;
@@ -221,6 +227,9 @@ export default function MasterProductsPage() {
         {filteredProducts.map((p) => {
           const counts = unitCountByProductId.get(p.id);
           const availableUnitsCount = counts?.available ?? 0;
+          const demoCount = demoCountByProductId.get(p.id) ?? 0;
+          const isContoh =
+            p.model_name.trim().toUpperCase().startsWith("CONTOH -") || demoCount > 0;
 
           return (
             <Card
@@ -251,9 +260,19 @@ export default function MasterProductsPage() {
                     >
                       {availableUnitsCount} unit siap jual
                     </Badge>
-                    {counts === undefined && (
+                    {isContoh && (
+                      <Badge variant="warning" className="text-[11px]">
+                        Contoh{demoCount > 0 ? ` · ${demoCount} unit contoh` : ""}
+                      </Badge>
+                    )}
+                    {counts === undefined && !isContoh && (
                       <Badge variant="warning" className="text-[11px]">
                         Belum ada unit, tampil di etalase
+                      </Badge>
+                    )}
+                    {isContoh && (
+                      <Badge variant="secondary" className="text-[11px]">
+                        Tidak tampil di etalase publik
                       </Badge>
                     )}
                   </div>

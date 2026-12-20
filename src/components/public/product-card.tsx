@@ -26,6 +26,12 @@ export interface ProductCardItem {
   // second_images, bukan foto resmi model. Opsional supaya pemanggil lama
   // yang menyusun item sendiri tidak ikut berubah.
   secondPhoto?: boolean;
+  // Unit contoh (demo): kartu wajib berlabel Contoh supaya data dummy
+  // tidak terbaca sebagai stok asli. Di jalur live unit demo sudah
+  // disaring server (v_public_inventory), jadi field ini terutama
+  // menjaga mode demo lokal dan jalur mana pun yang menampilkan unit
+  // demo di etalase. Opsional supaya pemanggil lama tidak berubah.
+  isDemo?: boolean;
 }
 
 /*
@@ -91,7 +97,11 @@ export function ProductCard({
             <BrandLogo brand={item.brand} active={false} />
             {item.brand}
           </p>
-          {item.tag && (
+          {item.isDemo ? (
+            <p className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
+              {locale === "en" ? "Example" : "Contoh"}
+            </p>
+          ) : item.tag ? (
             <p
               className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white ${
                 item.tag === "bestseller" ? "bg-accent" : "bg-bad"
@@ -106,7 +116,7 @@ export function ProductCard({
                   ? "Last unit"
                   : "Sisa 1"}
             </p>
-          )}
+          ) : null}
         </div>
         <h3 className="mt-0.5 text-[15px] font-extrabold leading-snug text-ink">
           {item.brand} {item.modelName}
@@ -135,9 +145,15 @@ export function ProductCard({
         <div className="mt-2.5">
           <span className="stamp-imei">
             <BadgeCheck className="h-3.5 w-3.5" />
-            {item.imeiTail
-              ? `IMEI ****${item.imeiTail}`
-              : locale === "en" ? "Official IMEI" : "IMEI resmi"}
+            {item.isDemo
+              ? item.imeiTail
+                ? locale === "en"
+                  ? `Example IMEI ****${item.imeiTail}`
+                  : `IMEI contoh ****${item.imeiTail}`
+                : locale === "en" ? "Example IMEI" : "IMEI contoh"
+              : item.imeiTail
+                ? `IMEI ****${item.imeiTail}`
+                : locale === "en" ? "Official IMEI" : "IMEI resmi"}
           </span>
         </div>
 

@@ -151,6 +151,10 @@ export function buildCardCatalog(
   const availableCountByProduct = new Map<number, number>();
   for (const u of allUnits) {
     if (u.product_id === null) continue;
+    // Unit contoh tidak ikut hitung tag etalase: kartu dummy berlabel
+    // Contoh, bukan Terlaris/Sisa 1, dan jumlahnya tidak boleh membuat
+    // produk asli terlihat tinggal satu unit.
+    if (u.is_demo) continue;
     if (u.status === "sold") {
       soldByProduct.set(u.product_id, (soldByProduct.get(u.product_id) ?? 0) + 1);
     } else if (u.status === "available") {
@@ -211,6 +215,7 @@ function tagFromCatalog(
   unit: InventoryUnit,
   catalog: CardCatalog
 ): UnitTag | undefined {
+  if (unit.is_demo) return undefined;
   if (unit.product_id === null) return undefined;
   if (unit.status !== "available" || !catalog.hasUnits) return undefined;
   if (
@@ -269,6 +274,10 @@ export function toCardItemFromCatalog(
     // keterangan foto di bawah gambar, supaya pembeli tahu foto itu foto
     // stok second toko, bukan render resmi.
     secondPhoto: unit.condition !== "new" && secondReal.length > 0,
+    // Kartu meneruskan penanda ini ke badge Contoh di product-card.
+    // Sumbernya unit.is_demo (kolom is_demo inventaris), bukan teks model,
+    // supaya unit demo di bawah produk asli pun tetap berlabel.
+    isDemo: unit.is_demo === true,
   };
 }
 
@@ -291,6 +300,7 @@ export function tagForUnit(
   // "produk" tempat tag ini dihitung, jadi jangan diberi label apa pun:
   // kalau ikut dihitung, semua unit trade-in digabung ke satu kunci null sehingga
   // mereka berebut bestseller dan salah hitung laststock.
+  if (unit.is_demo) return undefined;
   if (unit.product_id === null) return undefined;
   if (unit.status !== "available" || allUnits.length === 0) return undefined;
   // Satu pemindaian untuk dua hitungan. Versi sebelumnya memindai ulang
@@ -303,6 +313,7 @@ export function tagForUnit(
   const availableByProduct = new Map<number, number>();
   for (const u of allUnits) {
     if (u.product_id === null) continue;
+    if (u.is_demo) continue;
     if (u.status === "sold") {
       soldByProduct.set(u.product_id, (soldByProduct.get(u.product_id) ?? 0) + 1);
     } else if (u.status === "available") {
@@ -466,6 +477,11 @@ export function limitOnePerBrand(products: Product[]): Product[] {
  * status sendiri di tiap file. Kalau suatu halaman lupa filter status, unit
  * sold atau in_service ikut tampil seolah-olah bisa dibeli, dan produk yang
  * belum punya unit apa pun ikut terhitung tersedia.
+ *
+ * Unit contoh (is_demo) tetap lolos di sini supaya kartunya bisa
+ * ditampilkan berlabel Contoh di mode demo lokal; di jalur live
+ * v_public_inventory sudah menyaringnya di server dan POS menolak
+ * penjualannya, jadi tidak pernah terbaca sebagai stok asli.
  */
 export function sellableUnits(allUnits: InventoryUnit[]): InventoryUnit[] {
   return allUnits.filter((u) => u.status === "available");
