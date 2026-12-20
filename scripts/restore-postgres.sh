@@ -51,11 +51,17 @@ fi
 # --------------------------------------------------------------------------
 # Baca host dan nama database dari URL.
 #
-# URL tidak pernah dicetak, dan kredensial di dalamnya tidak pernah disimpan
-# ke variabel: bagian sebelum '@' langsung dibuang. Yang dipakai ke bawah hanya
-# host dan nama database, karena itu yang harus dilihat manusia sebelum
-# database dihapus isinya. Password wajib di-percent-encode di dalam URL, jadi
-# pembuangan di '@' pertama selalu benar.
+# URL dan password tidak pernah dicetak. Yang dilihat manusia sebelum
+# database dihapus isinya hanya host dan nama database di bawah.
+#
+# Koneksi ke psql/pg_restore dibangun dari variabel lingkungan libpq
+# terpisah (PGHOST, PGPORT, PGUSER, PGDATABASE nama polos, PGPASSWORD,
+# PGSSLMODE) hasil uraian URL, BUKAN prefix PGDATABASE="<url>": diuji pada
+# postgres:17-alpine (runtime produksi), isi PGDATABASE diperlakukan libpq
+# sebagai nama database literal sehingga host jatuh ke socket unix lokal
+# dan koneksi gagal walau URL benar. Password hanya hidup di environment
+# PGPASSWORD milik child tools: tidak pernah menjadi argv, tidak pernah
+# dicetak. Percent-encoding didekode karena URL mengharuskannya.
 # --------------------------------------------------------------------------
 tanpa_kredensial="${RESTORE_DATABASE_URL#*://}"
 tanpa_kredensial="${tanpa_kredensial##*@}"
@@ -83,6 +89,80 @@ if [[ -z "$TARGET_HOST" || -z "$TARGET_DATABASE" ]]; then
   echo "RESTORE_DATABASE_URL harus lengkap dengan host dan nama database." >&2
   exit 1
 fi
+
+url_decode() {
+  local s="$1" out="" i c hex decoded
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    if [ "$c" = "%" ] && [ $((i + 2)) -lt ${#s} ]; then
+      hex="${s:i+1:2}"
+      case "$hex" in
+        [0-9A-Fa-f][0-9A-Fa-f])
+          printf -v decoded "\\x${hex}"
+          out+="$decoded"
+          i=$((i + 2))
+          continue
+          ;;
+      esac
+    fi
+    out+="$c"
+  done
+  printf '%s' "$out"
+}
+
+case "$RESTORE_DATABASE_URL" in
+  postgresql://* | postgres://*) ;;
+  *)
+    echo "RESTORE_DATABASE_URL harus berupa URL postgresql://...; bentuk lain tidak diurai." >&2
+    exit 1
+    ;;
+esac
+
+port_url=""
+if [[ "$otoritas" == \[*\]* ]]; then
+  sisa_kurung="${otoritas#*\]}"
+  case "$sisa_kurung" in :*) port_url="${sisa_kurung#:}" ;; esac
+elif [[ "$otoritas" == *:* ]]; then
+  port_url="${otoritas#*:}"
+fi
+
+sisa_url_restore="${RESTORE_DATABASE_URL#*://}"
+otoritas_mentah="${sisa_url_restore%%/*}"
+userinfo_url=""
+if [[ "$otoritas_mentah" == *"@"* ]]; then
+  userinfo_url="${otoritas_mentah%@*}"
+fi
+
+user_url=""
+pass_url=""
+pass_ada=0
+if [ -n "$userinfo_url" ]; then
+  user_url="${userinfo_url%%:*}"
+  if [[ "$userinfo_url" == *:* ]]; then
+    pass_url="${userinfo_url#*:}"
+    pass_ada=1
+  fi
+fi
+
+sslmode_url=""
+case "$sisa_url_restore" in
+  *\?*)
+    query_url="${sisa_url_restore#*\?}"
+    for pasangan in ${query_url//&/ }; do
+      case "$pasangan" in
+        sslmode=*) sslmode_url="${pasangan#sslmode=}" ;;
+      esac
+    done
+    ;;
+esac
+
+unset PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD PGSSLMODE
+export PGHOST="$TARGET_HOST"
+[ -n "$port_url" ] && export PGPORT="$port_url"
+[ -n "$user_url" ] && export PGUSER="$(url_decode "$user_url")"
+export PGDATABASE="$(url_decode "$TARGET_DATABASE")"
+[ "$pass_ada" -eq 1 ] && export PGPASSWORD="$(url_decode "$pass_url")"
+[ -n "$sslmode_url" ] && export PGSSLMODE="$(url_decode "$sslmode_url")"
 
 # --------------------------------------------------------------------------
 # Guard 3a: host produksi, ditolak tanpa syarat apa pun.
@@ -220,7 +300,7 @@ if [ "${RESTORE_DRY_RUN:-0}" = "1" ]; then
   printf '  database : %s\n' "$TARGET_DATABASE"
   printf '  dump     : %s\n' "$(basename "$DUMP_FILE")"
   printf '  perintah : pg_restore --clean --if-exists --no-owner --no-privileges'
-  printf ' --jobs=1 --single-transaction --exit-on-error --dbname=<RESTORE_DATABASE_URL> %s\n' "$(basename "$DUMP_FILE")"
+  printf ' --jobs=1 --single-transaction --exit-on-error --dbname=<nama database polos> %s\n' "$(basename "$DUMP_FILE")"
   exit 0
 fi
 
@@ -303,7 +383,7 @@ seed_auth_stubs() {
     echo "commit;"
   } >"$stub_sql"
 
-  PGDATABASE="$RESTORE_DATABASE_URL" psql -q -v ON_ERROR_STOP=1 -f "$stub_sql" >/dev/null
+  psql -q -v ON_ERROR_STOP=1 -f "$stub_sql" >/dev/null
   rm -f -- "$ids_file" "$stub_sql"
 
   printf 'Stub auth.users dibuat: %s baris (account asli belum ikut di dump).\n' "$count"
@@ -322,7 +402,7 @@ seed_auth_stubs() {
 # perbandingan string lalu salah menilai. Spasi dan baris baru tetap
 # dibuang lagi di bawah supaya format keluaran psql tidak menggigit.
 auth_probe=""
-if ! auth_probe="$(PGDATABASE="$RESTORE_DATABASE_URL" psql -q -t -A \
+if ! auth_probe="$(psql -q -t -A \
       -c "select to_regclass('auth.users') is not null" 2>&1)"; then
   printf 'Gagal memeriksa auth.users di target: %s\n' "$auth_probe" >&2
   exit 1
@@ -340,7 +420,12 @@ else
   echo "auth.users tidak ada di target. Jalankan scripts/restore-target-bootstrap.sql lebih dulu." >&2
   exit 1
 fi
-PGDATABASE="$RESTORE_DATABASE_URL" pg_restore \
+# --dbname hanya nama database polos dari uraian URL: bukan rahasia, boleh
+# masuk argv. Wajib eksplisit karena pg_restore menolak jalan tanpa -d atau
+# -f sama sekali (env PGDATABASE saja tidak memenuhi pemeriksaan CLI-nya,
+# dibuktikan langsung di postgres:17-alpine). Host/user/password tetap
+# hanya dari environment PG*, tidak pernah dari argv.
+pg_restore \
   --clean \
   --if-exists \
   --no-owner \
@@ -348,6 +433,7 @@ PGDATABASE="$RESTORE_DATABASE_URL" pg_restore \
   --jobs=1 \
   --single-transaction \
   --exit-on-error \
+  --dbname="$PGDATABASE" \
   "$DUMP_FILE"
 
 # --------------------------------------------------------------------------
@@ -365,7 +451,7 @@ PGDATABASE="$RESTORE_DATABASE_URL" pg_restore \
 # --------------------------------------------------------------------------
 hitung_satu() {
   local keluaran
-  if ! keluaran="$(PGDATABASE="$RESTORE_DATABASE_URL" psql -q -t -A -v ON_ERROR_STOP=1 -c "$1" 2>&1)"; then
+  if ! keluaran="$(psql -q -t -A -v ON_ERROR_STOP=1 -c "$1" 2>&1)"; then
     printf 'Gagal menjalankan verifikasi pada target: %s\n' "$keluaran" >&2
     exit 1
   fi

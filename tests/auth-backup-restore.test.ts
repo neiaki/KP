@@ -77,6 +77,7 @@ function siapkanBin(
     [
       "#!/usr/bin/env bash",
       `printf 'pg_dump %s\\n' "$*" >> '${catat}'`,
+      `printf 'ENV pg_dump host=%s port=%s user=%s db=%s pass=%s sslmode=%s\\n' "\${PGHOST:-}" "\${PGPORT:-}" "\${PGUSER:-}" "\${PGDATABASE:-}" "\${PGPASSWORD:-<kosong>}" "\${PGSSLMODE:-}" >> '${catat}'`,
       'tujuan=""',
       'for a in "$@"; do case "$a" in --file=*) tujuan="${a#--file=}";; esac; done',
       '[ -n "$tujuan" ] && printf "arsip custom tiruan\\n" > "$tujuan"',
@@ -91,6 +92,7 @@ function siapkanBin(
     [
       "#!/usr/bin/env bash",
       `printf 'pg_restore %s\\n' "$*" >> '${catat}'`,
+      `printf 'ENV pg_restore host=%s port=%s user=%s db=%s pass=%s sslmode=%s\\n' "\${PGHOST:-}" "\${PGPORT:-}" "\${PGUSER:-}" "\${PGDATABASE:-}" "\${PGPASSWORD:-<kosong>}" "\${PGSSLMODE:-}" >> '${catat}'`,
       `if [ "$1" = "--list" ]; then cat '${toc}'; exit 0; fi`,
       'if [ "$1" = "--data-only" ]; then',
       "  printf 'COPY public.profiles (id) FROM stdin;\\n'",
@@ -109,6 +111,7 @@ function siapkanBin(
     [
       "#!/usr/bin/env bash",
       `printf 'psql %s\\n' "$*" >> '${catat}'`,
+      `printf 'ENV psql host=%s port=%s user=%s db=%s pass=%s sslmode=%s\\n' "\${PGHOST:-}" "\${PGPORT:-}" "\${PGUSER:-}" "\${PGDATABASE:-}" "\${PGPASSWORD:-<kosong>}" "\${PGSSLMODE:-}" >> '${catat}'`,
       'sql=""',
       'sebelum=""',
       'for a in "$@"; do',
@@ -134,7 +137,7 @@ function siapkanBin(
 
 function jalankanBackup(
   skenario: Skenario,
-  opsi: { keepDays?: string; dumpLama?: readonly string[]; umurHari?: number } = {}
+  opsi: { keepDays?: string; dumpLama?: readonly string[]; umurHari?: number; url?: string } = {}
 ): Hasil {
   const akar = mkdtempSync(join(tmpdir(), "auth-backup-"));
   const dirDump = join(akar, "backup");
@@ -163,7 +166,7 @@ function jalankanBackup(
     env: {
       NODE_ENV: "test",
       PATH: `${bin}:${process.env.PATH ?? ""}`,
-      SOURCE_DATABASE_URL: "postgresql://postgres@127.0.0.1:5432/postgres",
+      SOURCE_DATABASE_URL: opsi.url ?? "postgresql://postgres@127.0.0.1:5432/postgres",
       BACKUP_DIR: dirDump,
       KEEP_DAYS: opsi.keepDays ?? "0",
     },
@@ -179,7 +182,7 @@ function jalankanBackup(
   };
 }
 
-function jalankanRestore(skenario: Skenario, dump: string): Hasil {
+function jalankanRestore(skenario: Skenario, dump: string, opsi: { url?: string } = {}): Hasil {
   const akar = mkdtempSync(join(tmpdir(), "auth-backup-"));
   const catat = join(akar, "panggilan.log");
   const salinSql = join(akar, "stub.sql");
@@ -195,7 +198,7 @@ function jalankanRestore(skenario: Skenario, dump: string): Hasil {
       PATH: `${bin}:${process.env.PATH ?? ""}`,
       ALLOW_RESTORE: "YES",
       RESTORE_ASSUME_YES: "1",
-      RESTORE_DATABASE_URL: LOKAL,
+      RESTORE_DATABASE_URL: opsi.url ?? LOKAL,
       DUMP_FILE: dump,
     },
   });
@@ -421,4 +424,66 @@ test("dump lengkap tetap mencetak headline sukses dan rotasi tetap jalan", () =>
     !h.isiDirektoriDump.includes(LAMA_LAMA),
     "rotasi tetap jalan pada dump yang lengkap"
   );
+});
+
+test("backup mengurai URL menjadi env PG* dan password tidak pernah masuk argv", () => {
+  /*
+   * Regresi runtime produksi: PGDATABASE="<url>" ternyata BUKAN conninfo.
+   * Di postgres:17-alpine libpq memperlakukannya sebagai nama database
+   * literal, host jatuh ke socket unix lokal, dan pg_dump gagal total
+   * walau URL benar. Perbaikan memecah URL menjadi PGHOST/PGPORT/PGUSER/
+   * PGDATABASE(nama polos)/PGPASSWORD/PGSSLMODE. Test ini mengunci bentuk
+   * itu: env yang diterima pg_dump harus persis hasil uraian (termasuk
+   * percent-decode password), dan baris argv tidak boleh memuat URL,
+   * kredensial, atau "@" koneksi mana pun. Pada script lama env-nya akan
+   * berbunyi db=postgresql://... dengan host kosong, dan test ini gagal.
+   */
+  const h = jalankanBackup(
+    { toc: TOC_DENGAN_AUTH },
+    { url: "postgresql://svc%40ops:p%40ss%3Aword@db.internal:6543/atcell?sslmode=require" }
+  );
+
+  assert.equal(h.status, 0, `backup seharusnya sukses: ${h.stderr}`);
+  const env = h.panggilan.find((p) => p.startsWith("ENV pg_dump "));
+  assert.equal(
+    env,
+    "ENV pg_dump host=db.internal port=6543 user=svc@ops db=atcell pass=p@ss:word sslmode=require"
+  );
+  const argv = h.panggilan.find((p) => p.startsWith("pg_dump "));
+  assert.ok(argv, "pg_dump harus dijalankan");
+  assert.doesNotMatch(argv, /postgresql:\/\//, `URL tidak boleh masuk argv: ${argv}`);
+  assert.doesNotMatch(argv, /p@ss:word/, `password tidak boleh masuk argv: ${argv}`);
+});
+
+test("restore mengurai URL menjadi env PG* untuk psql dan pg_restore, tanpa URL di argv", () => {
+  /*
+   * Pasangan test di atas untuk sisi restore: probe psql, pg_restore utama,
+   * dan verifikasi hitung_satu semuanya harus menerima koneksi yang sama
+   * dari env PG*, bukan dari PGDATABASE="<url>" yang runtime produksi
+   * abaikan. Password tiruan ini hanya hidup di log uji karena fake tool
+   * yang mencatatnya; yang dikunci di sini adalah bentuk serahannya.
+   */
+  const h = jalankanRestore(
+    { toc: TOC_DENGAN_AUTH, authTotal: "2", authAsli: "2", authYatim: "0" },
+    buatDump(),
+    { url: "postgresql://postgres:s3cret@127.0.0.1:5544/atcell_restore_test?sslmode=disable" }
+  );
+
+  assert.equal(h.status, 0, `restore seharusnya sukses: ${h.stderr}`);
+  const envRestore = h.panggilan.find(
+    (p) => p.startsWith("ENV pg_restore ") && p.includes("sslmode=disable")
+  );
+  assert.equal(
+    envRestore,
+    "ENV pg_restore host=127.0.0.1 port=5544 user=postgres db=atcell_restore_test pass=s3cret sslmode=disable"
+  );
+  const envPsql = h.panggilan.find((p) => p.startsWith("ENV psql "));
+  assert.equal(
+    envPsql,
+    "ENV psql host=127.0.0.1 port=5544 user=postgres db=atcell_restore_test pass=s3cret sslmode=disable"
+  );
+  for (const argv of h.panggilan.filter((p) => p.startsWith("pg_restore ") || p.startsWith("psql "))) {
+    assert.doesNotMatch(argv, /postgresql:\/\//, `URL tidak boleh masuk argv: ${argv}`);
+    assert.doesNotMatch(argv, /s3cret/, `password tidak boleh masuk argv: ${argv}`);
+  }
 });
