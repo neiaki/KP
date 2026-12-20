@@ -81,7 +81,7 @@ export async function uploadPhoto(
   if ("error" in write) return fail(write.error);
   const guard = await requireRole(["admin", "sales", "technician"]);
   if ("error" in guard) return fail(guard.error);
-  if (!UPLOAD_BUCKETS.includes(opts.bucket)) return fail("Jenis penyimpanan foto tidak dikenal.");
+  if (!UPLOAD_BUCKETS.includes(opts?.bucket)) return fail("Jenis penyimpanan foto tidak dikenal.");
   const file = formData.get("file");
   if (!(file instanceof File)) return fail("File foto wajib disertakan.");
   const parsed = uploadPhotoSchema.safeParse({

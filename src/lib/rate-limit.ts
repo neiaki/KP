@@ -189,6 +189,12 @@ export function consumeCredentialAttempt(
   clientId: string,
   identifier: string
 ): CredentialThrottle {
+  // Payload Server Action yang dikirim langsung bisa menyimpang tipenya:
+  // throttle dipanggil SEBELUM safeParse, jadi angka/objek di sini harus
+  // berakhir sebagai penolakan generik, bukan TypeError dari .trim().
+  if (typeof clientId !== "string" || typeof identifier !== "string") {
+    return { allowed: false, retryAfterSeconds: CREDENTIAL_ATTEMPT_WINDOW_MS / 1000 };
+  }
   // Header IP yang hilang membuat semua permintaan memakai satu kunci. Itu
   // membuat batas lebih ketat, bukan lebih longgar, dan tidak bisa dipakai
   // untuk melewati limit.

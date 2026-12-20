@@ -46,6 +46,15 @@ test("kedua aksi memanggil penjaga admin sebelum menulis", () => {
     deactivate.indexOf("wouldLeaveNoAdmin(") < deactivate.indexOf("deleteUser("),
     "penjaga harus dicek sebelum deleteUser"
   );
+  // Reservasi peran harus terjadi SEBELUM deleteUser dan SESUDAH predicate:
+  // kunci transaksi lepas saat commit, jadi tanpa demote di dalam transaksi
+  // dua penonaktifan bersamaan sama-sama membaca hitungan admin yang basi.
+  assert.ok(
+    deactivate.indexOf("wouldLeaveNoAdmin(") <
+      deactivate.indexOf(".update(profiles)") &&
+      deactivate.indexOf(".update(profiles)") < deactivate.indexOf("deleteUser("),
+    "deactivateStaff harus mereservasi peran di dalam transaksi sebelum deleteUser"
+  );
 });
 
 test("admin terakhir yang kehilangan peran ditolak", () => {

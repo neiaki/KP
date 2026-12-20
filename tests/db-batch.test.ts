@@ -146,8 +146,14 @@ test("snapshot publik dipakai bersama ketika pembacaan sedang berjalan", async (
   );
   assert.match(
     sumber,
-    /if \(dipakai && bacaSnapshotBerjalan === dipakai\) bacaSnapshotBerjalan = undefined;/,
+    /bacaSnapshotBerjalan === dipakai\) \{\s*bacaSnapshotBerjalan = undefined;/,
     "hanya pembacaan milik permintaan ini boleh dikosongkan, dan hanya kalau "
       + "masih sama; permintaan lain yang ikut memakai tidak boleh ikut mengosongkan"
+  );
+  assert.match(
+    sumber,
+    /generasiSnapshotBerjalan = undefined;/,
+    "generasi milik pembuat promise bersama ikut dikosongkan bersama promise-nya, "
+      + "supaya penumpang sesudah invalidasi tidak menandai data lama sebagai segar"
   );
 });

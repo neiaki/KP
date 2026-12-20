@@ -33,7 +33,7 @@ export async function verifyTurnstileToken(
   if (!secret) {
     return { ok: true, skipped: true };
   }
-  if (!token || token.trim() === "") {
+  if (typeof token !== "string" || token.trim() === "") {
     return { ok: false, error: PESAN_GAGAL };
   }
 

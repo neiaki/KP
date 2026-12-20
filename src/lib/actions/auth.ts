@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb, dbBatch } from "@/db/client";
 import { profiles } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -658,9 +658,11 @@ export async function deactivateStaff(userId: string): Promise<ActionResult<{ us
   if (!db) return backendOffline();
   // Menonaktifkan berarti perannya hilang, jadi jalur ini juga harus menjaga
   // minimal satu admin: mengunci semua orang dari portal hanya dipulihkan
-  // lewat tulis langsung ke database. Kunci baris admin dipertahankan
-  // selama deleteUser berjalan supaya dua penonaktifan bersamaan tidak
-  // sama-sama lolos dengan hitungan basi.
+  // lewat tulis langsung ke database. Kunci baris transaksi hanya bertahan
+  // sampai commit, jadi celah antara commit dan deleteUser ditutup dengan
+  // reservasi: peran target admin diturunkan di dalam transaksi yang sama,
+  // sehingga penonaktifan bersamaan membaca jumlah yang sudah berkurang.
+  // Bila deleteUser gagal, peran asal dikembalikan.
   try {
     const admin = createAdminClient();
     // Pemeriksaan admin terakhir tetap di dalam transaksi yang mengunci baris,
@@ -683,7 +685,10 @@ export async function deactivateStaff(userId: string): Promise<ActionResult<{ us
         .limit(1)
         .for("update");
       if (!target) {
-        return { error: "Akun tidak ditemukan. Muat ulang halaman lalu cari lagi." } as const;
+        return {
+          error: "Akun tidak ditemukan. Muat ulang halaman lalu cari lagi.",
+          roleAsal: null,
+        } as const;
       }
       if (
         wouldLeaveNoAdmin({
@@ -692,13 +697,55 @@ export async function deactivateStaff(userId: string): Promise<ActionResult<{ us
           nextIsAdmin: false,
         })
       ) {
-        return { error: PESAN_SISA_ADMIN } as const;
+        return { error: PESAN_SISA_ADMIN, roleAsal: target.role } as const;
       }
-      return { error: null } as const;
+      // Reservasi sebelum commit melepas kunci: target tidak lagi terhitung
+      // admin untuk transaksi bersamaan berikutnya. "customer" adalah peran
+      // paling sempit; akun hanya hidup dalam keadaan ini sampai deleteUser
+      // selesai atau peran asalnya dikembalikan.
+      if (target.role === "admin") {
+        await tx
+          .update(profiles)
+          .set({ role: "customer" })
+          .where(eq(profiles.id, userId));
+      }
+      return { error: null, roleAsal: target.role } as const;
     });
     if (check.error) return fail(check.error);
-    const { error } = await admin.auth.admin.deleteUser(userId);
-    if (error) return fail("Gagal menonaktifkan akun. Coba lagi.");
+    let deleteError: unknown = null;
+    try {
+      deleteError = (await admin.auth.admin.deleteUser(userId)).error;
+    } catch (deleteErr) {
+      deleteError = deleteErr;
+    }
+    if (deleteError) {
+      // Penghapusan gagal: kembalikan peran asal HANYA bila keadaan
+      // reservasi masih persis seperti yang dibuat transaksi utama
+      // (roleAsal admin dan role sekarang masih customer). Syarat ganda
+      // ini mencegah restore menimpa perubahan sah yang terjadi selama
+      // jendela deleteUser, dan non-admin tidak pernah direservasi
+      // sehingga tidak pernah direstore. Transaksi singkat dengan
+      // setAuditActor supaya trigger audit mencatat aktor pemulihan,
+      // sama seperti reservasi. Best-effort: profil yang sudah hilang
+      // membuat update menyentuh nol baris.
+      const roleAsal = check.roleAsal;
+      if (roleAsal === "admin") {
+        try {
+          await db.transaction(async (tx) => {
+            await setAuditActor(tx, guard.profile.id);
+            await tx
+              .update(profiles)
+              .set({ role: roleAsal })
+              .where(
+                and(eq(profiles.id, userId), eq(profiles.role, "customer"))
+              );
+          });
+        } catch {
+          /* profil sudah hilang; tidak ada yang perlu dipulihkan */
+        }
+      }
+      return fail("Gagal menonaktifkan akun. Coba lagi.");
+    }
   } catch {
     return fail("Gagal menonaktifkan akun. Coba lagi.");
   }

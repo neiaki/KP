@@ -463,13 +463,25 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
    */
   let percobaan = 0;
   let dipakai: Promise<PublicSnapshot> | undefined;
+  // Generasi yang berlaku untuk promise yang dipakai pemanggilan INI,
+  // ditangkap lokal saat promise ditetapkan (dibuat atau digabung). Slot
+  // global tidak aman untuk ini: kreator bisa selesai dan mengosongkannya
+  // sebelum joiner yang datang sesudah invalidasi sempat membaca.
+  let generasiDipakai: number | undefined;
   const hasil = await attemptWithRetry(() => {
     // Percobaan kedua harus membaca ulang. Menunggu promise yang sama yang
     // sudah gagal hanya menambah jeda tanpa mengulang apa pun, dan retry.ts
     // justru dibuat untuk kasus balapan cache kolom Drizzle.
-    if (percobaan++ > 0) bacaSnapshotBerjalan = undefined;
+    // Slot hanya dikosongkan bila masih milik percobaan yang gagal ini;
+    // promise in-flight milik request lain tidak boleh ikut terhapus.
+    if (percobaan++ > 0 && dipakai && bacaSnapshotBerjalan === dipakai) {
+      bacaSnapshotBerjalan = undefined;
+      generasiSnapshotBerjalan = undefined;
+      generasiDipakai = undefined;
+    }
 
     dipakai = bacaSnapshotBerjalan;
+    generasiDipakai = generasiSnapshotBerjalan;
     if (!dipakai) {
       // getDb() dipanggil ulang, bukan memakai db dari luar, supaya percobaan
       // kedua memakai klien yang masih hidup kalau yang pertama sudah dibuang.
@@ -477,10 +489,15 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
       if (!dbSekarang) return Promise.reject(new Error("klien database tidak tersedia"));
       const berjalan = bacaSnapshot(dbSekarang);
       bacaSnapshotBerjalan = berjalan;
+      generasiSnapshotBerjalan = generasiBaca;
+      generasiDipakai = generasiBaca;
       // Jangan simpan pembacaan yang gagal: penumpangnya akan ikut gagal
       // semua, padahal permintaan berikutnya bisa berhasil dengan bacaan sendiri.
       berjalan.catch(() => {
-        if (bacaSnapshotBerjalan === berjalan) bacaSnapshotBerjalan = undefined;
+        if (bacaSnapshotBerjalan === berjalan) {
+          bacaSnapshotBerjalan = undefined;
+          generasiSnapshotBerjalan = undefined;
+        }
       });
       dipakai = berjalan;
     }
@@ -499,12 +516,22 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
     // Hanya hasil sukses yang masuk cache 60 detik. Mutasi portal membuang
     // entri ini lewat invalidatePublicSnapshotCache() di actions produk,
     // inventaris, POS, dan pengaturan.
-    putCachedPublicSnapshot(hasil.value, Date.now(), generasiBaca);
+    // Generasinya milik PEMBUAT promise bersama, ditangkap lokal per
+    // pemanggilan saat promise ditetapkan. Penumpang yang bergabung
+    // sesudah invalidasi membawa generasi lama itu, sehingga
+    // putCachedPublicSnapshot menolaknya; tanpa generasi lokal sama
+    // sekali (slot sudah dikosongkan kreator), penulisan dilewati.
+    if (generasiDipakai !== undefined) {
+      putCachedPublicSnapshot(hasil.value, Date.now(), generasiDipakai);
+    }
     return ok(hasil.value);
   } finally {
     // Hanya pembacaan milik permintaan inilah yang boleh dikosongkan. Pembacaan
     // yang dibuat permintaan lain tetap dibiarkan sampai selesai.
-    if (dipakai && bacaSnapshotBerjalan === dipakai) bacaSnapshotBerjalan = undefined;
+    if (dipakai && bacaSnapshotBerjalan === dipakai) {
+      bacaSnapshotBerjalan = undefined;
+      generasiSnapshotBerjalan = undefined;
+    }
   }
 }
 
@@ -514,3 +541,10 @@ export async function getPublicSnapshot(): Promise<ActionResult<PublicSnapshot>>
  * ada risiko referensi sebelum deklarasi (temporal dead zone).
  */
 let bacaSnapshotBerjalan: Promise<PublicSnapshot> | undefined;
+/**
+ * Generasi cache saat promise bersama DI BUAT, bukan saat penumpang
+ * bergabung. Penumpang yang datang sesudah invalidasi menangkap generasi
+ * baru; bila generasi penumpang dipakai untuk putCachedPublicSnapshot,
+ * data pra-mutasi dari promise lama tersimpan lagi sebagai segar 60 detik.
+ */
+let generasiSnapshotBerjalan: number | undefined;

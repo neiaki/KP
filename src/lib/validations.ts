@@ -461,6 +461,27 @@ const photoRefSchema = z
 
 /** Daftar foto, maksimal sepuluh, sama untuk tiket servis dan trade-in. */
 const photoRefsSchema = z.array(photoRefSchema).max(10, "Maksimal 10 foto.");
+/**
+ * URL foto eksternal yang BELUM ada di daftar lama.
+ *
+ * Skema tulis di atas menerima https apa adanya karena sisi baca harus bisa
+ * menampilkan nilai yang sudah terlanjur tersimpan. Tetapi menulis URL luar
+ * yang baru berarti browser staf lain memuat alamat arbitrer dari penyerang
+ * saat tiket dibuka. Action live menolak yang baru lewat fungsi ini; nilai
+ * lama yang persis sama tetap lolos supaya baris lama tidak terkunci.
+ */
+export function fotoEksternalBaru(
+  refs: readonly string[] | undefined,
+  existing: readonly string[] | null | undefined
+): string | undefined {
+  if (!refs) return undefined;
+  const lama = new Set((existing ?? []).map((r) => r.trim()));
+  // Protocol-relative "//host/path" juga eksternal: browser memuatnya dari
+  // host penyerang, dan bentuk itu lolos photoRefBentukSah sebagai path.
+  return refs.find(
+    (r) => /^(?:https?:)?\/\//i.test(r.trim()) && !lama.has(r.trim())
+  );
+}
 
 // Grading kondisi unit lama (FR-C-01). Foto diunggah terpisah via uploadPhoto.
 export const tradeInGradingSchema = z.object({

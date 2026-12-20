@@ -9,6 +9,7 @@ import { profiles, serviceTickets, type ServiceTicketRow } from "@/db/schema";
 import {
   TICKET_CODE_EXAMPLE,
   createTicketSchema,
+  fotoEksternalBaru,
   isAllowedTransition,
   ticketCodeSchema,
   type CreateTicketInput,
@@ -62,6 +63,9 @@ export async function createTicket(raw: CreateTicketInput): Promise<ActionResult
   const v = parsed.data;
   const db = getDb();
   if (!db) return backendOffline();
+  if (fotoEksternalBaru(v.photoUrls, null)) {
+    return fail("Foto tiket harus diunggah lewat penyimpanan toko, bukan URL luar.");
+  }
   try {
     // ticketCode dikosongkan: kolomnya tidak punya DEFAULT di DB, jadi nilai
     // kosong dikirim eksplisit dan trigger SQL yang menggantinya dengan
@@ -134,6 +138,7 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
           breakdown: serviceTickets.costBreakdown,
           notes: serviceTickets.technicianNotes,
           warranty: serviceTickets.warrantyDays,
+          photoUrls: serviceTickets.photoUrls,
         })
         .from(serviceTickets)
         .where(eq(serviceTickets.id, v.ticketId))
@@ -235,6 +240,11 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
             error: "Rincian biaya tersimpan tidak cocok dengan fee baru. Kirim ulang rincian biaya.",
           } as const;
         }
+      }
+      if (fotoEksternalBaru(v.photoUrls, current.photoUrls)) {
+        return {
+          error: "Foto tiket harus diunggah lewat penyimpanan toko, bukan URL luar baru.",
+        } as const;
       }
       const [updated] = await tx
         .update(serviceTickets)

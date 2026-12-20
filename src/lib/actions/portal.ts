@@ -234,8 +234,25 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
     const tradeInLabels = tradeInLabelsPromise
       ? await tradeInLabelsPromise
       : new Map<number, string>();
+    const semuaUnit = unitsResult.data as unknown as Array<
+      Parameters<typeof mapUnit>[0]
+    >;
+    // Teknisi tidak membuka inventaris (rute /portal/inventory tertutup
+    // untuknya di access.ts); satu-satunya kebutuhan UI-nya adalah
+    // mencocokkan unit dari IMEI tiket servis. Daftar 1000 unit ber-IMEI
+    // utuh tidak perlu ikut terkirim ke browsernya.
+    const unitTiketTeknisi =
+      guard.profile.role === "technician"
+        ? new Set(
+            (ticketsResult.data as Array<{ imei_or_sn?: unknown }>).map((t) =>
+              typeof t.imei_or_sn === "string" ? t.imei_or_sn.trim() : ""
+            )
+          )
+        : null;
     portalInventoryUnits = (
-      unitsResult.data as unknown as Array<Parameters<typeof mapUnit>[0]>
+      unitTiketTeknisi
+        ? semuaUnit.filter((u) => u.imei !== null && unitTiketTeknisi.has(u.imei))
+        : semuaUnit
     ).map((unit) => ({
       // Teknisi tidak membuka halaman finansial, jadi modal beli tidak
       // ikut terkirim ke browsernya.

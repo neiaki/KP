@@ -14,7 +14,7 @@ import {
 } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { finalPaymentAmount, secondHandSellingPrice } from "@/lib/pricing";
-import { posSaleSchema, type PosSaleInput } from "@/lib/validations";
+import { fotoEksternalBaru, posSaleSchema, type PosSaleInput } from "@/lib/validations";
 import type { Transaction } from "@/types";
 import {
   backendOffline,
@@ -50,6 +50,9 @@ export async function executeSale(raw: PosSaleInput): Promise<ActionResult<Trans
   const v = parsed.data;
   const db = getDb();
   if (!db) return backendOffline();
+  if (fotoEksternalBaru(v.tradeIn?.photoUrls, null)) {
+    return fail("Foto tukar tambah harus diunggah lewat penyimpanan toko, bukan URL luar.");
+  }
 
   let tradeVal = v.tradeIn?.offeredPrice ?? 0;
   let txId: number;

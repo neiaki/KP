@@ -21,6 +21,7 @@
 // saat koneksi gagal atau tidak menjawab.
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres, { type Sql } from "postgres";
+import { AsyncLocalStorage } from "node:async_hooks";
 // Ekstensi .ts ditulis eksplisit, sama seperti src/app/robots.ts, supaya modul
 // ini bisa diimpor juga oleh test node tanpa Next.js.
 import * as schema from "./schema.ts";
@@ -201,7 +202,14 @@ export const POOL_EFEKTIF = POOL_MAX;
  * berlaku untuk semua jalur yang membaca lewat pool yang sama.
  */
 let antreanPool: Promise<unknown> = Promise.resolve();
-let diDalamBatch = false;
+/**
+ * Penanda "sedang di dalam langkah batch" per konteks async, bukan flag
+ * global. Flag global membuat panggilan eksternal KEDUA yang datang
+ * setelah batch pertama mulai berjalan ikut ditolak, padahal ia sah dan
+ * seharusnya antre di antreanPool. Dengan AsyncLocalStorage hanya
+ * panggilan bersarang (yang benar-benar deadlock) yang ditolak.
+ */
+const diDalamBatch = new AsyncLocalStorage<boolean>();
 
 /**
  * Batas waktu satu langkah batch.
@@ -267,27 +275,25 @@ export async function dbBatch<T extends readonly unknown[]>(
   // Pemanggilan bersarang akan menunggu antrean yang ujungnya adalah dirinya
   // sendiri, jadi tidak akan pernah keluar. Sekarang ia ditolak di depan
   // dengan pesan yang jelas, bukan menggantung diam-diam.
-  if (diDalamBatch) {
+  if (diDalamBatch.getStore()) {
     throw new Error("dbBatch tidak boleh dipanggil di dalam dbBatch");
   }
 
-  const berurutan = async () => {
-    diDalamBatch = true;
-    try {
+  const berurutan = () =>
+    diDalamBatch.run(true, async () => {
       const hasil: unknown[] = [];
       let nomor = 0;
       for (const jalan of langkah) {
         hasil.push(await dbBatchStep(jalan, nomor++));
       }
       return hasil;
-    } finally {
-      diDalamBatch = false;
-    }
-  };
+    });
 
   if (POOL_EFEKTIF > 1) {
     return Promise.all(
-      langkah.map((jalan, nomor) => dbBatchStep(jalan, nomor))
+      langkah.map((jalan, nomor) =>
+        diDalamBatch.run(true, () => dbBatchStep(jalan, nomor))
+      )
     ) as Promise<{ -readonly [K in keyof T]: Awaited<T[K]> }>;
   }
 

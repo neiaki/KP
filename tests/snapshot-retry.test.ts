@@ -139,7 +139,7 @@ test("getPublicSnapshot memakai percobaan ulang, bukan gagal langsung", async ()
   // gagal semua, padahal permintaan berikutnya bisa berhasil dengan bacaan sendiri.
   assert.match(
     isi,
-    /berjalan\.catch\(\(\) => \{\s*if \(bacaSnapshotBerjalan === berjalan\) bacaSnapshotBerjalan = undefined;\s*\}\);/,
+    /berjalan\.catch\(\(\) => \{\s*if \(bacaSnapshotBerjalan === berjalan\) \{\s*bacaSnapshotBerjalan = undefined;/,
     "slot pembacaan bersama harus dikosongkan begitu pembacaannya ditolak"
   );
 
@@ -149,7 +149,7 @@ test("getPublicSnapshot memakai percobaan ulang, bukan gagal langsung", async ()
   // yang justru menjadi alasan tool itu ada.
   assert.match(
     isi,
-    /if \(percobaan\+\+ > 0\) bacaSnapshotBerjalan = undefined;/,
+    /if \(percobaan\+\+ > 0 && dipakai && bacaSnapshotBerjalan === dipakai\) \{\s*bacaSnapshotBerjalan = undefined;/,
     "percobaan ulang harus membaca ulang. Menunggu promise yang sama "
       + "yang sudah gagal tidak mengulang apa pun"
   );
