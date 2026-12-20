@@ -190,11 +190,11 @@ export function PortalSidebar({
             unoptimized
           />
           <div className="min-w-0">
-            <div className="truncate text-sm font-bold tracking-wide text-white">
+            <div className="truncate text-[15px] font-bold leading-tight tracking-tight text-white">
               At Cell Portal
             </div>
             {isLoginSubdomain && (
-              <div className="truncate font-mono text-[10px] text-slate-400">
+              <div className="truncate font-mono text-[11px] leading-4 text-slate-400">
                 login.atcell.my.id
               </div>
             )}
@@ -206,7 +206,7 @@ export function PortalSidebar({
             type="button"
             onClick={onClose}
             aria-label="Tutup menu navigasi"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white sm:h-9 sm:w-9 lg:hidden"
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800 hover:text-white sm:h-10 sm:w-10 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
@@ -216,7 +216,7 @@ export function PortalSidebar({
       {/* User Info & Current Role Badge */}
       <div className="mx-3 my-3 rounded-xl border border-slate-700/60 bg-slate-800/80 p-4">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-slate-400">Sesi aktif</span>
+          <span className="text-[11px] font-bold tracking-wide text-slate-400">Sesi aktif</span>
           <Badge
             variant={
               currentRole === "admin"
@@ -232,10 +232,10 @@ export function PortalSidebar({
             {ROLE_LABEL[currentRole] ?? currentRole}
           </Badge>
         </div>
-        <div className="truncate text-xs font-semibold text-white">
+        <div className="truncate text-sm font-semibold leading-5 text-white">
           {currentProfile.full_name}
         </div>
-        <div className="truncate text-[11px] text-slate-400">
+        <div className="truncate text-xs leading-5 text-slate-400">
           {currentRole === "customer"
             ? currentProfile.username
               ? `@${currentProfile.username}`
@@ -246,7 +246,7 @@ export function PortalSidebar({
           <Link
             href="/id/login"
             onClick={onClose}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-[11px] font-bold text-ink hover:border-accent"
+            className="mt-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-accent sm:min-h-9"
           >
             <UserCheck className="h-3.5 w-3.5" />
             Ganti peran demo
@@ -276,7 +276,7 @@ export function PortalSidebar({
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-2 inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-amber-400 px-3 text-[11px] font-bold text-amber-950 hover:bg-amber-300"
+            className="mt-2 inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-amber-400 px-3 text-[11px] font-bold text-amber-950 transition-colors hover:bg-amber-300"
           >
             Muat ulang tab ini
           </button>
@@ -290,7 +290,7 @@ export function PortalSidebar({
           footer supaya saat menu bertambah panjang, footer ikut ter-scroll
           bersama nav alih-alih tertahan di bawah. */}
       <nav className="space-y-1 px-3 py-2" aria-label="Menu operasional">
-        <div className="px-3 py-1.5 text-[11px] font-bold text-slate-400">
+        <div className="px-3 pb-1.5 pt-2.5 text-[11px] font-bold tracking-wide text-slate-400">
           Menu operasional
         </div>
         {visibleItems.map((item) => {
@@ -304,13 +304,13 @@ export function PortalSidebar({
               aria-current={isActive ? "page" : undefined}
               /* min-h-11 di HP: baris menu ini target sentuh utama saat sidebar
                  jadi drawer, dan 40px lama sering salah ketuk. */
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors sm:min-h-0 sm:text-xs ${
+              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors sm:min-h-10 sm:text-[13px] ${
                 isActive
                   ? "bg-accent font-bold text-white shadow-sm"
                   : "text-slate-300 hover:bg-slate-800 hover:text-white"
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-[18px] w-[18px] shrink-0" />
               <span>{item.label}</span>
             </Link>
           );
@@ -320,7 +320,7 @@ export function PortalSidebar({
       <div className="mt-auto space-y-1 border-t border-slate-800 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <Link
           href="/id"
-          className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-slate-400 transition-colors hover:bg-slate-800 hover:text-white sm:min-h-0 sm:text-xs"
+          className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800 hover:text-white sm:min-h-10 sm:text-[13px]"
         >
           <span className="flex items-center gap-2">
             <ExternalLink className="h-4 w-4 shrink-0" />
@@ -333,7 +333,7 @@ export function PortalSidebar({
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-400 transition-colors hover:bg-slate-800 hover:text-rose-300 sm:min-h-0 sm:text-xs"
+            className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-rose-400 transition-colors hover:bg-slate-800 hover:text-rose-300 sm:min-h-10 sm:text-[13px]"
           >
             <LogOut className="h-4 w-4 shrink-0" />
             <span>Keluar</span>
@@ -342,7 +342,7 @@ export function PortalSidebar({
           <Link
             href="/id/login"
             onClick={onClose}
-            className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-400 transition-colors hover:bg-slate-800 hover:text-rose-300 sm:min-h-0 sm:text-xs"
+            className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-rose-400 transition-colors hover:bg-slate-800 hover:text-rose-300 sm:min-h-10 sm:text-[13px]"
           >
             <LogOut className="h-4 w-4 shrink-0" />
             <span>Ganti akun atau keluar</span>
@@ -388,7 +388,7 @@ export function PortalSidebar({
             role="dialog"
             aria-modal="true"
             aria-label="Menu operasional portal"
-            className="fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-slate-900 pb-[env(safe-area-inset-bottom)] text-slate-300 shadow-2xl"
+            className="menu-in fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col overflow-y-auto overscroll-contain bg-slate-900 pb-[env(safe-area-inset-bottom)] text-slate-300 shadow-2xl"
           >
             {body}
           </aside>

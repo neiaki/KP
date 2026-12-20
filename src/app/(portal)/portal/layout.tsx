@@ -27,7 +27,7 @@ export default function PortalLayout({
             onClick={() => setMobileOpen(true)}
             aria-label="Buka menu navigasi"
             aria-expanded={mobileOpen}
-            className="-ml-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-ink hover:bg-paper"
+            className="-ml-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-ink transition-colors hover:bg-paper"
           >
             <Menu className="h-6 w-6" />
           </button>
@@ -49,7 +49,7 @@ export default function PortalLayout({
             <Link
               href="/id"
               aria-label="Lihat web publik"
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-muted hover:bg-paper hover:text-ink"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-paper hover:text-ink"
             >
               <ExternalLink className="h-5 w-5" />
             </Link>
@@ -70,7 +70,7 @@ export default function PortalLayout({
             dua jari mati total. Area publik sudah benar begini juga
             (src/app/(public)/[locale]/layout.tsx, <main className="flex-1">)
             dan di situ trackpad normal. */}
-        <main className="flex-1 p-3 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
+        <main className="min-w-0 flex-1 p-3 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl">{children}</div>
         </main>
       </div>
