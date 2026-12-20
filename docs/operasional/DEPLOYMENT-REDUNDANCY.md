@@ -641,6 +641,20 @@ Keadaan awal: `/root/.atcell-offsite.env` belum ada, `rclone` belum terpasang,
 cron `/etc/cron.d/atcell-offsite` jalan 02.47 waktu host (Asia/Shanghai, 01.47
 WIB), setengah jam setelah backup 02.17.
 
+Bukti isi arsip (`pg_restore --list` + `TABLE DATA auth users`) dijalankan
+script tanpa menuntut `pg_restore` di PATH host: di host produksi tool itu
+memang tidak terpasang, yang punya hanyalah image `postgres:17-alpine` dari
+job backup. Bila `pg_restore` tidak ada di host, script menjalankan
+container sekali pakai dari `${OFFSITE_PG_VERIFY_IMAGE:-postgres:17-alpine}`
+dengan dump di-mount read-only dan `--network none`; status container gagal
+membatalkan job sama seperti `pg_restore` host yang gagal. Enkripsi dan
+upload tetap di host karena `openssl` tidak ada di image tersebut
+(terverifikasi: image itu membawa `pg_restore`, `bash`, `sha256sum`, tanpa
+`openssl`). Wrapper `/usr/local/bin/atcell-offsite` hanya ada di VPS (tidak
+ada di repo); yang perlu dipastikan di sana adalah `docker` terjangkau dari
+`PATH` cron dan, bila image verifikasi bukan bawaan, `OFFSITE_PG_VERIFY_IMAGE`
+terisi di `/root/.atcell-offsite.env`.
+
 Langkah:
 
 1. Buat passphrase root-only:
@@ -662,6 +676,8 @@ Passphrase hilang berarti arsip off-site tidak bisa dibuka.
 ```bash
 OFFSITE_PASSPHRASE_FILE=/root/.atcell-offsite.passphrase
 OFFSITE_RCLONE_REMOTE=r2:atcell-backup
+# Opsional, hanya bila image verifikasi bukan postgres:17-alpine:
+# OFFSITE_PG_VERIFY_IMAGE=postgres:17-alpine
 # atau
 OFFSITE_PUT_URL=https://example-endpoint/backups
 OFFSITE_PUT_TOKEN_FILE=/root/.atcell-offsite.token
@@ -711,6 +727,7 @@ Kalau gagal:
 | Pesan | Arti | Perbaikan |
 |---|---|---|
 | `OFFSITE belum dikonfigurasi: tidak ada passphrase` | File passphrase kosong atau tidak terbaca | Cek nama dan izin 0600 |
+| `pg_restore tidak tersedia` | Host tanpa `pg_restore` dan tanpa `docker` untuk verifikasi container | Pasang `postgresql-client` di host, atau siapkan docker + image `postgres:17-alpine` |
 | `tidak ada tujuan upload` | Remote dan PUT URL kosong | Isi salah satu |
 | `rclone tidak terpasang` | Opsi A dipilih | Pasang dan konfigurasi rclone |
 | `OFFSITE_PUT_URL diisi tapi token kosong` | Opsi B tanpa token | Isi token atau file token |

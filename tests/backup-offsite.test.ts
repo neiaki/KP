@@ -131,6 +131,35 @@ async function siapinPgRestoreTanpaAuth(dir: string): Promise<string> {
   return bin;
 }
 
+/*
+ * Lingkungan sempit tanpa pg_restore host: PATH hanya berisi symlink
+ * perintah inti yang script butuhkan, plus `docker` tiruan yang menuliskan
+ * daftar isi arsip seolah dijalankan di dalam container postgres. Host
+ * produksi tidak punya pg_restore (hanya container backup yang punya),
+ * jadi jalur inilah yang harus bisa membuktikan arsip di sana.
+ */
+async function pathSempitTanpaPgRestore(docker: "auth" | "tanpa-auth" | "rusak"): Promise<string> {
+  const bin = await mkdtemp(join(tmpdir(), "offsite-uji-bin-docker-"));
+  for (const nama of ["bash", "openssl", "sha256sum", "ls", "head", "basename", "mktemp", "cat", "chmod", "mv", "mkdir", "rm", "grep", "tr"]) {
+    await symlink(join("/usr/bin", nama), join(bin, nama));
+  }
+  const isi =
+    docker === "rusak"
+      ? ["#!/usr/bin/env bash", "echo 'docker: simulasi container gagal' >&2", "exit 1", ""].join("\n")
+      : [
+          "#!/usr/bin/env bash",
+          "cat <<'TOC'",
+          "",
+          ...(docker === "auth" ? TOC_DENGAN_AUTH : TOC_TANPA_AUTH).split("\n"),
+          "",
+          "TOC",
+          "exit 0",
+          "",
+        ].join("\n");
+  await writeFile(join(bin, "docker"), isi, { mode: 0o755 });
+  return bin;
+}
+
 async function siapkanDirektoriUji(
   opts: { pgRestore?: string } = {}
 ): Promise<{
@@ -345,4 +374,75 @@ test("offsite menolak jalan tanpa pg_restore, bukan mengirim arsip tak terverifi
   assert.match(hasil.stderr, /pg_restore tidak tersedia/);
   const isiStaging = await readdir(staging).catch(() => [] as string[]);
   assert.deepEqual(isiStaging, [], "tidak boleh ada yang terenkripsi tanpa verifikasi");
+});
+
+test("offsite membuktikan arsip lewat docker saat host tanpa pg_restore, lalu terenkripsi", async () => {
+  /*
+   * Host produksi menjalankan script langsung, dan di sana pg_restore
+   * tidak terpasang: satu-satunya tempat pg_restore ada adalah di dalam
+   * image postgres yang dipakai job backup. Pemeriksaan "pg_restore harus
+   * ada di PATH host" membuat job ini gagal sebelum passphrase/destination
+   * pernah dicek, malam demi malam. Bukti isi arsip harus bisa dijalankan
+   * lewat container postgres (mount dump read-only), sementara enkripsi
+   * tetap di host karena openssl tidak ada di image postgres:17-alpine
+   * (diverifikasi: image itu punya pg_restore/bash/sha256sum, tanpa openssl).
+   *
+   * Tanpa tujuan upload script berhenti sesudah enkripsi, jadi pesan
+   * "tujuan upload" + berkas .enc di staging membuktikan urutan
+   * bukti->enkripsi benar-benar dijalankan lewat jalur container.
+   */
+  const { dumps, staging, ppFile } = await siapkanDirektoriUji();
+  const bin = await pathSempitTanpaPgRestore("auth");
+  const hasil = jalankanScript({
+    BACKUP_DIR: dumps,
+    OFFSITE_STAGING_DIR: staging,
+    OFFSITE_PASSPHRASE_FILE: ppFile,
+    PATH: bin,
+  });
+
+  assert.notEqual(hasil.status, 0, "tanpa tujuan upload tetap harus keluar bukan-nol");
+  assert.match(hasil.stderr, /tujuan upload/, `bukti lewat docker harus lolos sampai tahap tujuan: ${hasil.stderr}`);
+  const isiStaging = await readdir(staging).catch(() => [] as string[]);
+  assert.ok(
+    isiStaging.some((n) => n.endsWith(".dump.enc")),
+    `arsip harus sudah terenkripsi setelah bukti container: ${isiStaging.join(", ")}`
+  );
+});
+
+test("offsite lewat docker tetap membatalkan dump tanpa auth.users", async () => {
+  // Jalur container tidak boleh melonggarkan gerbang yang sama: daftar isi
+  // dari container yang tidak memuat TABLE DATA auth users membatalkan
+  // sebelum enkripsi, persis seperti jalur pg_restore host.
+  const { dumps, staging, ppFile } = await siapkanDirektoriUji();
+  const bin = await pathSempitTanpaPgRestore("tanpa-auth");
+  const hasil = jalankanScript({
+    BACKUP_DIR: dumps,
+    OFFSITE_STAGING_DIR: staging,
+    OFFSITE_PASSPHRASE_FILE: ppFile,
+    PATH: bin,
+  });
+
+  assert.notEqual(hasil.status, 0, "dump tanpa auth lewat docker harus gagal");
+  assert.match(hasil.stderr, /tidak memuat data auth\.users/);
+  const isiStaging = await readdir(staging).catch(() => [] as string[]);
+  assert.deepEqual(isiStaging, [], "dump tanpa auth tidak boleh ikut terenkripsi lewat docker");
+});
+
+test("offsite lewat docker tidak menelan exit code container", async () => {
+  // Container yang gagal (image hilang, mount salah, arsip tidak terbaca)
+  // harus membatalkan job. Mengabaikan statusnya berarti bukti isi arsip
+  // diam-diam dilewati setiap kali docker bermasalah.
+  const { dumps, staging, ppFile } = await siapkanDirektoriUji();
+  const bin = await pathSempitTanpaPgRestore("rusak");
+  const hasil = jalankanScript({
+    BACKUP_DIR: dumps,
+    OFFSITE_STAGING_DIR: staging,
+    OFFSITE_PASSPHRASE_FILE: ppFile,
+    PATH: bin,
+  });
+
+  assert.notEqual(hasil.status, 0, "docker gagal harus keluar bukan-nol");
+  assert.match(hasil.stderr, /tidak bisa dibaca sebagai arsip PostgreSQL/);
+  const isiStaging = await readdir(staging).catch(() => [] as string[]);
+  assert.deepEqual(isiStaging, [], "tidak boleh ada yang terenkripsi saat bukti container gagal");
 });
