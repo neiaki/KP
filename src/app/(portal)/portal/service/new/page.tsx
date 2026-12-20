@@ -3,13 +3,14 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/context/store-context";
-import { Wrench, ArrowLeft, CheckCircle2, X } from "lucide-react";
+import { Wrench, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { uploadPhoto } from "@/lib/actions/storage";
 import { phoneDigits } from "@/lib/wa";
 import { ButtonLink } from "@/components/button-link";
+import { NoticeBanner } from "@/components/portal/notice-banner";
 
 export default function NewServiceTicketPage() {
   const router = useRouter();
@@ -119,26 +120,7 @@ export default function NewServiceTicketPage() {
         </div>
       </div>
 
-      {notice && (
-        <div
-          role={notice.type === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-sm font-semibold ${
-            notice.type === "error"
-              ? "border-bad/30 bg-bad-bg text-bad"
-              : "border-good/30 bg-good-bg text-good"
-          }`}
-        >
-          <span>{notice.text}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Tutup pesan"
-            className="-mr-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-card/60"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-      )}
+      <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
       <Card className="border-line shadow-sm">
         <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
