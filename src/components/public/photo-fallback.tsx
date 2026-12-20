@@ -6,7 +6,7 @@ import { Locale } from "@/lib/translations";
 /*
  * Placeholder kartu untuk produk yang belum punya foto resmi.
  *
- * Yang tampil adalah logo merek dari Simple Icons CDN, bukan foto ponsel.
+ * Yang tampil adalah logo merek lokal (/brand/icons/*.svg), bukan foto ponsel.
  * Itu disengaja: memasang foto ponsel yang diambil dari mana pun akan
  * menyamarkan unit yang dijual, padahal foto unit asli hanya bisa diberikan
  * pemilik toko. Logo merek bersifat informatif (pembeli langsung tahu

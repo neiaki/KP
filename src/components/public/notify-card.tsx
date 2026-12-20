@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import { MessageCircle } from "lucide-react";
 import {

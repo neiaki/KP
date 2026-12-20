@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import React from "react";
 import "../globals.css";
-import { RootProviders, htmlClass, bodyClass } from "@/components/root-shell";
+import { RootProviders, htmlClassDenganTema, temaGelapDariCookie, bodyClass } from "@/components/root-shell";
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
 
 /*
@@ -48,16 +48,17 @@ export const metadata: Metadata = {
  */
 export const dynamic = "force-dynamic";
 
-export default function PortalRootLayout({
+export default async function PortalRootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const temaGelap = await temaGelapDariCookie();
   return (
     <html
       lang="id"
       data-scroll-behavior="smooth"
-      className={htmlClass}
+      className={htmlClassDenganTema(temaGelap)}
       suppressHydrationWarning
     >
       <body className={bodyClass} suppressHydrationWarning>

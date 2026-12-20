@@ -243,7 +243,7 @@ export function TradeInContent({
       photoCount: photos.length,
       target,
     });
-    window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(text)}`, "_blank");
+    window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -432,7 +432,7 @@ export function TradeInContent({
                               satu request yang pasti gagal. <img> adalah
                               alat yang tepat di sini, bukan kelalaian. */}
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.url} alt={en ? "Condition photo preview" : "Pratinjau foto kondisi"} className="h-full w-full object-cover" />
+                          <img src={p.url} alt={en ? `Condition photo preview: ${p.name}` : `Pratinjau foto kondisi: ${p.name}`} className="h-full w-full object-cover" />
                           <button
                             type="button"
                             onClick={() => removePhoto(p.url)}

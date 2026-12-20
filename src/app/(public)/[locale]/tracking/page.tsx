@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React from "react";
 import type { Metadata } from "next";
 import { buildTrackingMetadata } from "@/app/sitemap";
 import { TrackingContent } from "./tracking-content";
@@ -18,35 +18,19 @@ export async function generateMetadata({
 
 export default async function TrackingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const resolvedParams = await params;
-  const locale: Locale = resolvedParams.locale === "en" ? "en" : "id";
-
-  return (
-    <Suspense
-      fallback={
-        // Tinggi cadangan 850px menaruh footer di luar viewport mobile
-        // selama shell tampil. Fallback teks setinggi py-20 terlalu pendek:
-        // konten yang menyusul mendorong footer yang terlihat sejauh
-        // selisihnya dan tercatat sebagai CLS pada pengukuran Lighthouse.
-        // Pola yang sama dengan fallback katalog.
-        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="min-h-[850px]">
-            <p role="status" className="text-sm text-muted">
-              {locale === "en"
-                ? "Loading service tracking data..."
-                : "Memuat data pelacakan servis..."}
-            </p>
-            <div className="mt-6 h-9 w-64 rounded-lg bg-line/60" aria-hidden="true" />
-            <div className="mt-6 h-28 w-full max-w-2xl rounded-xl bg-line/60" aria-hidden="true" />
-            <div className="mt-4 h-40 w-full rounded-xl bg-line/60" aria-hidden="true" />
-          </div>
-        </div>
-      }
-    >
-      <TrackingContent locale={locale} />
-    </Suspense>
-  );
+  const [{ locale: localeRaw }, query] = await Promise.all([params, searchParams]);
+  const locale: Locale = localeRaw === "en" ? "en" : "id";
+  const ticketRaw = query.ticket;
+  const ticketParam = Array.isArray(ticketRaw) ? (ticketRaw[0] ?? "") : (ticketRaw ?? "");
+  // Nilai ?ticket= dibaca di server dan diteruskan sebagai prop, pola yang
+  // sama dengan trade-in. Cara lama membacanya dengan useSearchParams() di
+  // komponen client, yang memaksa halaman dibungkus <Suspense>: Next
+  // mengirim shell dulu lalu konten menyusul dan mendorong footer. Dengan
+  // prop server, konten ikut HTML pertama.
+  return <TrackingContent locale={locale} initialTicketParam={ticketParam} />;
 }

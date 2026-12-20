@@ -66,7 +66,9 @@ export function ReviewsSection({
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/reviews")
+    const sinyal =
+      typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(10_000) : undefined;
+    fetch("/api/reviews", sinyal ? { signal: sinyal } : undefined)
       .then((r) => r.json())
       .then((j: { ok: boolean; data: GoogleReviewsData | null }) => {
         if (!alive) return;

@@ -43,10 +43,15 @@ export function ProductCard({
   item,
   locale,
   waNumber,
+  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw",
 }: {
   item: ProductCardItem;
   locale: Locale;
   waNumber: string;
+  // Lebar slot kartu di pemanggil: beranda 4 kolom (25vw), katalog 3 kolom
+  // (33vw). Tanpa ini browser katalog menerima turunan lebih kecil dari
+  // slotnya dan menampilkannya kurang tajam.
+  sizes?: string;
 }) {
   const isNew = item.condition === "new";
   const gallery = item.images.length > 0 ? item.images : [];
@@ -65,7 +70,7 @@ export function ProductCard({
             src={photo}
             alt={`${item.brand} ${item.modelName} ${locale === "en" ? "on display at At Cell" : "di etalase At Cell"}`}
             fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            sizes={sizes}
             className="object-cover"
           />
         ) : (

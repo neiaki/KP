@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tulisCookieTema } from "@/components/theme-init";
 
 type ThemeToggleProps = {
   variant?: "surface" | "onDark";
@@ -51,6 +52,9 @@ export function ThemeToggle({
     } catch {
       /* abaikan, tema tetap berubah untuk sesi ini */
     }
+    // Cookie dibaca root layout di server supaya kunjungan berikutnya
+    // sudah ber-mode gelap sejak HTML pertama, tanpa kilasan terang.
+    tulisCookieTema(next);
   };
 
   return (

@@ -236,6 +236,7 @@ export function PublicFooter({
               </span>
             </div>
             <div
+              role="group"
               className="flex items-center gap-2 pt-1"
               aria-label={
                 locale === "en" ? "Social media" : "Media sosial At Cell"

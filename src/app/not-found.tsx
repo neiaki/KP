@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import React from "react";
 import "./globals.css";
-import { RootProviders, htmlClass, bodyClass } from "@/components/root-shell";
+import { RootProviders, htmlClassDenganTema, temaGelapDariCookie, bodyClass } from "@/components/root-shell";
 import { NotFoundPage } from "@/app/global-not-found";
 import { DEFAULT_LOCALE } from "@/app/sitemap";
 
@@ -93,12 +93,13 @@ export const dynamic = "force-dynamic";
  * DEFAULT_LOCALE dipakai, sama seperti 404 global, dan catatan di NotFoundPage
  * memberi jalan ke beranda Inggris untuk pengunjung dari /en.
  */
-export default function NotFound() {
+export default async function NotFound() {
+  const temaGelap = await temaGelapDariCookie();
   return (
     <html
       lang={DEFAULT_LOCALE}
       data-scroll-behavior="smooth"
-      className={htmlClass}
+      className={htmlClassDenganTema(temaGelap)}
       suppressHydrationWarning
     >
       <body className={bodyClass} suppressHydrationWarning>

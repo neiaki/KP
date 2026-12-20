@@ -52,7 +52,7 @@ export function CustomerServiceForm({ locale }: { locale: Locale }) {
       locale === "en"
         ? `Hello At Cell, I am ${name.trim()}.\nTopic: ${topic}\n${message.trim()}`
         : `Halo At Cell, saya ${name.trim()}.\nTopik: ${topic}\n${message.trim()}`;
-    window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(text)}`, "_blank");
+    window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   };
 
   return (

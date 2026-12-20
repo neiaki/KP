@@ -6,7 +6,7 @@ import { PublicNavbar } from "@/components/public/navbar";
 import { PublicFooter } from "@/components/public/footer";
 import { LiveChatLazy } from "@/components/chat/live-chat-lazy";
 import { StoreJsonLd } from "@/components/public/store-json-ld";
-import { RootProviders, htmlClass, bodyClass } from "@/components/root-shell";
+import { RootProviders, htmlClassDenganTema, temaGelapDariCookie, bodyClass } from "@/components/root-shell";
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
 import { buildLayoutMetadata, isSupportedLocale } from "@/app/sitemap";
 import { Locale } from "@/lib/translations";
@@ -109,6 +109,7 @@ export default async function PublicRootLayout({
    * error, sehingga loadLiveData() tetap mencoba lagi di browser.
    */
   const snapshotResult = await getPublicSnapshot().catch(() => null);
+  const temaGelap = await temaGelapDariCookie();
   // Seed dipangkas per rute awal lewat header pathname dari proxy.
   // Rute data tetap menerima snapshot utuh, rute lain hanya pengaturan
   // toko. Tanpa header (render di luar proxy) jatuh ke seed utuh.
@@ -123,16 +124,18 @@ export default async function PublicRootLayout({
   const footerSettings =
     resolvePublicSnapshotFallback(snapshotResult).storeSettings;
 
-  // Logo merek (chip filter dan fallback katalog) diambil browser langsung
-  // dari CDN Simple Icons di semua halaman publik. Link preconnect manual di
-  // <head>: terbukti ter-render di HTML SSR (diverifikasi lokal & produksi).
+  // Logo merek (chip filter dan fallback katalog) adalah berkas lokal di
+  // /brand/icons/*.svg, bukan dari CDN. Preconnect di bawah hanya melayani
+  // mask ikon media sosial footer dari CDN Simple Icons.
+  // Link preconnect manual di <head>: terbukti ter-render di HTML SSR
+  // (diverifikasi lokal & produksi).
   // preconnect() react-dom TIDAK dipancarkan Next 16 di SSR, jadi tidak dipakai.
   // Foto produk tidak ikut karena lewat optimizer server Next, bukan browser.
   return (
     <html
       lang={locale}
       data-scroll-behavior="smooth"
-      className={htmlClass}
+      className={htmlClassDenganTema(temaGelap)}
       suppressHydrationWarning
     >
       <head>

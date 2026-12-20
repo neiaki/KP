@@ -1,5 +1,6 @@
 import React from "react";
 import localFont from "next/font/local";
+import { cookies } from "next/headers";
 import { StoreProvider } from "@/context/store-context";
 import { DemoRoleBarLazy } from "@/components/demo-role-bar-lazy";
 import { BackendStatus } from "@/components/backend-status";
@@ -43,6 +44,27 @@ export const fontVars = `${jakarta.variable} ${plexMono.variable}`;
 export const htmlClass = `${fontVars} h-full antialiased`;
 
 export const bodyClass = "min-h-full flex flex-col bg-paper text-ink";
+/**
+ * Tema awal untuk <html> server dari cookie atcell-theme.
+ *
+ * Toggle tema menulis cookie yang sama (theme-toggle.tsx); membacanya di
+ * server membuat kelas dark ikut HTML pertama sehingga pengguna mode
+ * gelap tidak lagi melihat kilasan terang sebelum hydrate. Kedua root
+ * layout sudah dirender per permintaan (portal force-dynamic, publik
+ * membaca snapshot), jadi pembacaan cookie ini tidak mengubah keduanya
+ * menjadi dinamis secara baru.
+ */
+export async function temaGelapDariCookie(): Promise<boolean> {
+  try {
+    return (await cookies()).get("atcell-theme")?.value === "dark";
+  } catch {
+    return false;
+  }
+}
+/** htmlClass dengan kelas dark opsional, satu definisi untuk dua layout. */
+export function htmlClassDenganTema(temaGelap: boolean): string {
+  return temaGelap ? `${htmlClass} dark` : htmlClass;
+}
 
 export function RootProviders({
   children,

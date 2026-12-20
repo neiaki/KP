@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useStore } from "@/context/store-context";
 import { Locale } from "@/lib/translations";
 import { formatIDR, formatDate, formatDateOnly } from "@/lib/utils";
@@ -173,10 +173,19 @@ export function Lightbox({
   );
 }
 
-export function TrackingContent({ locale }: { locale: Locale }) {
+export function TrackingContent({
+  locale,
+  initialTicketParam = "",
+}: {
+  locale: Locale;
+  initialTicketParam?: string;
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialTicket = searchParams.get("ticket") || "";
+  // ?ticket= datang dari server sebagai prop (lihat page.tsx), bukan
+  // useSearchParams: halaman tidak lagi CSR-bailout di belakang Suspense.
+  // Navigasi router.push tetap memicu render RSC, jadi prop ini berubah dan
+  // sinkronisasi paramTiketTerakhir di bawah tetap bekerja.
+  const initialTicket = initialTicketParam;
 
   const { serviceTickets, storeSettings, isLiveBackend, isHydrating } = useStore();
   const [ticketInput, setTicketInput] = useState(initialTicket);
