@@ -32,10 +32,13 @@ let client: Sql | null = null;
 let db: Db | null = null;
 
 /**
- * Jumlah koneksi yang saat ini dipakai, untuk deteksi kehabisan pool dini.
- * Diperbarui oleh dbBatchStep dan buildDb. Nilai ini hanya estimasi kasar
- * (tidak bisa tahu koneksi mana yang benar-benar aktif di sisi driver),
- * cukup untuk mengindikasikan pool sedang mendekati batas.
+ * Jumlah langkah dbBatch yang saat ini berjalan, untuk deteksi kehabisan
+ * pool dini. Hanya dbBatchStep yang menaikkan dan menurunkannya; buildDb
+ * dan query di luar dbBatch tidak terhitung sama sekali. Jadi statistik
+ * ini, termasuk mendekatiBatas, hanyalah sinyal parsial: ia bisa terlihat
+ * jauh dari batas padahal koneksi driver sudah sibuk oleh query non-batch.
+ * Nilai ini juga hanya estimasi kasar (tidak bisa tahu koneksi mana yang
+ * benar-benar aktif di sisi driver).
  */
 let aktifKoneksi = 0;
 

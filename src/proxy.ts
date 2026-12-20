@@ -83,14 +83,23 @@ export async function proxy(request: NextRequest) {
     );
     return res;
   };
-  const hostname = (request.headers.get("host") || "").toLowerCase().split(":")[0];
+  // Hostname terparse dari URL permintaan, bukan header Host yang dipotong
+  // manual di titik dua pertama: cara itu salah untuk host IPv6 berkurung
+  // ("[::1]:3000" menjadi "[") dan untuk userinfo. request.nextUrl.hostname mengikuti
+  // Host/x-forwarded-host yang ditulis proxy depan (kasus N9), jadi tafsir
+  // hostname selalu sama dengan origin yang dipakai cabang terpercaya.
+  const hostname = request.nextUrl.hostname.toLowerCase();
   // Redirect absolut tidak boleh dibangun dari Host yang belum divalidasi:
   // request.url mengikuti Host/x-forwarded-host dari permintaan. Host di
-  // luar daftar ini memakai origin kanonik situs.
+  // luar daftar ini memakai origin kanonik situs. Loopback IPv6 adalah
+  // padanan "::1" dari localhost: parser URL memberi "[::1]" (sebagian
+  // runtime memberi "::1" tanpa kurung), keduanya mewakili host yang sama.
   const hostTerpercaya =
     hostname === "atcell.my.id" ||
     hostname.endsWith(".atcell.my.id") ||
     hostname === "localhost" ||
+    hostname === "[::1]" ||
+    hostname === "::1" ||
     hostname.endsWith(".vercel.app");
   // Origin kanonik untuk Host yang tidak dikenali: pakai SITE_URL operator
   // bila ada (Coolify di domain lain, dev via IP LAN), bukan memaksa domain
