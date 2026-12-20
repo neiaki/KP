@@ -212,7 +212,7 @@ export default function TechnicianReportsPage() {
                 <div key={t.id} className="space-y-2 p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="break-all font-mono text-xs font-bold text-accent-deep">
+                      <p className="whitespace-nowrap font-mono text-xs font-bold text-accent-deep">
                         {t.ticket_code}
                       </p>
                       <p className="text-sm font-bold text-ink">{t.device_model}</p>
@@ -281,7 +281,7 @@ export default function TechnicianReportsPage() {
                 ) : (
                   serviceTickets.map((t) => (
                     <tr key={t.id} className="hover:bg-paper/80">
-                      <td className="p-3 font-mono font-bold text-accent-deep">
+                      <td className="whitespace-nowrap p-3 font-mono font-bold text-accent-deep">
                         {t.ticket_code}
                       </td>
                       <td className="p-3">

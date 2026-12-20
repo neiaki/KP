@@ -225,6 +225,7 @@ export function AboutContent({
             <div className="mt-5 flex flex-wrap gap-2">
               <WaCta
                 size="sm"
+                className="sm:min-h-10"
                 message={
                   locale === "en"
                     ? "Hello At Cell, I want to ask about stock."
