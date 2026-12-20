@@ -298,6 +298,33 @@ test("breadcrumb browser tidak membawa query string", async () => {
   assert.equal(lain.data?.selector, "button");
 });
 
+test("breadcrumb console menyamarkan argumen di data.arguments", async () => {
+  const sebelumBreadcrumb = ambilBeforeBreadcrumb(await opsiClient());
+  // Bentuk asli breadcrumb console Sentry: argumen mentah di data.arguments
+  // (array), termasuk Error dengan message/stack/properti sendiri. String
+  // tingkat atas yang disamarkan saja tidak menyentuh bentuk ini.
+  const breadcrumb = sebelumBreadcrumb({
+    category: "console",
+    level: "error",
+    message: "gagal hubungi 081234567890",
+    data: {
+      arguments: [
+        "tiket SRV-20260101-ABCD1234 untuk 081234567890",
+        new Error("imei 353095051716654 ditolak"),
+        { catatan: "SRV-20260101-ABCD1234", jumlah: 3 },
+      ],
+    },
+  });
+  const serial = JSON.stringify(breadcrumb);
+  assert.doesNotMatch(serial, /081234567890/, "nomor telepon di argumen harus tersamar");
+  assert.doesNotMatch(serial, /SRV-20260101-ABCD1234/, "kode tiket di argumen harus tersamar");
+  assert.doesNotMatch(serial, /353095051716654/, "IMEI di pesan Error harus tersamar");
+  assert.doesNotMatch(serial, /at instrumentation/, "stack Error tidak boleh lolos lewat argumen");
+  assert.match(serial, /\[TELEPON\]/);
+  assert.match(serial, /\[KODE-TIKET\]/);
+  assert.match(serial, /\[IMEI\]/);
+  assert.equal((breadcrumb.data?.arguments as unknown[])[2] && ((breadcrumb.data?.arguments as Array<{ jumlah?: unknown }>)[2]).jumlah, 3, "nilai non-teks tetap untuk diagnosa");
+});
 // --- Client: beforeSend bukan tempat penyaringan ------------------------------
 
 test("beforeSend client meneruskan event tanpa menyaring apa pun", async (t) => {
