@@ -7,7 +7,12 @@ import { getDb, dbBatch } from "@/db/client";
 import { profiles } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  getSupabaseServiceRoleKey,
+  getSupabaseUrl,
+  isSupabaseAdminConfigured,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config";
 import {
   customerCreateSchema,
   customerSignUpSchema,
@@ -429,6 +434,27 @@ export async function updateCustomerPassword(
     password: parsed.data,
   });
   if (error) return fail("Gagal mengubah kata sandi. Coba lagi.");
+  // Kata sandi baru saja diganti staf, kemungkinan karena akun tak lagi
+  // aman di tangan pemiliknya. Cabut sesi lama target lewat endpoint admin
+  // logout per-user GoTrue supaya sesi yang sudah berjalan tidak ikut
+  // bertahan dengan kredensial lama. Ini best-effort: kegagalan endpoint
+  // tidak menggagalkan reset yang sudah berhasil, dan secret tidak pernah
+  // ikut ke respons atau log.
+  try {
+    await fetch(
+      `${getSupabaseUrl()}/auth/v1/admin/users/${encodeURIComponent(userId)}/logout?scope=global`,
+      {
+        method: "POST",
+        headers: {
+          apikey: getSupabaseServiceRoleKey(),
+          Authorization: `Bearer ${getSupabaseServiceRoleKey()}`,
+        },
+        signal: AbortSignal.timeout(5_000),
+      }
+    );
+  } catch {
+    /* best-effort: reset kata sandi tetap berhasil tanpa pencabutan sesi */
+  }
   return ok({ userId });
 }
 
