@@ -101,7 +101,7 @@ const UnitPickerList = React.memo(function UnitPickerList({
                 <span className="block text-sm font-bold text-ink sm:text-xs">
                   {label}
                 </span>
-                <span className="mt-0.5 block break-all font-mono text-xs text-accent-deep">
+                <span className="mt-0.5 block whitespace-nowrap font-mono text-[11px] text-accent-deep sm:text-xs">
                   IMEI <span className="font-bold">{unit.imei}</span>
                 </span>
               </span>
@@ -393,7 +393,7 @@ export default function SalesPosPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+            <h1 className="text-2xl font-black tracking-[-0.01em] text-ink sm:tracking-tight sm:text-3xl">
               Terminal Kasir POS & Tukar Tambah
             </h1>
             <Badge variant="info" className="font-mono text-xs">
@@ -740,7 +740,7 @@ export default function SalesPosPage() {
                 <button
                   type="button"
                   onClick={() => setShowCustomerModal(true)}
-                  className="mt-1 text-[11px] font-semibold text-accent-deep hover:underline"
+                  className="mt-1 inline-flex min-h-9 items-center text-[11px] font-semibold text-accent-deep hover:underline"
                 >
                   Buat akun pelanggan baru
                 </button>

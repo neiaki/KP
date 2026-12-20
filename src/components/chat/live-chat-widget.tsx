@@ -12,12 +12,16 @@ import {
   Send,
   ExternalLink,
   Bot,
+  Search,
+  Smartphone,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/button-link";
 import { trackTicketPublic } from "@/lib/actions/service";
+import { usePathname } from "next/navigation";
 
 interface ChatMessage {
   id: string;
@@ -31,6 +35,7 @@ interface ChatMessage {
 }
 
 export function LiveChatWidget() {
+  const pathname = usePathname();
   const { storeSettings, serviceTickets, inventoryUnits, productsDeferred, isLiveBackend } = useStore();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -188,6 +193,10 @@ export function LiveChatWidget() {
 
   const waNumber = cleanWaNumber(storeSettings.whatsapp_number);
 
+  // Widget bantuan pelanggan: staf di dalam portal tidak butuh gelembung
+  // chat yang melayang menutupi konten dan bilah simpan halaman portal.
+  if (pathname?.startsWith("/portal")) return null;
+
   return (
     <div
       data-hide-on-login
@@ -316,23 +325,23 @@ export function LiveChatWidget() {
                   onClick={() =>
                     handleSendMessage(`Cek status servis tiket ${TICKET_CODE_EXAMPLE}`)
                   }
-                  className="px-2.5 py-1 bg-paper hover:bg-line text-ink rounded-full shrink-0 transition-colors cursor-pointer"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-paper px-2.5 py-1 text-ink transition-colors hover:bg-line"
                 >
-                  🔍 Cek Tiket Servis
+                  <Search className="h-3.5 w-3.5" aria-hidden="true" /> Cek Tiket Servis
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSendMessage("Apakah ada stok iPhone ready?")}
-                  className="px-2.5 py-1 bg-paper hover:bg-line text-ink rounded-full shrink-0 transition-colors cursor-pointer"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-paper px-2.5 py-1 text-ink transition-colors hover:bg-line"
                 >
-                  📱 Cek Stok iPhone
+                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" /> Cek Stok iPhone
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSendMessage("Bagaimana cara tukar tambah smartphone lama?")}
-                  className="px-2.5 py-1 bg-paper hover:bg-line text-ink rounded-full shrink-0 transition-colors cursor-pointer"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-paper px-2.5 py-1 text-ink transition-colors hover:bg-line"
                 >
-                  🔄 Cara Tukar Tambah
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Cara Tukar Tambah
                 </button>
               </div>
 
@@ -395,7 +404,7 @@ export function LiveChatWidget() {
                     href={`https://wa.me/${waNumber}?text=${encodeURIComponent(t.msg)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="block p-3 bg-card rounded-xl border border-line hover:border-wa hover:bg-wa/5 transition-all group"
+                    className="block p-3 bg-card rounded-xl border border-line hover:border-wa hover:bg-wa/5 transition-[border-color,background-color] duration-200 ease-out group"
                   >
                     <div className="font-bold text-ink group-hover:text-accent-deep flex items-center justify-between">
                       <span>{t.title}</span>
@@ -432,7 +441,7 @@ export function LiveChatWidget() {
           setIsOpen((open) => !open);
           if (!isOpen) setUnreadCount(0);
         }}
-        className="flex items-center gap-2.5 px-4 py-3 bg-accent hover:bg-accent-deep text-white rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer font-bold text-xs ring-4 ring-accent/20"
+        className="flex items-center gap-2.5 px-4 py-3 bg-accent hover:bg-accent-deep text-white rounded-full shadow-2xl transition-[background-color,transform] duration-200 ease-out active:scale-95 cursor-pointer font-bold text-xs"
       >
         <div className="relative">
           <MessageCircle className="w-5 h-5" />

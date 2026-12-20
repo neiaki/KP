@@ -12,7 +12,7 @@ import { Locale } from "@/lib/translations";
    berisi grup Merek dan Kondisi berlabel agar tidak rancu. */
 
 const CONDITIONS = [
-  { key: "all", labelId: "Semua", labelEn: "All" },
+  { key: "all", labelId: "Semua kondisi", labelEn: "All conditions" },
   { key: "new", labelId: "Baru", labelEn: "New" },
   { key: "second", labelId: "Second", labelEn: "Second" },
 ] as const;
@@ -58,7 +58,7 @@ export function StockFilter({
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="search"
-            className="h-10 bg-card pl-9 pr-9 text-sm placeholder:text-muted"
+            className="min-h-11 bg-card pl-9 pr-9 text-sm placeholder:text-muted"
           />
           {search !== "" && (
             <button
@@ -81,7 +81,7 @@ export function StockFilter({
               value={sort}
               onChange={(e) => onSortChange(e.target.value as SortOrder)}
               aria-label={locale === "en" ? "Sort" : "Urutkan"}
-              className="h-10 cursor-pointer rounded-lg border border-line bg-card px-2 text-xs font-bold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
+              className="min-h-11 cursor-pointer rounded-lg border border-line bg-card px-2 text-xs font-bold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
             >
               <option value="newest">{locale === "en" ? "Newest" : "Terbaru"}</option>
               <option value="lowest">{locale === "en" ? "Lowest price" : "Harga terendah"}</option>
@@ -92,8 +92,8 @@ export function StockFilter({
         )}
       </div>
 
-      <div className="mt-2.5 flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto no-scrollbar" role="group" aria-label={locale === "en" ? "Brand" : "Merek"}>
+      <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto no-scrollbar sm:flex-1" role="group" aria-label={locale === "en" ? "Brand" : "Merek"}>
           <span className="shrink-0 pl-1 text-[11px] font-bold text-muted">
             {locale === "en" ? "Brand" : "Merek"}
           </span>
@@ -103,10 +103,10 @@ export function StockFilter({
               type="button"
               onClick={() => onBrandChange(b)}
               aria-pressed={brand === b}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-bold transition-colors ${brandChipClass(b, brand === b)}`}
+              className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-bold transition-colors sm:min-h-10 ${brandChipClass(b, brand === b)}`}
             >
               {b === "all" ? (
-                locale === "en" ? "All" : "Semua"
+                locale === "en" ? "All brands" : "Semua merek"
               ) : (
                 <>
                   <BrandLogo brand={b} active={brand === b} colored={brand === b} />
@@ -128,7 +128,7 @@ export function StockFilter({
                 type="button"
                 onClick={() => onConditionChange(c.key)}
                 aria-pressed={condition === c.key}
-                className={`min-h-10 rounded-full px-3 py-2 text-xs font-bold transition-colors sm:min-h-0 sm:py-1.5 ${
+                className={`min-h-11 rounded-full px-3 py-2 text-xs font-bold transition-colors sm:min-h-10 sm:py-1.5 ${
                   condition === c.key ? "bg-accent text-white shadow-sm" : "text-muted hover:text-ink"
                 }`}
               >

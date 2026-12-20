@@ -69,7 +69,9 @@ export function DemoRoleBar() {
   const portalPath = ROLES.find((item) => item.role === currentRole)?.defaultPath ?? "/portal/dashboard";
 
   return (
-    <header className="relative z-50 w-full border-b border-line bg-card/95 text-ink backdrop-blur">
+    // Seluruh bilah demo disembunyikan di HP (reset pun hanya dari drawer
+    // portal di mobile); mulai sm tampil persis seperti sebelumnya.
+    <header className="relative z-50 hidden w-full border-b border-line bg-card/95 text-ink backdrop-blur sm:block">
       <div className="no-scrollbar mx-auto flex h-12 max-w-[1600px] items-center gap-2 overflow-x-auto px-3 sm:px-4 lg:px-6">
         <div className="flex shrink-0 items-center gap-2 pr-1">
           <Image
@@ -84,8 +86,12 @@ export function DemoRoleBar() {
           <span className="hidden text-xs text-muted lg:inline">Mode demo</span>
         </div>
 
+        {/* Strip pemilih peran disembunyikan di HP: ikon tanpa teksnya
+            ambigu dan memakan tinggi chrome atas. Di portal peran tetap
+            bisa diganti dari drawer hamburger ("Ganti peran demo" di
+            sidebar), jadi strip ini hanya tampil mulai sm. */}
         <div
-          className="flex shrink-0 items-center gap-0.5 rounded-lg border border-line bg-paper p-0.5"
+          className="hidden shrink-0 items-center gap-0.5 rounded-lg border border-line bg-paper p-0.5 sm:flex"
           aria-label="Pilih peran demo"
         >
           {ROLES.map((item) => {
@@ -99,7 +105,7 @@ export function DemoRoleBar() {
                 aria-label={item.label}
                 aria-pressed={isActive}
                 title={item.label}
-                className={`flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-bold transition-colors ${
+                className={`flex h-9 items-center gap-1.5 rounded-md px-2 text-xs font-bold transition-colors ${
                   isActive
                     ? "bg-accent text-white"
                     : "text-muted hover:bg-card hover:text-ink"
@@ -112,12 +118,16 @@ export function DemoRoleBar() {
           })}
         </div>
 
+        {/* Tautan Web Publik/Portal Tim disembunyikan di HP: keduanya
+            ikon-saja tanpa label terlihat di lebar mobile, dan jalan ke
+            keduanya sudah ada di drawer/sidebar. Mulai sm tampil seperti
+            sebelumnya. */}
         <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
           <Link
             href="/id"
             aria-label="Web Publik"
             title="Web Publik"
-            className={`flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-colors ${
+            className={`hidden h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-colors sm:flex sm:h-9 ${
               isPublicPath
                 ? "bg-accent-soft text-accent-deep"
                 : "text-muted hover:bg-paper hover:text-ink"
@@ -131,7 +141,7 @@ export function DemoRoleBar() {
             href={portalPath}
             aria-label="Portal Tim"
             title="Portal Tim"
-            className={`flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-colors ${
+            className={`hidden h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-colors sm:flex sm:h-9 ${
               isPortalPath
                 ? "bg-accent-soft text-accent-deep"
                 : "text-muted hover:bg-paper hover:text-ink"
@@ -153,7 +163,7 @@ export function DemoRoleBar() {
             }}
             aria-label="Reset ke data awal"
             title="Reset ke data awal"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-bad-bg hover:text-bad"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-bad-bg hover:text-bad sm:h-9 sm:w-9"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>

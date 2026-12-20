@@ -213,7 +213,7 @@ export function TradeInContent({
   ];
 
   const optionClass = (active: boolean, danger = false) =>
-    `rounded-lg border p-3 text-left text-xs font-semibold transition-[border-color,background-color,color,transform] duration-150 ease-out motion-safe:active:scale-[0.98] ${
+    `min-h-11 rounded-lg border p-3 text-left text-xs font-semibold transition-[border-color,background-color,color,transform] duration-150 ease-out motion-safe:active:scale-[0.98] ${
       active
         ? danger
           ? "border-bad bg-bad-bg font-bold text-bad ring-1 ring-bad"
@@ -222,7 +222,7 @@ export function TradeInContent({
     }`;
 
   const selectClass =
-    "h-10 w-full cursor-pointer rounded-lg border border-line bg-card px-2.5 text-sm font-medium text-ink transition-[border-color,box-shadow] duration-150 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent";
+    "min-h-11 w-full cursor-pointer rounded-lg border border-line bg-card px-2.5 text-sm font-medium text-ink transition-[border-color,box-shadow] duration-150 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent";
 
   const submitViaWa = () => {
     const cleanImei = imei.trim();
@@ -285,7 +285,7 @@ export function TradeInContent({
                         href={androidWaHref}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-bold underline underline-offset-2"
+                        className="inline-flex min-h-11 items-center font-bold underline underline-offset-2"
                       >
                         {en ? "Have an Android? Ask on WhatsApp first." : "Punya Android? Tanya dulu via WhatsApp."}
                       </a>
@@ -488,7 +488,7 @@ export function TradeInContent({
                     onChange={(e) => setImei(e.target.value.replace(/\D/g, "").slice(0, 15))}
                     placeholder={en ? "15 digits, e.g. 352948110293841" : "15 digit, mis. 352948110293841"}
                     inputMode="numeric"
-                    className="bg-card font-mono text-sm font-medium"
+                    className="min-h-11 bg-card font-mono text-sm font-medium"
                   />
                   <p className="mt-1 text-xs text-muted">
                     {en
@@ -500,8 +500,8 @@ export function TradeInContent({
             </Card>
           </div>
 
-          <div>
-            <Card className="border-dashed lg:sticky lg:top-24">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <Card className="border-dashed">
               <CardHeader className="border-b border-dashed border-line pb-3">
                 <SectionTitle className="flex items-center justify-center gap-1.5 text-center text-sm text-muted">
                   <BadgeCheck className="h-4 w-4 text-accent" />

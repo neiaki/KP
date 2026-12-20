@@ -20,6 +20,7 @@ import {
   ExternalLink,
   Receipt,
   FileSpreadsheet,
+  RotateCcw,
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -45,8 +46,13 @@ export function PortalSidebar({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { currentRole, currentProfile: profileAktif, isLiveBackend, sessionSupersededRole } =
-    useStore();
+  const {
+    currentRole,
+    currentProfile: profileAktif,
+    isLiveBackend,
+    sessionSupersededRole,
+    resetToInitialData,
+  } = useStore();
 
   // Identitas di sidebar adalah pengguna yang benar-benar login dari store
   // (sudah diverifikasi sesi), bukan profil pertama dengan peran yang sama.
@@ -243,14 +249,33 @@ export function PortalSidebar({
             : currentProfile.email || "Email staf tidak ditampilkan"}
         </div>
         {!isLiveBackend && (
-          <Link
-            href="/id/login"
-            onClick={onClose}
-            className="mt-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-accent sm:min-h-9"
-          >
-            <UserCheck className="h-3.5 w-3.5" />
-            Ganti peran demo
-          </Link>
+          <>
+            <Link
+              href="/id/login"
+              onClick={onClose}
+              className="mt-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-accent sm:min-h-9"
+            >
+              <UserCheck className="h-3.5 w-3.5" />
+              Ganti peran demo
+            </Link>
+            {/* Reset demo juga tersedia dari drawer: bilah demo di atas
+                disembunyikan di HP, jadi tanpa tombol ini reset tidak
+                terjangkau dari mobile sama sekali. Handler sama persis
+                dengan tombol reset DemoRoleBar. */}
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirm("Reset seluruh data ke kondisi awal demo?")) return;
+                await resetToInitialData();
+                window.location.reload();
+              }}
+              aria-label="Reset ke data awal"
+              className="mt-2 flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-bad hover:bg-bad-bg hover:text-bad sm:min-h-9"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset data demo
+            </button>
+          </>
         )}
       </div>
 

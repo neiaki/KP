@@ -126,7 +126,7 @@ export default function EtalaseHargaPage() {
     <div className="space-y-6 pb-12 sm:space-y-8">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+          <h1 className="text-2xl font-black tracking-[-0.01em] text-ink sm:tracking-tight sm:text-3xl">
             Etalase &amp; Harga
           </h1>
           <RoleBadge role={currentRole} />

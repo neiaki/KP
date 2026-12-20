@@ -23,6 +23,8 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -363,6 +365,8 @@ export function TrackingContent({
     ? serviceWarrantyEnd(activeTicket.picked_up_at, activeTicket.warranty_days ?? 30)
     : null;
 
+  const waNumber = cleanWaNumber(storeSettings.whatsapp_number);
+
   return (
     <div className="bg-paper">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
@@ -375,28 +379,29 @@ export function TrackingContent({
             : "Ketik kode yang tertulis di nota terima. Tanpa perlu login."}
         </p>
 
-        <div className="rise mt-6 max-w-2xl rounded-xl border border-line bg-card p-4 sm:p-5" style={{ animationDelay: "160ms" }}>
+        <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
+        <div className="rise rounded-xl border border-line bg-card p-4 sm:p-5" style={{ animationDelay: "160ms" }}>
           <form onSubmit={handleSearchSubmit} className="flex flex-col gap-2">
             <label htmlFor="ticket-code" className="text-xs font-bold text-ink">
               {locale === "en" ? "Receipt code" : "Kode nota servis"}
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted sm:top-3" />
+                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" />
                 <Input
                   id="ticket-code"
                   type="text"
                   value={ticketInput}
                   onChange={(e) => setTicketInput(e.target.value)}
                   placeholder={TICKET_CODE_EXAMPLE}
-                  className="h-11 bg-card pl-10 font-mono text-sm uppercase placeholder:text-muted"
+                  className="min-h-11 bg-card pl-10 font-mono text-sm uppercase placeholder:text-muted"
                 />
               </div>
               <Button
                 type="submit"
                 disabled={searching}
                 aria-busy={searching}
-                className="shrink-0 px-6"
+                className="shrink-0 px-6 min-h-11"
               >
                 {searching
                   ? locale === "en"
@@ -422,7 +427,7 @@ export function TrackingContent({
                     // berubah.
                     if (!isLiveBackend || code === initialTicket.trim()) performSearch(code);
                   }}
-                  className="rounded-md bg-paper px-2 py-1 font-mono text-accent-deep transition-[background-color,transform] duration-150 ease-out hover:bg-line motion-safe:active:scale-[0.96]"
+                  className="inline-flex min-h-11 items-center rounded-lg bg-paper px-3 py-2.5 font-mono text-accent-deep transition-[background-color,transform] duration-150 ease-out hover:bg-line motion-safe:active:scale-[0.96]"
                 >
                   {code}
                 </button>
@@ -438,6 +443,54 @@ export function TrackingContent({
               </span>
             )}
           </div>
+        </div>
+
+        <aside
+          className="rise rounded-xl border border-line bg-card p-4 sm:p-5"
+          style={{ animationDelay: "240ms" }}
+        >
+          <h2 className="flex items-center gap-2 text-sm font-extrabold text-ink">
+            <Clock className="h-4 w-4 shrink-0 text-accent" />
+            {locale === "en" ? "Store hours and WhatsApp" : "Jam operasional dan WhatsApp"}
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted">
+            {locale === "en"
+              ? "If your code is not found or you need help, chat the shop on WhatsApp during store hours."
+              : "Kalau kode tidak ketemu atau butuh bantuan, chat toko via WhatsApp di jam operasional."}
+          </p>
+          <div className="mt-3 space-y-1.5 text-[13px] text-muted">
+            <p>
+              {locale === "en" ? "Mon to Fri" : "Senin sampai Jumat"}{" "}
+              <span className="font-bold text-ink">{storeSettings.opening_hours.monday_friday}</span>
+            </p>
+            <p>
+              {locale === "en" ? "Sat to Sun" : "Sabtu sampai Minggu"}{" "}
+              <span className="font-bold text-ink">{storeSettings.opening_hours.saturday_sunday}</span>
+            </p>
+            {waNumber ? (
+              <p className="font-mono">
+                WA <span className="font-bold text-ink">{storeSettings.whatsapp_number}</span>
+              </p>
+            ) : null}
+          </div>
+          {waNumber ? (
+            <ButtonLink
+              href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
+                locale === "en"
+                  ? "Hello At Cell, I want to ask about my repair progress."
+                  : "Halo At Cell, saya mau tanya progres servis saya."
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              variant="outline"
+              size="sm"
+              className="mt-4 min-h-11 sm:min-h-10"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              Chat WhatsApp
+            </ButtonLink>
+          ) : null}
+        </aside>
         </div>
 
         {(searching || isHydrating) && hasSearched && (
@@ -482,7 +535,7 @@ export function TrackingContent({
               <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 md:flex-row md:items-center">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-accent px-2.5 py-1 font-mono text-xs font-bold text-white">
+                    <span className="rounded-lg bg-accent px-2.5 py-1 font-mono text-xs font-bold text-white">
                       {activeTicket.ticket_code}
                     </span>
                     <button

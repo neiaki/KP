@@ -115,13 +115,13 @@ export default function StoreSettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 pb-12 sm:space-y-6">
+    <div className="mx-auto max-w-4xl space-y-5 pb-24 sm:space-y-6">
       {/* Judul halaman ini sama persis dengan label menunya di sidebar
           ("Profil Publik Toko"), bukan "Konten Profil Toko" seperti
           sebelumnya. Satu layar, satu nama. */}
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+          <h1 className="text-2xl font-black tracking-[-0.01em] text-ink sm:tracking-tight sm:text-3xl">
             Profil Publik Toko
           </h1>
           <RoleBadge role={currentRole} />
@@ -464,8 +464,11 @@ export default function StoreSettingsPage() {
         </Card>
 
         {/* Sticky di HP: form ini panjang sekali, dan tanpa ini tombol simpan
-            hanya muncul setelah menggulir melewati semua kartu. */}
-        <div className="sticky bottom-0 z-10 -mx-3 border-t border-line bg-card/95 px-3 py-3 backdrop-blur sm:mx-0 sm:flex sm:justify-end sm:border-0 sm:bg-transparent sm:px-0 sm:py-2 sm:backdrop-blur-none">
+            hanya muncul setelah menggulir melewati semua kartu. Ruang
+            bawah pb-24 pada kontainer halaman memberi ruang saat bilah
+            sticky ini berhenti di ujung form, supaya isian terakhir tidak
+            tertutup bilah simpan. */}
+        <div className="sticky bottom-0 z-10 -mx-3 border-t border-line bg-card/95 px-3 py-3 backdrop-blur sm:static sm:mx-0 sm:flex sm:justify-end sm:border-0 sm:bg-transparent sm:px-0 sm:py-2 sm:backdrop-blur-none">
           <Button
             type="submit"
             size="lg"

@@ -64,7 +64,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
           <Link
             href={`/${locale}`}
             onClick={() => setMobileMenuOpen(false)}
-            className="flex shrink-0 items-center gap-2"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2"
           >
             <Image
               src="/brand/logo-icon.svg"
@@ -89,17 +89,17 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               {locale === "en" ? "Search phones" : "Cari HP"}
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted" />
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" />
               <input
                 id="nav-search"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder={t.hero.searchPlaceholder}
-                className="h-10 w-full rounded-lg border border-line bg-paper pl-10 pr-20 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
+                className="h-11 w-full rounded-lg border border-line bg-paper pl-10 pr-20 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
               />
               <button
                 type="submit"
-                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-4 text-xs font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98] sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
+                className="absolute right-0 top-0 min-h-10 rounded-r-lg bg-accent px-4 text-xs font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98] sm:right-1 sm:top-1 sm:min-h-10 sm:rounded-lg"
               >
                 {locale === "en" ? "Search" : "Cari"}
               </button>
@@ -114,7 +114,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                   key={link.href}
                   href={link.href}
                   aria-current={aktif ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-bold transition-colors duration-200 hover:bg-paper active:bg-accent-soft ${aktif ? "bg-paper text-accent-deep" : "text-ink"}`}
+                  className={`inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-bold transition-colors duration-200 hover:bg-paper active:bg-accent-soft ${aktif ? "bg-paper text-accent-deep" : "text-ink"}`}
                 >
                   {link.label}
                 </Link>
@@ -123,10 +123,9 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
-            {/* Segmented control: wrapper 8px dengan padding 2px, jadi radius
-                segmen di dalamnya 6px (8 - 2). Jangan diubah jadi 8px, nanti
-                sudut segmen menusup keluar dari kurva wrapper. Versi mobile
-                di bawah memakai angka yang sama. */}
+            {/* Segmented control: segmen px-3 py-2 rounded-lg supaya target
+                sentuh desktop ikut membesar. Versi mobile di bawah sudah
+                min-h-11. */}
             <div
               role="group"
               className="hidden items-center rounded-lg border border-line p-0.5 text-xs font-bold sm:flex"
@@ -135,14 +134,14 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               <Link
                 href={getSwitchLocaleHref("id")}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`rounded-md px-2 py-1 transition-colors duration-200 ${locale === "id" ? "bg-accent text-white" : "text-muted hover:text-accent-deep"}`}
+                className={`inline-flex min-h-10 items-center rounded-lg px-3 py-2 transition-colors duration-200 ${locale === "id" ? "bg-accent text-white" : "text-muted hover:text-accent-deep"}`}
               >
                 ID
               </Link>
               <Link
                 href={getSwitchLocaleHref("en")}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`rounded-md px-2 py-1 transition-colors duration-200 ${locale === "en" ? "bg-accent text-white" : "text-muted hover:text-accent-deep"}`}
+                className={`inline-flex min-h-10 items-center rounded-lg px-3 py-2 transition-colors duration-200 ${locale === "en" ? "bg-accent text-white" : "text-muted hover:text-accent-deep"}`}
               >
                 EN
               </Link>
@@ -157,7 +156,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 aria-label={
                   locale === "en" ? "Sign in to staff portal" : "Masuk ke portal staf"
                 }
-                className="hidden h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[13px] font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98] sm:inline-flex"
+                className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[13px] font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98] sm:inline-flex"
               >
                 <LogIn className="h-4 w-4" />
                 {t.nav.signIn}
@@ -186,17 +185,17 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               {locale === "en" ? "Search phones" : "Cari HP"}
             </label>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-muted" />
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" />
               <input
                 id="nav-search-m"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder={t.hero.searchPlaceholder}
-                className="h-10 w-full rounded-lg border border-line bg-paper pl-10 pr-20 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
+                className="min-h-11 w-full rounded-lg border border-line bg-paper pl-10 pr-20 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent"
               />
               <button
                 type="submit"
-                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-3 text-xs font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98] sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
+                className="absolute right-0 top-0 flex min-h-11 items-center rounded-r-lg bg-accent px-3 text-xs font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98]"
               >
                 {locale === "en" ? "Search" : "Cari"}
               </button>

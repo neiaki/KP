@@ -294,14 +294,12 @@ export function CatalogContent({ locale }: { locale: Locale }) {
           </div>
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {/* Kartu masuk berurutan memakai rise yang sama dengan header
-                halaman, delay dibatasi 6 langkah: katalog bisa puluhan
-                kartu, dan kartu ke-30 yang menunggu 2,7 detik tak terlihat
-                terasa rusak. Kunci tetap unitId supaya kartu yang bertahan
-                saat filter berubah tidak memutar ulang animasi masuknya,
-                dan hanya kartu baru yang masuk yang bergerak. */}
-            {items.map((item, i) => (
-              <div key={item.unitId} className="rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}>
+            {/* Kartu hasil filter tampil statis tanpa rise: perubahan
+                filter harus langsung terasa. Rise hanya dipertahankan
+                pada header halaman, empty-state, dan heading section
+                di bawah. */}
+            {items.map((item) => (
+              <div key={item.unitId} className="h-full">
                 <MemoProductCard item={item} locale={locale} waNumber={cleanWa} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
               </div>
             ))}
@@ -322,8 +320,8 @@ export function CatalogContent({ locale }: { locale: Locale }) {
               </p>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {soldOutProducts.map((p, i) => (
-                <div key={p.id} className="rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}>
+              {soldOutProducts.map((p) => (
+                <div key={p.id} className="h-full">
                   <MemoNotifyCard
                     product={p}
                     locale={locale}
@@ -351,8 +349,8 @@ export function CatalogContent({ locale }: { locale: Locale }) {
               </p>
             </div>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {newProducts.map((p, i) => (
-                <div key={p.id} className="rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}>
+              {newProducts.map((p) => (
+                <div key={p.id} className="h-full">
                   <MemoNotifyCard
                     product={p}
                     locale={locale}
@@ -383,7 +381,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
             )}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-[13px] font-bold text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-[13px] font-bold text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
           >
             <MessageCircle className="h-4 w-4" /> {locale === "en" ? "Ask on WA" : "Tanya via WA"}
           </a>

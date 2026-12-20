@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/portal/role-badge";
 import { ButtonLink } from "@/components/button-link";
+import type { RepairStatus } from "@/types";
 
 export default function AdminDashboardPage() {
   const {
@@ -75,6 +76,19 @@ export default function AdminDashboardPage() {
   }, [products, inventoryUnits, stockThreshold]);
 
   const lowStockItems = productStockMap.filter((item) => item.isLowStock);
+
+  // Label status tiket yang sama dengan peta di halaman servis, supaya
+  // badge di sini tidak lagi menampilkan enum mentah berbahasa Inggris.
+  const REPAIR_STATUS_LABEL: Record<RepairStatus, string> = {
+    received: "Diterima",
+    diagnosing: "Pengecekan komponen",
+    waiting_approval: "Menunggu persetujuan biaya",
+    in_progress: "Sedang dikerjakan",
+    testing: "Uji fungsi QC",
+    completed: "Selesai reparasi",
+    picked_up: "Sudah diambil pelanggan",
+    cancelled: "Dibatalkan",
+  };
 
   // mounted dan isHydrating keduanya digerbang: sebelum snapshot pertama
   // (live) atau hidrasi localStorage (demo) selesai, angka di bawah masih
@@ -142,7 +156,7 @@ export default function AdminDashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+            <h1 className="text-2xl font-black tracking-[-0.01em] text-ink sm:tracking-tight sm:text-3xl">
               Dashboard Admin &amp; Owner
             </h1>
             <RoleBadge role={currentRole} />
@@ -153,8 +167,11 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Stack di HP: dua CTA yang sharing lebar 375px menyisakan teks
-            "Tambah Master Produk" yang membungkus dua baris. */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            "Tambah Master Produk" yang membungkus dua baris. Di bawah sm
+            tumpukan CTA ini disembunyikan supaya metrik terlihat di layar
+            pertama (aksi yang sama tetap ada di sidebar); salam dan
+            deskripsi di atasnya tetap tampil. */}
+        <div className="hidden flex-col gap-2 sm:flex sm:flex-row sm:items-center">
           <ButtonLink
             href="/portal/products"
             size="sm"
@@ -244,7 +261,7 @@ export default function AdminDashboardPage() {
               <span className="font-semibold text-good">{completedTickets.length} selesai</span>
               <Link
                 href="/portal/service"
-                className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent-deep hover:underline sm:min-h-0"
+                className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent-deep hover:underline sm:min-h-9"
               >
                 Buka meja servis <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -417,7 +434,7 @@ export default function AdminDashboardPage() {
 
                       <div className="flex shrink-0 items-center gap-2">
                         <Badge variant="warning" className="text-[11px] font-bold">
-                          {ticket.repair_status.replace("_", " ")}
+                          {REPAIR_STATUS_LABEL[ticket.repair_status]}
                         </Badge>
                         <ButtonLink
                           href="/portal/service"

@@ -31,17 +31,26 @@ import { ModalShell } from "@/components/portal/modal-shell";
    status-nya manual dan lupa "returned", jadi unit yang sudah dikembalikan
    tidak pernah bisa difilter sama sekali. */
 const UNIT_STATUS_LABEL: Record<UnitStatus, string> = {
-  available: "available",
-  reserved: "reserved",
-  sold: "sold",
-  in_service: "in_service",
-  returned: "returned",
+  available: "Tersedia",
+  reserved: "Dipesan",
+  sold: "Terjual",
+  in_service: "Dalam servis",
+  returned: "Dikembalikan",
 };
 
 const UNIT_STATUS_FILTER: string[] = [
   "all",
   ...Object.keys(UNIT_STATUS_LABEL) as UnitStatus[],
 ];
+
+/* Label filter kondisi, mengikuti pola UNIT_STATUS_LABEL di atas. Nilai
+   filter tetap enum mentah ("all"/"new"/"second"); hanya teks tombolnya
+   yang Bahasa Indonesia. */
+const UNIT_CONDITION_LABEL: Record<string, string> = {
+  all: "Semua",
+  new: "Baru",
+  second: "Bekas",
+};
 
 export default function InventoryManagementPage() {
   const { products, inventoryUnits, addBatchIMEI, updateUnitStatus, updateUnitDetails, refresh } = useStore();
@@ -383,7 +392,7 @@ export default function InventoryManagementPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+            <h1 className="text-2xl font-black tracking-[-0.01em] text-ink sm:tracking-tight sm:text-3xl">
               Manajemen Inventaris Unit &amp; IMEI
             </h1>
             <Badge variant="info" className="font-mono text-xs">
@@ -406,38 +415,54 @@ export default function InventoryManagementPage() {
 
       <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
-      {/* Ringkasan stok */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        <div className="rounded-xl border border-line bg-card p-3 shadow-xs sm:p-4">
-          <div className="text-xs font-semibold text-muted">Unit tersedia</div>
-          <div className="mt-1 text-2xl font-black text-good">
-            {realUnits.filter((u) => u.status === "available").length}
+      {/* Ringkasan stok sebaris: label + nilai dengan pembatas, bukan
+          empat kartu mini. Angka dan label sama persis dengan kartu
+          sebelumnya, nilai tetap netral ink. */}
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-3 rounded-xl border border-line bg-card px-4 py-3.5 shadow-sm sm:px-5">
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs font-semibold text-muted">Unit tersedia</span>
+            <span className="text-base font-black tabular-nums text-ink">
+              {realUnits.filter((u) => u.status === "available").length}
+            </span>
           </div>
-          <div className="mt-0.5 text-[11px] text-muted">Siap dijual di POS</div>
+          <p className="mt-0.5 text-[11px] text-muted">Siap dijual di POS</p>
         </div>
 
-        <div className="rounded-xl border border-line bg-card p-3 shadow-xs sm:p-4">
-          <div className="text-xs font-semibold text-muted">Unit terjual</div>
-          <div className="mt-1 text-2xl font-black text-ink">
-            {realUnits.filter((u) => u.status === "sold").length}
+        <span aria-hidden="true" className="hidden h-8 w-px self-center bg-line sm:block" />
+
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs font-semibold text-muted">Unit terjual</span>
+            <span className="text-base font-black tabular-nums text-ink">
+              {realUnits.filter((u) => u.status === "sold").length}
+            </span>
           </div>
-          <div className="mt-0.5 text-[11px] text-muted">Aktif masa garansi</div>
+          <p className="mt-0.5 text-[11px] text-muted">Aktif masa garansi</p>
         </div>
 
-        <div className="rounded-xl border border-line bg-card p-3 shadow-xs sm:p-4">
-          <div className="text-xs font-semibold text-muted">Unit seken / trade-in</div>
-          <div className="mt-1 text-2xl font-black text-accent-deep">
-            {realUnits.filter((u) => u.condition === "second").length}
+        <span aria-hidden="true" className="hidden h-8 w-px self-center bg-line sm:block" />
+
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs font-semibold text-muted">Unit seken / trade-in</span>
+            <span className="text-base font-black tabular-nums text-ink">
+              {realUnits.filter((u) => u.condition === "second").length}
+            </span>
           </div>
-          <div className="mt-0.5 text-[11px] text-muted">Hasil tukar tambah</div>
+          <p className="mt-0.5 text-[11px] text-muted">Hasil tukar tambah</p>
         </div>
 
-        <div className="rounded-xl border border-line bg-card p-3 shadow-xs sm:p-4">
-          <div className="text-xs font-semibold text-muted">Total terdata</div>
-          <div className="mt-1 text-2xl font-black text-ink">
-            {realUnits.length}
+        <span aria-hidden="true" className="hidden h-8 w-px self-center bg-line sm:block" />
+
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs font-semibold text-muted">Total terdata</span>
+            <span className="text-base font-black tabular-nums text-ink">
+              {realUnits.length}
+            </span>
           </div>
-          <div className="mt-0.5 text-[11px] text-muted">Seluruh unit fisik</div>
+          <p className="mt-0.5 text-[11px] text-muted">Seluruh unit fisik</p>
         </div>
       </div>
 
@@ -454,7 +479,7 @@ export default function InventoryManagementPage() {
             inputMode="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari IMEI 15 digit atau model..."
+            placeholder="Cari IMEI atau model..."
             className="pl-9 font-mono sm:text-xs"
           />
         </div>
@@ -469,15 +494,17 @@ export default function InventoryManagementPage() {
                 onClick={() => setStatusFilter(st)}
                 aria-pressed={statusFilter === st}
                 /* min-h-11 di HP: chip ini target sentuh harian sales saat
-                   memfilter stok. sm:min-h-0+sm:py-1 mengembalikan chip rapat
-                   di desktop. */
-                className={`inline-flex min-h-11 w-11 min-w-11 items-center justify-center rounded-full px-0 sm:w-auto sm:min-w-0 sm:px-3 text-xs font-medium transition-colors sm:min-h-0 sm:min-w-0 sm:py-1 ${
+                   memfilter stok. Di desktop tingginya min-h-9, bukan
+                   chip rapat di bawah 36px seperti sebelumnya. Lebar chip
+                   mengikuti labelnya supaya label Indonesia yang lebih
+                   panjang tidak terpotong di lebar tetap w-11. */
+                className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-medium transition-colors sm:min-h-9 sm:py-1 ${
                   statusFilter === st
                     ? "bg-accent font-semibold text-white"
                     : "bg-paper text-muted hover:bg-line"
                 }`}
               >
-                {st}
+                {st === "all" ? "Semua" : UNIT_STATUS_LABEL[st as UnitStatus]}
               </button>
             ))}
           </div>
@@ -490,13 +517,13 @@ export default function InventoryManagementPage() {
                 type="button"
                 onClick={() => setConditionFilter(c)}
                 aria-pressed={conditionFilter === c}
-                className={`min-h-11 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors sm:min-h-0 sm:py-1 ${
+                className={`min-h-11 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors sm:min-h-9 sm:py-1 ${
                   conditionFilter === c
                     ? "bg-accent font-semibold text-white"
                     : "bg-paper text-muted hover:bg-line"
                 }`}
               >
-                {c}
+                {UNIT_CONDITION_LABEL[c]}
               </button>
             ))}
           </div>
@@ -542,9 +569,9 @@ export default function InventoryManagementPage() {
                             ? "warning"
                             : "outline"
                         }
-                        className="shrink-0 font-mono text-[10px]"
+                        className="shrink-0 font-mono text-[11px]"
                       >
-                        {unit.status}
+                        {UNIT_STATUS_LABEL[unit.status]}
                       </Badge>
                     </div>
 
@@ -588,11 +615,11 @@ export default function InventoryManagementPage() {
                         {/* "sold" hanya muncul untuk unit yang sudah terjual:
                             updateUnitStatus menolaknya karena status itu harus
                             lahir dari transaksi POS, bukan dari dropdown ini. */}
-                        <option value="available">available</option>
-                        <option value="reserved">reserved</option>
-                        {unit.status === "sold" && <option value="sold">sold</option>}
-                        <option value="in_service">in_service</option>
-                        <option value="returned">returned</option>
+                        <option value="available">Tersedia</option>
+                        <option value="reserved">Dipesan</option>
+                        {unit.status === "sold" && <option value="sold">Terjual</option>}
+                        <option value="in_service">Dalam servis</option>
+                        <option value="returned">Dikembalikan</option>
                       </select>
                     </div>
 
@@ -647,7 +674,7 @@ export default function InventoryManagementPage() {
                         <td className="p-3">
                           <Badge
                             variant={unit.condition === "new" ? "success" : "info"}
-                            className="font-mono text-[10px]"
+                            className="font-mono text-[11px]"
                           >
                             {unit.condition === "new" ? "Baru" : "Seken"}
                           </Badge>
@@ -663,9 +690,9 @@ export default function InventoryManagementPage() {
                                 ? "warning"
                                 : "outline"
                             }
-                            className="font-mono text-[10px]"
+                            className="font-mono text-[11px]"
                           >
-                            {unit.status}
+                            {UNIT_STATUS_LABEL[unit.status]}
                           </Badge>
                         </td>
                         <td className="p-3 text-muted">
@@ -687,11 +714,11 @@ export default function InventoryManagementPage() {
                             }
                             className="rounded border border-line bg-paper px-2 py-1 text-xs font-medium text-muted"
                           >
-                            <option value="available">available</option>
-                            <option value="reserved">reserved</option>
-                            {unit.status === "sold" && <option value="sold">sold</option>}
-                            <option value="in_service">in_service</option>
-                            <option value="returned">returned</option>
+                            <option value="available">Tersedia</option>
+                            <option value="reserved">Dipesan</option>
+                            {unit.status === "sold" && <option value="sold">Terjual</option>}
+                            <option value="in_service">Dalam servis</option>
+                            <option value="returned">Dikembalikan</option>
                           </select>
                         </td>
                         <td className="p-3">

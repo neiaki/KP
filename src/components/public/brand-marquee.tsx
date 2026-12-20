@@ -30,7 +30,7 @@ export function BrandMarquee({ locale }: { locale: Locale }) {
           <Link
             key={b}
             href={`/${locale}/catalog?brand=${encodeURIComponent(b)}`}
-            className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 text-ink transition-[background-color,border-color,color,transform] duration-200 ease-out hover:border-accent hover:bg-accent-soft hover:text-accent-deep motion-safe:active:scale-[0.98]"
+            className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2.5 text-ink transition-[background-color,border-color,color,transform] duration-200 ease-out hover:border-accent hover:bg-accent-soft hover:text-accent-deep motion-safe:active:scale-[0.98]"
             aria-label={
               locale === "en" ? `See ${b} phones` : `Lihat HP ${b}`
             }

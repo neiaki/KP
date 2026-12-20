@@ -65,8 +65,8 @@ export function ThemeToggle({
       title={dark ? "Mode terang" : "Mode gelap"}
       className={cn(
         /* 44px di HP (batas minimum target sentuh) supaya jari tidak meleset,
-           kembali 36px di desktop supaya navbar tetap rapat. */
-        "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors sm:h-9 sm:w-9",
+           kembali 40px di desktop supaya navbar tetap rapat. */
+        "inline-flex h-11 w-11 min-h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border transition-colors sm:h-10 sm:w-10",
         variant === "onDark"
           ? "border-slate-700 text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-white"
           : "border-line text-ink hover:bg-paper",

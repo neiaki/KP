@@ -350,7 +350,7 @@ export default function TechnicianServicePage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+            <h1 className="text-2xl font-black tracking-[-0.01em] text-ink sm:tracking-tight sm:text-3xl">
               Meja Kerja Teknisi &amp; Layanan Servis
             </h1>
             <RoleBadge role={currentRole} />
@@ -384,7 +384,7 @@ export default function TechnicianServicePage() {
             inputMode="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nomor tiket, nama, atau model..."
+            placeholder="Cari tiket, nama, model..."
             className="pl-9 sm:text-xs"
           />
         </div>
@@ -398,7 +398,7 @@ export default function TechnicianServicePage() {
               type="button"
               onClick={() => setStatusFilter(st.key)}
               aria-pressed={statusFilter === st.key}
-              className={`min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-xs font-semibold transition-colors md:min-h-0 md:py-1.5 ${
+              className={`min-h-11 shrink-0 cursor-pointer rounded-full px-3 text-xs font-semibold transition-colors md:min-h-9 md:py-1.5 ${
                 statusFilter === st.key
                   ? "bg-accent text-white shadow-xs"
                   : "bg-paper text-muted hover:bg-line"
@@ -437,9 +437,9 @@ export default function TechnicianServicePage() {
                         ? "destructive"
                         : "warning"
                     }
-                    className="text-[10px] font-bold"
+                    className="text-[11px] font-bold"
                   >
-                    {ticket.repair_status.replace("_", " ")}
+                    {REPAIR_STATUS_LABEL[ticket.repair_status]}
                   </Badge>
                 </div>
                 <CardTitle className="mt-2 text-base font-bold text-ink">

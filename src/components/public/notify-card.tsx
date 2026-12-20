@@ -110,7 +110,7 @@ export function NotifyCard({
             href={buildNotifyMeHref({ locale, waNumber, target, alasan })}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-wa-deep px-4 text-[13px] font-bold text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
+            className="mt-3 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-wa-deep px-4 text-[13px] font-bold text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
           >
             <MessageCircle className="h-4 w-4" />
             {copy.notifyLabel}

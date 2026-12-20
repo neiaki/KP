@@ -153,7 +153,7 @@ export default function CustomerAccountPage() {
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-indigo-300">
             <span>{isCustomer ? "Portal Pelanggan Resmi" : "Portal Staf At Cell"}</span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-black tracking-[-0.01em] sm:tracking-tight sm:text-3xl">
             Selamat Datang, {displayName}
           </h1>
           <p className="text-sm text-slate-300">

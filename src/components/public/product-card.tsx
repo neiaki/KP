@@ -83,26 +83,31 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        {item.tag && (
-          <p
-            className={`mb-2 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white ${
-              item.tag === "bestseller" ? "bg-accent" : "bg-bad"
-            }`}
-          >
-            {item.tag === "bestseller" && <Flame className="h-3 w-3" />}
-            {item.tag === "bestseller"
-              ? locale === "en"
-                ? "Best seller"
-                : "Terlaris"
-              : locale === "en"
-                ? "Last unit"
-                : "Sisa 1"}
+        {/* Badge sejajar di baris merek tepat di bawah foto: foto produk
+            tidak pernah ditindih badge, dan keterangan foto unit second
+            tetap di bawah baris ini. */}
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
+            <BrandLogo brand={item.brand} active={false} />
+            {item.brand}
           </p>
-        )}
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
-          <BrandLogo brand={item.brand} active={false} />
-          {item.brand}
-        </p>
+          {item.tag && (
+            <p
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white ${
+                item.tag === "bestseller" ? "bg-accent" : "bg-bad"
+              }`}
+            >
+              {item.tag === "bestseller" && <Flame className="h-3 w-3" />}
+              {item.tag === "bestseller"
+                ? locale === "en"
+                  ? "Best seller"
+                  : "Terlaris"
+                : locale === "en"
+                  ? "Last unit"
+                  : "Sisa 1"}
+            </p>
+          )}
+        </div>
         <h3 className="mt-0.5 text-[15px] font-extrabold leading-snug text-ink">
           {item.brand} {item.modelName}
         </h3>
@@ -119,7 +124,7 @@ export function ProductCard({
         )}
         <Link
           href={`/${locale}/warranty`}
-          className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-accent-deep hover:underline"
+          className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent-deep hover:underline"
         >
           <ShieldCheck className="h-3 w-3 shrink-0" />
           {isNew
@@ -148,7 +153,7 @@ export function ProductCard({
           </p>
           <Link
             href={`/${locale}/payment`}
-            className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-accent-deep hover:underline"
+            className="mt-0.5 inline-flex min-h-11 items-center gap-1 text-[11px] font-semibold text-muted hover:text-accent-deep hover:underline"
           >
             <CreditCard className="h-3 w-3 shrink-0" />
             {locale === "en"
@@ -172,7 +177,7 @@ export function ProductCard({
             rel="noreferrer"
             size="sm"
             variant="wa"
-            className="w-full"
+            className="min-h-11 w-full sm:min-h-10"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {locale === "en" ? "Ask about stock" : "Tanya stok"}
@@ -184,7 +189,7 @@ export function ProductCard({
               // hanya menyebut HP lama milik pelanggan, jadi counter tidak
               // pernah tahu produk mana yang ditanyakan.
               href={`/${locale}/trade-in?unit=${item.unitId}`}
-              className="inline-flex items-center gap-1.5 py-1 text-[13px] font-bold text-accent-deep hover:underline"
+              className="inline-flex min-h-11 items-center gap-1.5 py-1 text-[13px] font-bold text-accent-deep hover:underline"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               {locale === "en" ? "Trade in your old phone" : "Tukar tambah dengan HP lama"}

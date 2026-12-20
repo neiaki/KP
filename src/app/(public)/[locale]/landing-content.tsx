@@ -267,7 +267,7 @@ export function LandingContent({
             {featuredItem ? (
               <div className="rise rounded-xl border border-dashed border-line bg-card p-5 shadow-[0_8px_24px_rgba(16,24,40,0.08)]" style={{ animationDelay: "200ms" }}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-sm font-extrabold text-ink">
+                  <h2 className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
                     {locale === "en" ? "Ready at the counter today" : "Ready di konter hari ini"}
                   </h2>
                   <span className="stamp-imei">
@@ -358,7 +358,7 @@ export function LandingContent({
                                 ? `Ask about ${item.brand} ${item.modelName} on WhatsApp`
                                 : `Tanya ${item.brand} ${item.modelName} via WhatsApp`
                             }
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-wa-deep text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-wa-deep text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
                           >
                             <MessageCircle className="h-4 w-4" />
                           </a>
@@ -469,7 +469,7 @@ export function LandingContent({
         <div className="mt-5">
           <Link
             href={`/${locale}/catalog`}
-            className="group inline-flex items-center gap-1 text-sm font-bold text-accent-deep underline-offset-4 hover:underline"
+            className="group inline-flex min-h-11 items-center gap-1 text-sm font-bold text-accent-deep underline-offset-4 hover:underline"
           >
             {locale === "en" ? "Open the full catalog" : "Buka katalog lengkap"}
             <ArrowRight className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5" />
@@ -481,11 +481,9 @@ export function LandingContent({
       <section id="servis" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="rounded-xl border border-line bg-card p-6 sm:p-8 lg:col-span-5">
-            <Reveal>
-              <h2 className="text-2xl font-extrabold tracking-tight text-ink">
-                {locale === "en" ? "Cracked screen? Dead phone?" : "Layar pecah? HP mati total?"}
-              </h2>
-            </Reveal>
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink">
+              {locale === "en" ? "Cracked screen? Dead phone?" : "Layar pecah? HP mati total?"}
+            </h2>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
               {locale === "en"
                 ? "Bring it to the counter. We check it first and quote the cost before any work starts."
@@ -494,7 +492,7 @@ export function LandingContent({
             <TicketTrackForm locale={locale} />
             <Link
               href={`/${locale}/warranty`}
-              className="mt-4 inline-flex items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
+              className="mt-4 inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
             >
               <ShieldCheck className="h-4 w-4" />
               {locale === "en"
@@ -522,11 +520,9 @@ export function LandingContent({
 
       {/* KENAPA AT CELL: bento asimetris 2+1 / 1+2 */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
-        <Reveal>
-          <h2 className="max-w-xl text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-            {locale === "en" ? "Why people shop here" : "Kenapa belanja di At Cell"}
-          </h2>
-        </Reveal>
+        <h2 className="max-w-xl text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          {locale === "en" ? "Why people shop here" : "Kenapa belanja di At Cell"}
+        </h2>
         <ul className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
           {reasons.map((f) => (
             <li
@@ -566,7 +562,7 @@ export function LandingContent({
                       <p className="mt-0.5 max-w-md text-[13px] leading-relaxed text-muted">{f.desc}</p>
                       <Link
                         href={f.href}
-                        className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
+                        className="mt-2.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
                       >
                         {f.linkLabel}
                         <ArrowRight className="h-3.5 w-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" />
@@ -584,7 +580,7 @@ export function LandingContent({
                     <p className="mt-0.5 max-w-md text-[13px] leading-relaxed text-muted">{f.desc}</p>
                     <Link
                       href={f.href}
-                      className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
+                      className="mt-2.5 inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-accent-deep hover:underline"
                     >
                       {f.linkLabel}
                       <ArrowRight className="h-3.5 w-3.5 transition-transform motion-safe:group-hover:translate-x-0.5" />
@@ -609,11 +605,9 @@ export function LandingContent({
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <Reveal>
-              <h2 className="text-2xl font-extrabold tracking-tight text-ink">
-                At Cell Serpong Utara
-              </h2>
-            </Reveal>
+            <h2 className="text-2xl font-extrabold tracking-tight text-ink">
+              At Cell Serpong Utara
+            </h2>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">{storeAddress}</p>
             <div className="mt-4 space-y-2 text-[13px]">
               <p className="flex items-center gap-2 text-muted">
@@ -622,7 +616,7 @@ export function LandingContent({
                   href={storeSettings.maps_url || "https://maps.app.goo.gl/8Qbpvqs6FwihDrk7A"}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-bold text-accent-deep hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1 font-bold text-accent-deep hover:underline"
                 >
                   {locale === "en" ? "Directions to the store" : "Rute ke toko"} <ExternalLink className="h-3.5 w-3.5" />
                 </a>

@@ -101,14 +101,13 @@ export function AboutContent({
         </p>
 
         <figure className="mt-6">
-          <div className="overflow-hidden rounded-xl border border-line bg-card">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-line bg-card">
             <Image
-              width={1280}
-              height={720}
+              fill
               sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 959px) calc(100vw - 48px), 832px"
               src={imageUrls[STORE_PHOTO] ?? `/${STORE_PHOTO}`}
               alt={locale === "en" ? "iPhone 13 sold at At Cell" : "iPhone 13 yang dijual At Cell"}
-              className="aspect-[16/9] w-full object-cover"
+              className="object-cover"
             />
           </div>
           <figcaption className="mt-2 text-[13px] text-muted">
@@ -119,8 +118,8 @@ export function AboutContent({
         </figure>
 
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-line bg-accent-soft p-6">
-            <p className="text-4xl font-extrabold tracking-tight text-accent-deep">
+          <div className="rounded-xl border border-line bg-card p-6">
+            <p className="text-2xl font-extrabold tracking-tight text-ink">
               {available.length} unit
             </p>
             <p className="mt-1 text-sm font-bold text-ink">
@@ -139,7 +138,7 @@ export function AboutContent({
               {locale === "en" ? "See the stock" : "Lihat stoknya"}
             </ButtonLink>
           </div>
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid auto-rows-fr grid-cols-1 gap-4">
             <Card>
               <CardContent className="p-5 pt-5">
                 <p className="text-2xl font-extrabold tracking-tight text-ink">
@@ -248,6 +247,9 @@ export function AboutContent({
           <div className="overflow-hidden rounded-xl border border-line lg:col-span-7">
             <StoreMap
               title={locale === "en" ? "At Cell store location" : "Lokasi toko At Cell"}
+              href={storeSettings.maps_url}
+              address={storeSettings.address}
+              linkLabel={locale === "en" ? "Open in Google Maps" : "Buka di Google Maps"}
             />
           </div>
         </div>

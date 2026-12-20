@@ -173,7 +173,7 @@ export default function MasterProductsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+            <h1 className="text-2xl font-black tracking-[-0.01em] text-ink sm:tracking-tight sm:text-3xl">
               Katalog Master Produk
             </h1>
             <RoleBadge role={currentRole} />
@@ -242,17 +242,17 @@ export default function MasterProductsPage() {
               <CardContent className="flex flex-1 flex-col justify-between space-y-3 p-4 text-sm">
                 <div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary" className="text-[10px]">
+                    <Badge variant="secondary" className="text-[11px]">
                       {p.brand}
                     </Badge>
                     <Badge
                       variant={availableUnitsCount > 0 ? "success" : "destructive"}
-                      className="font-mono text-[10px]"
+                      className="font-mono text-[11px]"
                     >
                       {availableUnitsCount} unit siap jual
                     </Badge>
                     {counts === undefined && (
-                      <Badge variant="warning" className="text-[10px]">
+                      <Badge variant="warning" className="text-[11px]">
                         Belum ada unit, tampil di etalase
                       </Badge>
                     )}
@@ -273,7 +273,7 @@ export default function MasterProductsPage() {
                     size="sm"
                     variant="outline"
                     onClick={() => handleOpenEdit(p)}
-                    className="h-11 shrink-0 gap-1.5 text-xs font-semibold sm:h-8"
+                    className="h-11 shrink-0 gap-1.5 text-xs font-semibold sm:min-h-9"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     <span>Edit</span>

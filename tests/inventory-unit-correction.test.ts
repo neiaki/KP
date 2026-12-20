@@ -164,7 +164,7 @@ test("dropdown status menawarkan jalan keluar dari in_service", () => {
   // Kedua dropdown diperiksa sebagai posisi terpisah. Memakai indexOf
   // di dalam loop akan selalu mengembalikan kemunculan PERTAMA, jadi opsi
   // yang hilang dari dropdown kedua tidak akan pernah ketahuan.
-  const inService = [...page.matchAll(/<option value="in_service">in_service<\/option>/g)];
+  const inService = [...page.matchAll(/<option value="in_service">Dalam servis<\/option>/g)];
   assert.equal(
     inService.length,
     2,
@@ -174,7 +174,7 @@ test("dropdown status menawarkan jalan keluar dari in_service", () => {
     const after = page.slice(match.index, match.index + 600);
     assert.match(
       after,
-      /<option value="returned">returned<\/option>/,
+      /<option value="returned">Dikembalikan<\/option>/,
       `dropdown status ke-${i + 1} harus punya opsi returned supaya teknisi bisa keluar dari in_service`
     );
   }

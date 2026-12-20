@@ -89,6 +89,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Heading utama sedikit lebih lega antar kata supaya tidak terasa rapat
+   di ukuran display. Hanya word-spacing: tidak mengubah lebar baris
+   selain jarak antar kata, jadi tidak ada efek samping layout lain. */
+h1,
+h2 {
+  word-spacing: 0.02em;
+}
+
 /* Cap toko untuk IMEI: artefak kertas, dipertahankan di kedua mode */
 .stamp-imei {
   font-family: var(--font-mono);
@@ -131,7 +139,7 @@ body {
 }
 
 .rise {
-  animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Panel menu mobile turun dari bilah header. Entrance saja: menutup menu
@@ -152,16 +160,15 @@ body {
 }
 
 /* Reveal on scroll (dipicu IntersectionObserver di komponen Reveal).
-   Hanya transform + opacity. Jarak tempuh 14px disamakan dengan .rise
+   Hanya transform. Jarak tempuh 14px disamakan dengan .rise
    di atas supaya semua entrance bergerak dengan langkah yang sama.
    Nonaktif total di bawah prefers-reduced-motion lewat blok global
-   di bawah. */
+   di bawah. Keadaan awal sengaja opacity 1: konten tetap terlihat
+   meski JS/observer gagal, dan hanya transform yang bergerak masuk. */
 .reveal {
-  opacity: 0;
+  opacity: 1;
   transform: translateY(14px);
-  transition:
-    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .reveal-visible {

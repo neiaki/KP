@@ -13,6 +13,7 @@ import {
   aggregateTechnicianPerformance,
   formatDurationMs,
 } from "@/lib/technician-performance";
+import type { RepairStatus } from "@/types";
 
 export default function TechnicianReportsPage() {
   const { serviceTickets, profiles, currentRole, snapshotTruncated } = useStore();
@@ -44,12 +45,25 @@ export default function TechnicianReportsPage() {
   // ditampilkan sebagai teknisi tidak dikenal, bukan dibuang diam-diam.
   const technicianPerformance = aggregateTechnicianPerformance(serviceTickets);
 
+  // Label status tiket yang sama dengan peta di halaman servis, supaya
+  // badge di sini tidak lagi menampilkan enum mentah berbahasa Inggris.
+  const REPAIR_STATUS_LABEL: Record<RepairStatus, string> = {
+    received: "Diterima",
+    diagnosing: "Pengecekan komponen",
+    waiting_approval: "Menunggu persetujuan biaya",
+    in_progress: "Sedang dikerjakan",
+    testing: "Uji fungsi QC",
+    completed: "Selesai reparasi",
+    picked_up: "Sudah diambil pelanggan",
+    cancelled: "Dibatalkan",
+  };
+
   return (
     <div className="space-y-6 pb-12 sm:space-y-8">
       {/* Header laporan */}
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+          <h1 className="text-2xl font-black tracking-[-0.01em] text-ink sm:tracking-tight sm:text-3xl">
             Laporan Produktivitas &amp; Meja Servis
           </h1>
           <RoleBadge role={currentRole} />
@@ -59,74 +73,67 @@ export default function TechnicianReportsPage() {
         </p>
       </div>
 
-      {/* Kartu ringkasan */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-        <Card className="border-line">
-          <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
-            <CardTitle className="text-xs font-bold text-muted">
-              Total Unit Selesai Diperbaiki
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-xl font-black text-good sm:text-2xl">
+      {/* Statistik ringkas sebaris: label + nilai dengan pembatas, bukan
+          empat kartu KPI. Tabel di bawah sudah membawa detail per tiket,
+          jadi di sini cukup angka ringkasannya. Nilai tetap netral ink;
+          angka dan label sama persis dengan kartu sebelumnya. */}
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-3 rounded-xl border border-line bg-card px-4 py-3.5 shadow-sm sm:px-5">
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs font-bold text-muted">Total Unit Selesai Diperbaiki</span>
+            <span className="text-base font-black tabular-nums text-ink">
               {completedTickets.length} Unit
-            </div>
-            <p className="mt-1 text-[11px] text-muted">
-              {/* Dihitung dari data, bukan ditulis tangan. Versi lama
-                  menampilkan "Tingkat keberhasilan 100%" di bawah angka yang
-                  bisa saja 0, jadi halaman ini pernah mengklaim 100% padahal
-                  tidak ada tiket yang pernah selesai. */}
-              {totalTickets === 0
-                ? "Belum ada tiket servis yang tercatat"
-                : `${successRate}% tiket selesai dari ${totalTickets} tiket masuk`}
-            </p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-muted">
+            {/* Dihitung dari data, bukan ditulis tangan. Versi lama
+                menampilkan "Tingkat keberhasilan 100%" di bawah angka yang
+                bisa saja 0, jadi halaman ini pernah mengklaim 100% padahal
+                tidak ada tiket yang pernah selesai. */}
+            {totalTickets === 0
+              ? "Belum ada tiket servis yang tercatat"
+              : `${successRate}% tiket selesai dari ${totalTickets} tiket masuk`}
+          </p>
+        </div>
 
-        <Card className="border-line">
-          <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
-            <CardTitle className="text-xs font-bold text-muted">
-              Unit Sedang Pengerjaan
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-xl font-black text-warn sm:text-2xl">
+        <span aria-hidden="true" className="hidden h-8 w-px self-center bg-line sm:block" />
+
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs font-bold text-muted">Unit Sedang Pengerjaan</span>
+            <span className="text-base font-black tabular-nums text-ink">
               {activeTickets.length} Unit
-            </div>
-            <p className="mt-1 text-[11px] text-muted">Antrian di meja reparasi</p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-muted">Antrian di meja reparasi</p>
+        </div>
 
-        <Card className="border-line">
-          <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
-            <CardTitle className="text-xs font-bold text-muted">
-              Omzet Jasa Teknisi (Labor)
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-base font-black text-accent-deep sm:text-2xl">
+        <span aria-hidden="true" className="hidden h-8 w-px self-center bg-line sm:block" />
+
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs font-bold text-muted">Omzet Jasa Teknisi (Labor)</span>
+            <span className="text-base font-black tabular-nums text-ink">
               {formatIDR(totalLaborRevenue)}
-            </div>
-            <p className="mt-1 text-[11px] text-muted">Kontribusi laba bersih jasa</p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-muted">Kontribusi laba bersih jasa</p>
+        </div>
 
-        <Card className="border-line">
-          <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
-            <CardTitle className="text-xs font-bold text-muted">
-              Total Omzet Meja Servis
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <div className="text-base font-black text-ink sm:text-2xl">
+        <span aria-hidden="true" className="hidden h-8 w-px self-center bg-line sm:block" />
+
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-xs font-bold text-muted">Total Omzet Meja Servis</span>
+            <span className="text-base font-black tabular-nums text-ink">
               {formatIDR(totalServiceOmzet)}
-            </div>
-            <p className="mt-1 text-[11px] text-muted">
-              Suku cadang + biaya pengerjaan dari tiket selesai
-              {snapshotTruncated ? ", 500 tiket terakhir yang dimuat" : ""}
-            </p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-muted">
+            Suku cadang + biaya pengerjaan dari tiket selesai
+            {snapshotTruncated ? ", 500 tiket terakhir yang dimuat" : ""}
+          </p>
+        </div>
       </div>
 
       {/* Performa per teknisi. Rata-rata durasi hanya memakai tiket yang
@@ -217,9 +224,9 @@ export default function TechnicianReportsPage() {
                           ? "success"
                           : "warning"
                       }
-                      className="shrink-0 text-[10px] font-bold"
+                      className="shrink-0 text-[11px] font-bold"
                     >
-                      {t.repair_status.replace("_", " ")}
+                      {REPAIR_STATUS_LABEL[t.repair_status]}
                     </Badge>
                   </div>
 
@@ -289,9 +296,9 @@ export default function TechnicianReportsPage() {
                               ? "success"
                               : "warning"
                           }
-                          className="text-[10px] font-bold"
+                          className="text-[11px] font-bold"
                         >
-                          {t.repair_status.replace("_", " ")}
+                          {REPAIR_STATUS_LABEL[t.repair_status]}
                         </Badge>
                       </td>
                       <td className="p-3 text-muted">{formatIDR(t.sparepart_fee)}</td>
