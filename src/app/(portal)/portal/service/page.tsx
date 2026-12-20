@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/portal/role-badge";
+import { NoticeBanner } from "@/components/portal/notice-banner";
 import { useDialogFocus } from "@/components/portal/use-dialog-focus";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ButtonLink } from "@/components/button-link";
@@ -368,26 +369,7 @@ export default function TechnicianServicePage() {
         </ButtonLink>
       </div>
 
-      {notice && (
-        <div
-          role={notice.type === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-xs font-semibold ${
-            notice.type === "error"
-              ? "border-bad/30 bg-bad-bg text-bad"
-              : "border-good/30 bg-good-bg text-good"
-          }`}
-        >
-          <span>{notice.text}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Tutup pesan"
-            className="cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
       {/* Pencarian & filter status */}
       <div className="flex flex-col items-stretch gap-4 rounded-xl border border-line bg-card p-4 shadow-sm md:flex-row md:items-center md:justify-between">

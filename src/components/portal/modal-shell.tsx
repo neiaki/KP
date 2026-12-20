@@ -17,11 +17,13 @@ export function ModalShell({
   label,
   title,
   onClose,
+  lebarClassName = "max-w-md",
   children,
 }: {
   label: string;
   title: React.ReactNode;
   onClose: () => void;
+  lebarClassName?: string;
   children: React.ReactNode;
 }) {
   const dialogRef = useDialogFocus<HTMLDivElement>();
@@ -34,7 +36,7 @@ export function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="rise my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col space-y-4 rounded-xl border border-line bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6"
+        className={`rise my-auto flex max-h-[calc(100dvh-1.5rem)] w-full ${lebarClassName} flex-col space-y-4 rounded-xl border border-line bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
           <h3 className="flex items-center gap-2 text-base font-bold text-ink sm:text-lg">{title}</h3>

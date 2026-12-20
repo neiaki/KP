@@ -6,11 +6,13 @@ import { useStore } from "@/context/store-context";
 import { formatIDR } from "@/lib/utils";
 import { isRealPhoto } from "@/lib/shop";
 import { Product } from "@/types";
-import { Boxes, Plus, Search, Edit2, CheckCircle2, AlertCircle, X } from "lucide-react";
+import { Boxes, Plus, Search, Edit2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/portal/role-badge";
+import { NoticeBanner } from "@/components/portal/notice-banner";
+import { ModalShell } from "@/components/portal/modal-shell";
 import { Card, CardContent } from "@/components/ui/card";
 
 // Dipakai kalau produk belum punya foto. Foto stok pihak ketiga tidak pernah
@@ -190,31 +192,7 @@ export default function MasterProductsPage() {
         </Button>
       </div>
 
-      {notice && (
-        <div
-          role={notice.type === "error" ? "alert" : "status"}
-          className={`flex items-start gap-2 rounded-lg border p-3 text-xs ${
-            notice.type === "error"
-              ? "border-bad/30 bg-bad-bg text-bad"
-              : "border-good/30 bg-good-bg text-good"
-          }`}
-        >
-          {notice.type === "error" ? (
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          )}
-          <span className="flex-1">{notice.text}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Tutup pesan"
-            className="shrink-0 cursor-pointer opacity-70 hover:opacity-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
       {/* Pencarian katalog */}
       <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card p-4 shadow-sm">
@@ -309,28 +287,17 @@ export default function MasterProductsPage() {
 
       {/* Dialog tambah/edit produk */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={editingProduct ? "Dialog edit master produk" : "Dialog tambah master produk"}
-            className="rise my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col space-y-4 rounded-xl border border-line bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
-              <h3 className="flex items-center gap-2 text-base font-bold text-ink sm:text-lg">
-                <Boxes className="h-5 w-5 shrink-0 text-accent-deep" />
-                <span>{editingProduct ? "Edit Master Produk" : "Tambah Model Produk Baru"}</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                aria-label="Tutup dialog produk"
-                className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-paper hover:text-ink sm:h-10 sm:w-10"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+        <ModalShell
+          label={editingProduct ? "Dialog edit master produk" : "Dialog tambah master produk"}
+          title={
+            <>
+              <Boxes className="h-5 w-5 shrink-0 text-accent-deep" />
+              <span>{editingProduct ? "Edit Master Produk" : "Tambah Model Produk Baru"}</span>
+            </>
+          }
+          onClose={() => setShowAddModal(false)}
+          lebarClassName="max-w-lg"
+        >
             <form
               onSubmit={handleSubmit}
               className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1 text-sm"
@@ -466,8 +433,7 @@ export default function MasterProductsPage() {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

@@ -2,11 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useStore } from "@/context/store-context";
-import { Save, CheckCircle2, Globe, Clock, MapPin } from "lucide-react";
+import { Save, Globe, Clock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { RoleBadge } from "@/components/portal/role-badge";
+import { NoticeBanner } from "@/components/portal/notice-banner";
 
 export default function StoreSettingsPage() {
   const { storeSettings, updateStoreSettings, isHydrating, mounted, currentRole } = useStore();
@@ -130,20 +131,14 @@ export default function StoreSettingsPage() {
         </p>
       </div>
 
-      {savedSuccess && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-lg border border-good/20 bg-good-bg px-3 py-2.5 text-sm font-bold text-good"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>Profil toko berhasil disimpan.</span>
-        </div>
-      )}
-      {saveError && (
-        <div role="alert" className="rounded-lg border border-bad/30 bg-bad-bg px-3 py-2.5 text-sm text-bad">
-          {saveError}
-        </div>
-      )}
+      <NoticeBanner
+        notice={savedSuccess ? { type: "success", text: "Profil toko berhasil disimpan." } : null}
+        onClose={() => setSavedSuccess(false)}
+      />
+      <NoticeBanner
+        notice={saveError ? { type: "error", text: saveError } : null}
+        onClose={() => setSaveError(null)}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Identitas dan deskripsi toko */}

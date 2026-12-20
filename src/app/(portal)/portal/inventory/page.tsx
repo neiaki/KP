@@ -16,15 +16,14 @@ import {
   PackagePlus,
   Search,
   AlertCircle,
-  CheckCircle2,
   Barcode,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { useDialogFocus } from "@/components/portal/use-dialog-focus";
+import { NoticeBanner } from "@/components/portal/notice-banner";
+import { ModalShell } from "@/components/portal/modal-shell";
 
 /* Daftar chip filter status unit.
    Tipenya Record<UnitStatus, string> supaya tsc gagal kalau enum UnitStatus
@@ -54,9 +53,6 @@ export default function InventoryManagementPage() {
 
   // Batch IMEI registration modal / drawer state
   const [showBatchModal, setShowBatchModal] = useState(false);
-  // Fokus dialog registrasi: Tab terjebak di dalam dialog, gulir body
-  // terkunci, dan fokus kembali ke tombol pembuka saat dialog ditutup.
-  const batchDialogRef = useDialogFocus<HTMLDivElement>(showBatchModal);
   const [selectedProductId, setSelectedProductId] = useState<number>(products[0]?.id || 1);
   const activeProductId = products.some((product) => product.id === selectedProductId)
     ? selectedProductId
@@ -408,31 +404,7 @@ export default function InventoryManagementPage() {
         </Button>
       </div>
 
-      {notice && (
-        <div
-          role={notice.type === "error" ? "alert" : "status"}
-          className={`flex items-start gap-2 rounded-lg border p-3 text-xs ${
-            notice.type === "error"
-              ? "border-bad/30 bg-bad-bg text-bad"
-              : "border-good/30 bg-good-bg text-good"
-          }`}
-        >
-          {notice.type === "error" ? (
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          )}
-          <span className="flex-1">{notice.text}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Tutup pesan"
-            className="shrink-0 cursor-pointer opacity-70 hover:opacity-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
       {/* Ringkasan stok */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
@@ -750,29 +722,17 @@ export default function InventoryManagementPage() {
           panjang ini tetap bisa dijangkau di layar HP pendek, dan footer
           tombolnya menempel di bawah dialog. */}
       {showBatchModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
-          <div
-            ref={batchDialogRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Form registrasi batch nomor IMEI"
-            className="rise my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col space-y-4 rounded-xl border border-line bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6"
-          >
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-                <PackagePlus className="w-5 h-5 text-accent-deep" />
-                <span>Form Registrasi Batch Nomor IMEI</span>
-              </h3>
-              <button
-                type="button"
-                onClick={closeBatchModal}
-                aria-label="Tutup dialog registrasi IMEI"
-                className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-paper hover:text-ink"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <ModalShell
+          label="Form registrasi batch nomor IMEI"
+          title={
+            <>
+              <PackagePlus className="h-5 w-5 shrink-0 text-accent-deep" />
+              <span>Form Registrasi Batch Nomor IMEI</span>
+            </>
+          }
+          onClose={closeBatchModal}
+          lebarClassName="max-w-lg"
+        >
 
             {validationError && (
               <div className="p-3 rounded-lg bg-bad-bg border border-bad/30 text-bad text-xs flex items-start gap-2">
@@ -945,37 +905,25 @@ export default function InventoryManagementPage() {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* Dialog koreksi unit. Kondisi dan harga jual adalah satu-satunya
           dua kolom inventaris yang tidak pernah bisa diperbaiki lewat jalur
           lain, jadi dialog ini satu-satunya jalan koreksi yang ada. */}
       {editingUnit && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Koreksi kondisi dan harga unit ${editingUnit.imei ?? "tanpa IMEI"}`}
-            className="rise my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col space-y-4 rounded-xl border border-line bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-2 border-b border-line pb-3">
-              <div className="min-w-0">
-                <h3 className="text-lg font-bold text-ink">Koreksi Unit</h3>
-                <p className="mt-0.5 break-all font-mono text-xs text-muted">
-                  {editingUnit.imei ?? "Tanpa IMEI"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeCorrection}
-                aria-label="Tutup dialog koreksi unit"
-                className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-paper hover:text-ink"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <ModalShell
+          label={`Koreksi kondisi dan harga unit ${editingUnit.imei ?? "tanpa IMEI"}`}
+          title={
+            <span className="min-w-0">
+              <span className="block">Koreksi Unit</span>
+              <span className="mt-0.5 block break-all font-mono text-xs font-normal text-muted">
+                {editingUnit.imei ?? "Tanpa IMEI"}
+              </span>
+            </span>
+          }
+          onClose={closeCorrection}
+        >
 
             {editError && (
               <div className="flex items-start gap-2 rounded-lg border border-bad/30 bg-bad-bg p-3 text-xs text-bad">
@@ -1072,8 +1020,7 @@ export default function InventoryManagementPage() {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

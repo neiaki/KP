@@ -18,17 +18,17 @@ import {
   ArrowLeftRight,
   Printer,
   CheckCircle2,
-  AlertCircle,
   Smartphone,
   Sparkles,
   User,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useDialogFocus } from "@/components/portal/use-dialog-focus";
+import { NoticeBanner } from "@/components/portal/notice-banner";
+import { ModalShell } from "@/components/portal/modal-shell";
 import dynamic from "next/dynamic";
 
 // Formulir akun pelanggan hanya tampil di modal. Impor dinamis membuat
@@ -406,31 +406,7 @@ export default function SalesPosPage() {
         </div>
       </div>
 
-      {notice && (
-        <div
-          role={notice.type === "error" ? "alert" : "status"}
-          className={`flex items-start gap-2 rounded-lg border p-3 text-xs ${
-            notice.type === "error"
-              ? "border-bad/30 bg-bad-bg text-bad"
-              : "border-good/30 bg-good-bg text-good"
-          }`}
-        >
-          {notice.type === "error" ? (
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-          )}
-          <span className="flex-1">{notice.text}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Tutup pesan"
-            className="shrink-0 cursor-pointer opacity-70 hover:opacity-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Unit Selector & Trade-in Grading */}
@@ -1055,19 +1031,13 @@ export default function SalesPosPage() {
       )}
 
       {showCustomerModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
-          <div role="dialog" aria-modal="true" aria-label="Buat akun pelanggan" className="rise my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col space-y-4 rounded-xl border border-line bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6">
-            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
-              <h3 className="flex items-center gap-2 text-base font-bold text-ink sm:text-lg">
-                <span>Buat Akun Pelanggan</span>
-              </h3>
-              <button type="button" onClick={() => setShowCustomerModal(false)} aria-label="Tutup modal" className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-paper hover:text-ink sm:h-10 sm:w-10">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <CustomerAccountForm onDone={() => setShowCustomerModal(false)} />
-          </div>
-        </div>
+        <ModalShell
+          label="Buat akun pelanggan"
+          title={<span>Buat Akun Pelanggan</span>}
+          onClose={() => setShowCustomerModal(false)}
+        >
+          <CustomerAccountForm onDone={() => setShowCustomerModal(false)} />
+        </ModalShell>
       )}
     </div>
   );

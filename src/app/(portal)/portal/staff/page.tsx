@@ -3,11 +3,13 @@
 import React, { useState, useEffect } from "react";
 import { useStore } from "@/context/store-context";
 import { UserRole } from "@/types";
-import { UserPlus, ShieldCheck, ShoppingBag, Wrench, X } from "lucide-react";
+import { UserPlus, ShieldCheck, ShoppingBag, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/portal/role-badge";
+import { NoticeBanner } from "@/components/portal/notice-banner";
+import { ModalShell } from "@/components/portal/modal-shell";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import dynamic from "next/dynamic";
 
@@ -136,26 +138,7 @@ export default function StaffManagementPage() {
         </Button>
       </div>
 
-      {notice && (
-        <div
-          role={notice.type === "error" ? "alert" : "status"}
-          className={`flex items-center justify-between gap-3 rounded-lg border p-3 text-sm font-semibold ${
-            notice.type === "error"
-              ? "border-bad/20 bg-bad-bg text-bad"
-              : "border-good/20 bg-good-bg text-good"
-          }`}
-        >
-          <span>{notice.text}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Tutup pemberitahuan"
-            className="-mr-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:opacity-70"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-      )}
+      <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
 
       {/* Kartu staf. Avatar admin memakai bg-accent, bukan ungu: aturan proyek
           menetapkan satu aksen saja, dan ungu-600 tidak ada di token mana pun. */}
@@ -272,46 +255,32 @@ export default function StaffManagementPage() {
       </div>
 
       {showCustomerModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
-          <div role="dialog" aria-modal="true" aria-label="Buat akun pelanggan" className="rise my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col space-y-4 rounded-xl border border-line bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6">
-            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
-              <h3 className="flex items-center gap-2 text-base font-bold text-ink sm:text-lg">
-                <UserPlus className="h-5 w-5 shrink-0 text-accent-deep" />
-                <span>Buat Akun Pelanggan</span>
-              </h3>
-              <button type="button" onClick={() => setShowCustomerModal(false)} aria-label="Tutup modal" className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-paper hover:text-ink sm:h-10 sm:w-10">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <CustomerAccountForm onDone={() => setShowCustomerModal(false)} />
-          </div>
-        </div>
+        <ModalShell
+          label="Buat akun pelanggan"
+          title={
+            <>
+              <UserPlus className="h-5 w-5 shrink-0 text-accent-deep" />
+              <span>Buat Akun Pelanggan</span>
+            </>
+          }
+          onClose={() => setShowCustomerModal(false)}
+        >
+          <CustomerAccountForm onDone={() => setShowCustomerModal(false)} />
+        </ModalShell>
       )}
 
       {/* Dialog undang staf */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/60 p-3 backdrop-blur-xs sm:items-center sm:p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Undang akun staf baru"
-            className="rise my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col space-y-4 rounded-xl border border-line bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
-              <h3 className="flex items-center gap-2 text-base font-bold text-ink sm:text-lg">
-                <UserPlus className="h-5 w-5 shrink-0 text-accent-deep" />
-                <span>Undang Akun Staf Baru</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                aria-label="Tutup modal"
-                className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-paper hover:text-ink sm:h-10 sm:w-10"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
+        <ModalShell
+          label="Undang akun staf baru"
+          title={
+            <>
+              <UserPlus className="h-5 w-5 shrink-0 text-accent-deep" />
+              <span>Undang Akun Staf Baru</span>
+            </>
+          }
+          onClose={() => setShowAddModal(false)}
+        >
             <form
               onSubmit={handleAddStaffSubmit}
               className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1 text-sm"
@@ -465,8 +434,7 @@ export default function StaffManagementPage() {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );
