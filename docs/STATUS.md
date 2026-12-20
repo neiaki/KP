@@ -261,8 +261,11 @@ Catatan: opsi B (`fetch_types: false`) tidak dipakai karena `text[]` pada
    hanya butuh baca. Tanpa OAuth, issue yang punya share ID masih bisa dibaca
    read-only lewat
    `https://sentry.io/api/0/organizations/personal-x1b/shared/issues/<share_id>/`.
-2. Backup off-site: buat passphrase, pasang `rclone` atau endpoint HTTP PUT,
-   jalankan `atcell-offsite` manual, lalu buktikan restore.
+2. Backup off-site: pasang `scripts/backup-offsite.sh` versi repo terbaru ke
+   `/opt/atcell/scripts/` dan pastikan `docker` terjangkau PATH cron wrapper
+   (verifikasi isi arsip berjalan di container `postgres:17-alpine`; lihat
+   `operasional/DEPLOYMENT-REDUNDANCY.md`), buat passphrase, pasang `rclone`
+   atau endpoint HTTP PUT, jalankan `atcell-offsite` manual, lalu buktikan restore.
 3. Isi `STORAGE_*` di environment aplikasi dan jalankan
    `restore:storage-drill` satu kali.
 4. Buat DNS `coolify.atcell.my.id`. Selama belum ada, panel hanya lewat SSH
