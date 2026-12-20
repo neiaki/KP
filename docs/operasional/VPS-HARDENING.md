@@ -43,6 +43,14 @@ milik Coolify. Semua berebut memori yang sama, tanpa batas container.
 
 ## 1. Panel Coolify terbuka ke internet
 
+Status per 21 Des 2026: judul bagian ini adalah nama isu audit sebelumnya.
+Panel tidak lagi terjangkau dari internet publik: hostname `sslip.io`
+mengembalikan 503 karena `instance_settings.fqdn` sudah disetel NULL
+sehingga Coolify tidak lagi meregenerasi router panel. Panel saat ini
+hanya lewat jaringan Docker atau SSH tunnel, dan
+`coolify.atcell.my.id` belum punya DNS. Tabel port dan langkah
+pembatasan di bawah adalah catatan audit dan prosedur sebelumnya.
+
 ### Yang sebenarnya terbuka
 
 | Port | Milik | Fungsi |
@@ -50,8 +58,10 @@ milik Coolify. Semua berebut memori yang sama, tanpa batas container.
 | `8000/tcp` | Coolify | Panel admin: env, deploy, log, terminal, DNS, resource |
 | `6001:6002/tcp` | Coolify (Soketi) | Realtime/WebSocket notifikasi dan progress build |
 
-Keduanya terjangkau dari internet publik: `http://<IP>:8000/` mengembalikan 302
-ke login Coolify, `http://<IP>:6001/` mengembalikan 200.
+Pada audit sebelumnya keduanya terjangkau dari internet publik:
+`http://<IP>:8000/` mengembalikan 302 ke login Coolify,
+`http://<IP>:6001/` mengembalikan 200. Per 21 Des 2026 pernyataan itu
+tidak lagi berlaku (lihat status di atas).
 
 Panel lebih serius daripada port 22: SSH memberi shell ke satu mesin, panel
 memberi kendali seluruh deployment. Dari panel, penyerang bisa membaca
@@ -255,8 +265,10 @@ kegagalan. Kalau sertifikat toko tidak muncul, kembalikan `coolify.yaml` dari
 cadangan. Jangan mengedit `acme.json`; router yang kembali akan meminta ulang
 sertifikat dari `catchall`.
 
-Penghapusan router bukan perbaikan permanen. `coolify.yaml` digenerate ulang
-dari `instance_settings`, yang masih berisi `sslip.io`. Perbaikan permanen:
+Penghapusan router sendirian bukan perbaikan permanen, tetapi per 21 Des
+2026 `instance_settings.fqdn` sudah disetel NULL sehingga Coolify tidak
+lagi meregenerasi `coolify.yaml` dari `instance_settings`. Jalur hostname
+permanen berikut tetap butuh DNS:
 
 1. Buat record DNS di zona `atcell.my.id`:
 
@@ -272,9 +284,9 @@ dari `instance_settings`, yang masih berisi `sslip.io`. Perbaikan permanen:
 
 3. Daftarkan GitHub App kalau ingin `git push` ke `main` memicu deploy.
 
-Sampai langkah 1 dan 2 selesai, wildcard `sslip.io` tetap ada di internet dan
-tetap mengembalikan IP host; yang berubah hanya bahwa hostname itu tidak lagi
-menyajikan panel.
+Sampai DNS `coolify.atcell.my.id` dibuat, wildcard `sslip.io` tetap
+menerjemahkan IP host, tetapi hostname panel kini mengembalikan 503 dan
+tidak menyajikan panel (per 21 Des 2026).
 
 ## 2. Tidak ada batas resource di host 1,9 GiB
 
@@ -550,12 +562,12 @@ Bagian ini sengaja tidak berisi rekomendasi karena butuh keputusan manusia.
 
 ### 1. Apakah panel Coolify perlu dibatasi sama sekali
 
-Belum diputuskan. Panel terbuka memberi akses ke kunci production, tetapi
-membatasi ke IP sendiri berarti kehilangan panel setiap IP berubah, dan
-pemulihan hanya lewat SSH. Yang dibutuhkan sebelum memutuskan: apakah
-`COOLIFY_API_TOKEN` dan akses panel dipakai rutin dari lebih dari satu lokasi,
-dan apakah sudah ada jalur alternatif seperti WireGuard yang aktif. Tanpa
-jawaban itu, perintah bagian 1 sebaiknya tidak dijalankan.
+Per 21 Des 2026 panel sudah tidak terbuka ke internet: hostname `sslip.io`
+mengembalikan 503 karena `instance_settings.fqdn` sudah NULL, dan panel
+hanya lewat jaringan Docker atau SSH tunnel. Keputusan yang tersisa
+adalah DNS permanen `coolify.atcell.my.id` (belum ada). Perintah
+pembatasan di bagian 1 adalah catatan audit sebelumnya; jangan jalankan
+langkah yang membuka port panel lagi tanpa keputusan baru.
 
 ### 2. Apa yang sebenarnya diizinkan Tencent Cloud security group
 
@@ -569,11 +581,13 @@ lengkap.
 
 ### 3. Apakah restore test rantai backup pernah dijalankan
 
-Tidak ada bukti. `DEPLOYMENT-REDUNDANCY.md` mendeskripsikan target dan urutan,
-tetapi itu rencana, bukan bukti eksekusi. Yang dibutuhkan: tanggal restore test
-terakhir, target, dan hasil verifikasi skema wajib setelah `pg_restore`. Kalau
-tidak ada, anggap rantai backup belum terbukti dan jadwalkan restore test sebelum
-mempercayai backup untuk perubahan data yang merusak.
+Per 21 Des 2026 bukti lokal sudah ada: backup malam, restore drill, dan
+standby sync keluar 0 setelah skrip host disinkronkan ke `origin/main`.
+Yang masih belum terbukti adalah restore dari salinan off-site, karena
+backup off-site belum terkonfigurasi (tidak ada passphrase dan tidak ada
+tujuan upload). Untuk off-site, yang dibutuhkan tetap: tanggal restore
+terakhir dari salinan jauh, target bersih, dan hasil verifikasi skema
+wajib setelah `pg_restore`.
 
 ### 4. Aplikasi Coolify kedua yang mati tetapi masih listens webhook
 

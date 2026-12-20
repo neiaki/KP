@@ -69,8 +69,9 @@ Catatan keputusan yang masih terbuka:
 - Backup memakai jalur yang sudah ada (`scripts/backup*.sh` dengan
   dump custom format dan verifikasi TOC berisi `auth users` perlu
   disesuaikan karena skema `auth` GoTrue tidak lagi ikut) ditambah
-  bukti restore terjadwal dan salinan off-site yang sampai sekarang
-  masih terbuka di `docs/STATUS.md` item N7.
+  bukti restore terjadwal (per 21 Des 2026 restore drill lokal keluar 0)
+  dan salinan off-site yang sampai sekarang masih terbuka di
+  `docs/STATUS.md` item N7.
 
 ## Pengganti Auth
 
@@ -179,7 +180,9 @@ backup restore di VPS terbukti dari drill terjadwal.
 - VPS 2 GB yang sama sekarang sudah menjalankan panel, aplikasi,
   database pendamping, dan proxy. PostgreSQL tambahan harus diukur
   RAM dan disknya sebelum cutover, bukan diasumsikan muat.
-- Backup off-site dan bukti restore sampai kini masih terbuka (N7).
+- Backup off-site dan bukti restore off-site sampai kini masih terbuka
+  (N7). Bukti restore lokal dari drill terjadwal sudah ada per 21 Des
+  2026 (keluar 0).
   Memindahkan database ke VPS tanpa menutup N7 memindahkan failure
   domain, bukan menghilangkannya.
 - Tidak ada lagi dashboard terkelola, advisor, atau pooler terkelola:

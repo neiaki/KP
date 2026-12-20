@@ -121,6 +121,9 @@ Pemantauan error:
   `src/instrumentation-client.ts` dan kedua error boundary. DSN memang muncul
   di HTML; yang server-only adalah Sentry Auth Token.
 - `NEXT_PUBLIC_COMMIT_SHA` dan `VERCEL_GIT_COMMIT_SHA` hanya untuk tag release.
+- `SENTRY_AUTH_TOKEN` dipakai build untuk upload source map atau release.
+  Per 21 Des 2026 `SENTRY_DSN` production sudah terisi DSN nyata di Coolify
+  dan `SENTRY_AUTH_TOKEN` belum disetel.
 
 `NEXT_PUBLIC_*` disalin ke bundle saat build, jadi Coolify yang hanya menyetel
 environment runtime tidak akan mengirim DSN ke browser. `SENTRY_DSN` dibaca
@@ -192,7 +195,7 @@ bergantung pada objek dari file sebelumnya.
 | `20261211120000_harden_storage_folder_grants.sql` | Folder-scope policy `storage.objects` untuk bucket privat (tulis/hapus hanya folder profil sendiri; baca folder sendiri atau path yang terpasang di `photo_urls`), revoke EXECUTE fungsi trigger db_integrity dari peran browser, dan kode tiket/nomor invoice selalu digenerate kecuali pemanggil owner `postgres`; wajib diterapkan setelah `20261209130000` |
 | `20261211130000_app_role_atcell_app.sql` | Role aplikasi non-owner `atcell_app` (`BYPASSRLS`, hanya DML `public`, tanpa akses schema `auth`). Password sengaja tidak di berkas: setelah migration diterapkan, operator memasang password lewat Dashboard (Database > Roles), lalu mengganti user `DATABASE_URL` menjadi `atcell_app.<PROJECT-REF>` di platform. Jangan commit password ke repo mana pun |
 | `20261220120000_technician_rls_narrowing.sql` | Penyempitan SELECT RLS technician: transaksi/trade-in hanya admin/sales, unit hanya terkait tiket sendiri/belum ditugaskan, tiket hanya milik sendiri/belum ditugaskan, profil sesama technician. **Sudah diterapkan ke production** (terverifikasi read-only di `supabase_migrations.schema_migrations` production; perubahan terlihat di daftar tiket technician lewat PostgREST). Residu yang disengaja: `purchase_cost` unit terkait tiket masih terbaca technician via PostgREST (grant per tabel role bersama) |
-| `20261220130000_dummy_catalogue_per_brand.sql` | Katalog contoh per merek: produk `CONTOH - ...` nonaktif + unit `is_demo=true` ber-IMEI awalan sepuluh nol, hanya sebanyak kekurangan tiap merek (Apple/Samsung/Xiaomi/Oppo/Vivo) terhadap lima unit available asli; idempoten. **Belum diterapkan ke production**: jalankan lewat SQL Editor/`psql` sesuai header berkasnya. Unit contoh tidak tampil di `v_public_inventory`, ditolak POS, dan tidak masuk laporan; hanya terlihat berlabel Contoh di portal. Pembatalan: hapus unit ber-IMEI `0000000000%` lalu produk `CONTOH -%` (header berkas) |
+| `20261220130000_dummy_catalogue_per_brand.sql` | Katalog contoh per merek: produk `CONTOH - ...` nonaktif + unit `is_demo=true` ber-IMEI awalan sepuluh nol, hanya sebanyak kekurangan tiap merek (Apple/Samsung/Xiaomi/Oppo/Vivo) terhadap lima unit available asli; idempoten. **Sudah diterapkan ke production** (data contoh bertanda `CONTOH - ...` nonaktif dan unit `is_demo=true` ber-IMEI awalan sepuluh nol yang terotorisasi; terverifikasi per 21 Des 2026). Unit contoh tidak tampil di `v_public_inventory`, ditolak POS, dan tidak masuk laporan; hanya terlihat berlabel Contoh di portal. Pembatalan: hapus unit ber-IMEI `0000000000%` lalu produk `CONTOH -%` (header berkas) |
 | `20261221120000_technician_units_role_guard.sql` | Penjaga peran technician pada cabang EXISTS policy `units_staff`: hanya technician yang membaca unit tertaut tiketnya/belum ditugaskan, customer tidak ikut lewat cabang itu. **Sudah diterapkan ke production** (terverifikasi read-only di `supabase_migrations.schema_migrations` production; probe impersonasi customer/technician/sales tidak berubah). Diterapkan setelah `20261220120000_technician_rls_narrowing.sql` |
 
 `0001` aman dijalankan ulang. Versi lama `0001` memberi `EXECUTE` pada
@@ -498,10 +501,16 @@ Panel Coolify adalah kendali penuh host: environment, deploy, log, terminal
 container, DNS, dan resource. Panel harus tetap tertutup dari internet; alasan
 pengerasannya ada di `VPS-HARDENING.md`.
 
+Status per 21 Des 2026: panel tidak lagi terjangkau dari internet publik.
+Hostname `sslip.io` mengembalikan 503; akar masalahnya
+`instance_settings.fqdn` sudah disetel NULL sehingga Coolify tidak lagi
+meregenerasi router panel. Panel saat ini hanya lewat jaringan Docker atau
+SSH tunnel. `coolify.atcell.my.id` belum punya DNS.
+
 | Jalur | Perlu apa | Pakai kapan |
 |---|---|---|
 | SSH tunnel | Kredensial SSH | Harian. Tidak mengubah firewall. |
-| Pengecualian port 8000 | IP publik owner | Darurat bila tunnel tidak bisa dipakai. |
+| Pengecualian port 8000 | IP publik owner | Darurat bila tunnel tidak bisa dipakai. Per 21 Des 2026 jalur publik ini bukan jalan panel yang terverifikasi; yang terverifikasi hanya jaringan Docker dan SSH tunnel. |
 
 SSH tunnel, jalur utama:
 
@@ -545,7 +554,8 @@ Kalau panel tidak bisa diakses:
 | 403 atau logout terus | Sesi kedaluwarsa | Login ulang |
 
 Panel tidak memakai TLS. Kalau butuh URL permanen, jalurnya memberi hostname
-dengan TLS lewat `coolify-proxy` (Traefik), bukan membuka port.
+dengan TLS lewat `coolify-proxy` (Traefik), bukan membuka port (hostname
+`coolify.atcell.my.id` per 21 Des 2026 belum punya DNS).
 
 ## DNS dan session
 
@@ -580,7 +590,9 @@ MB, disk 10 GB, PostgreSQL private tanpa public port, `max_connections` dan
 
 Resource ini tidak boleh menjadi alasan mengganti Supabase production. Coolify,
 aplikasi, dan restore database berada di failure domain yang sama. Dump asli
-tetap disalin ke object storage off-site terenkripsi.
+dimaksudkan disalin ke object storage off-site terenkripsi, tetapi per
+21 Des 2026 off-site belum terkonfigurasi (tidak ada passphrase dan tidak
+ada tujuan upload), jadi salinan itu belum terkirim.
 
 Pembuatan resource: project At Cell → environment production → **New Resource →
 PostgreSQL**, nama `atcell-restore-local`, image PostgreSQL sama atau lebih baru
@@ -594,7 +606,8 @@ Urutan backup yang aman:
 2. Script memeriksa isi dump. Kalau `auth.users` tidak ada, dump tetap ditulis
    tetapi script keluar 70 dan cron mencatat `GAGAL`.
 3. Hitung checksum, enkripsi, kirim off-site (`bun run backup:offsite`, cron
-   harian).
+   harian). Langkah kirim ini hanya jalan bila passphrase dan tujuan upload
+   terisi; per 21 Des 2026 keduanya belum ada, jadi off-site belum terkirim.
 4. Cadangkan objek Storage dengan `bun run backup:storage`.
 5. Salin dump ke restore target saat jadwal restore test.
 6. Jalankan `scripts/restore-target-bootstrap.sql`.
@@ -633,6 +646,10 @@ Guard restore Storage:
 `bun run restore:storage-drill` memilih arsip terbaru, memeriksa sidecar, dan
 menjalankan mode verifikasi tanpa URL, key, atau database.
 
+Status per 21 Des 2026: tooling backup Storage sudah terpasang di host
+tetapi belum pernah jalan karena `STORAGE_*` dan passphrase belum disetel.
+Jangan anggap objek Storage sudah tercadangkan.
+
 ### Menyalakan backup off-site
 
 Backup harian hanya hidup di VPS yang sama dengan aplikasi; kegagalan VPS
@@ -641,7 +658,9 @@ belum diisi, cron mencatat `GAGAL` dan tidak ada byte yang terkirim.
 
 Keadaan awal: `/root/.atcell-offsite.env` belum ada, `rclone` belum terpasang,
 cron `/etc/cron.d/atcell-offsite` jalan 02.47 waktu host (Asia/Shanghai, 01.47
-WIB), setengah jam setelah backup 02.17.
+WIB), setengah jam setelah backup 02.17. Per 21 Des 2026 keadaan ini masih
+sama: tidak ada passphrase dan tidak ada tujuan upload, jadi backup
+off-site tetap belum terkonfigurasi.
 
 Bukti isi arsip (`pg_restore --list` + `TABLE DATA auth users`) dijalankan
 script tanpa menuntut `pg_restore` di PATH host: di host produksi tool itu
@@ -827,12 +846,19 @@ akhir: `v_public_inventory` tidak kosong, tabel wajib ada, tidak ada profil tanp
 Batas failure domain: standby melindungi dari kerusakan data, migration salah,
 atau `drop` tak sengaja, dan memperpendek RTO. Ia tidak melindungi dari kehilangan
 VPS, akun Supabase yang dikompromikan, atau ransomware di host yang sama.
-`scripts/backup-offsite.sh` menutup celah itu dengan salinan terenkripsi
-off-host: checksum, `pg_restore --list`, pastikan memuat `auth.users`, enkripsi
-AES-256-CBC PBKDF2, lalu kirim ke rclone atau HTTP PUT. Exit 0 berarti salinan
-terkirim.
+`scripts/backup-offsite.sh` menutup celah itu bila passphrase dan tujuan
+upload terisi: salinan terenkripsi off-host dengan checksum,
+`pg_restore --list`, pastikan memuat `auth.users`, enkripsi AES-256-CBC
+PBKDF2, lalu kirim ke rclone atau HTTP PUT. Exit 0 berarti salinan
+terkirim. Per 21 Des 2026 passphrase dan tujuan upload belum ada, jadi
+celah kegagalan host yang sama masih terbuka untuk off-site.
 
 ### Backup otomatis di VPS
+
+Per 21 Des 2026 skrip backup/restore/storage di host sudah disinkronkan ke
+`origin/main` dan backup malam, restore drill, serta standby sync keluar 0.
+Sinkronisasi ini snapshot pada tanggal itu dan bisa drift lagi; periksa
+ulang isi host sebelum mengandalkan.
 
 `scripts/backup-postgres.sh` dijadwalkan cron:
 
@@ -895,6 +921,8 @@ TELEGRAM_CHAT_ID=
 ```
 
 Tanpa keduanya, pencatatan tetap jalan; hanya pesan ke telepon yang hilang.
+Per 21 Des 2026 kedua variabel itu kosong di host, jadi notifikasi
+Telegram inert sampai keduanya diisi.
 `TELEGRAM_CHAT_ID` adalah id chat, bukan nama akun. Jangan tulis nilainya di repo.
 
 Jangan menyimpan password, token, atau checksum dump sensitif di repository.
@@ -934,7 +962,8 @@ koneksi direct.
 hanya backend client yang menunggu `ClientRead` dengan transaksi terbuka lebih
 tua dari `REAPER_MAX_AGE_MIN` menit (bawaan 5), mencatat ke
 `/var/log/atcell-db-reaper.log` dan syslog (`tag atcell-db-reaper`), lalu
-memberi tahu Telegram memakai `/root/.atcell-watchdog.env`. Ambang 5 menit
+memberi tahu Telegram memakai `/root/.atcell-watchdog.env` (per 21 Des 2026
+notifikasi itu inert karena kedua variabel Telegram kosong). Ambang 5 menit
 dipakai karena transaksi aplikasi tidak pernah menunggu input pengguna; ambang
 30 menit yang lama terlalu lambat, pool sudah penuh sebelum kandidat matang.
 

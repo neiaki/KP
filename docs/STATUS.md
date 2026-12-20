@@ -1,6 +1,6 @@
 # Status, Backlog, dan Keputusan Owner
 
-Diperbarui: 20 Desember 2026
+Diperbarui: 21 Desember 2026
 
 Dokumen ini satu-satunya sumber status pekerjaan yang masih terbuka. Riwayat
 rilis dan catatan yang sudah selesai ada di Git history, bukan dipertahankan di
@@ -12,8 +12,8 @@ sini.
   `main` di `0a3b31a`. `Z-file/folder sensitif/LAPORAN/` tetap lokal dan
   tidak dilacak Git.
 - `Dockerfile.coolify` kini dipin ke image
-  `sha-dde7dfb0005cfc473bc709e6b89aca5a36f8cbae` (ditetapkan oleh
-  commit `1e2ac7f`). Perubahan pin menyiapkan rollout, tetapi belum
+  `sha-de50bc47fb6b486d6f8bc69bbe5e9308050da0c2` (ditetapkan oleh
+  commit `2930e51`). Perubahan pin menyiapkan rollout, tetapi belum
   membuktikan deployment Coolify production sudah diperbarui.
 - Jangan menganggap perubahan lokal sudah masuk remote sebelum
   `git status --short --branch` diperiksa.
@@ -135,17 +135,17 @@ sini.
 | N3 | E2E Playwright tiga kali hijau | Paket Playwright tidak terpasang, tidak ada backend live. Butuh Supabase/PostgreSQL lokal sekali pakai |
 | N4 | Audit dependensi lanjutan | `@sentry/nextjs` 11.11.0 menutup advisory `glob`; `typescript-eslint` transitive diperbarui 8.71.2 → 8.73.0 melalui rentang kompatibel dan menutup advisory `minimatch`. `bun audit --production` bersih. Audit penuh kini hanya melaporkan `esbuild@0.18.20` moderat melalui loader deprecated milik `drizzle-kit@0.31.11`; versi aman `esbuild` lain juga ada di graph. Hindari override lintas major; tinjau lagi saat upstream Drizzle menghapus loader tersebut |
 | N5 | Update dependensi tertunda | `next`/`eslint-config-next` 16.5.3, Sentry 11.28.0, postgres 4.3.0, supabase-js 2.120.1 (Des 2026, gates penuh hijau). PR Dependabot #125 (`google/osv-scanner-action` 2.7.0), #126 (`next`/`eslint-config-next` 16.5.3), dan #127 (`ai` 7.0.142) sudah merged ke `main` dengan check `verify` dan `security` hijau; branch head dependabot masing-masing sudah terhapus (remote hanya `main`). Runtime CI/Docker Node 24 + Bun 1.5.0; server tetap Node (test runner node:test), Bun tetap package manager/task runner. Sengaja tidak naik: eslint 10 dan TypeScript 7 (major), `ai` tetap 7.0.142 (dev, khusus contoh). Kandidat lain tetap ditunda bila butuh major atau belum cukup matang |
-| N6 | Branch protection `main` | Aktif, diperiksa dan disetel ulang 20 Des 2026: `strict=true` atas konteks `verify`, `security`, `database-tests`; wajib PR dengan `required_approving_review_count=0`, `dismiss_stale_reviews=true`, `require_code_owner_reviews=false`; `required_conversation_resolution=true`; force-push dan penghapusan branch dilarang; `enforce_admins=false` agar maintainer solo tidak terkunci (admin tetap bisa bypass jalur perlindungan bila mendesak, tetapi alur normal tetap lewat PR dan required check) |
-| N15 | Insiden 503 pooler `ClientRead` macet (16 Nov dan 2 Des 2026) | 16 Nov: 16 backend diterminasi + restart. 2 Des: 15 backend berumur 2 hari 6 jam; pool transaction penuh sehingga reaper terjadwal gagal konek lewat 6543 dan situs 503 selama 53,9 jam. Pulih dengan terminasi lewat mode session 5432 + restart container. Reaper diperbaiki: coba `REAPER_DATABASE_URL`, mode session 5432, lalu 6543; hitung+terminasi dalam satu koneksi; ambang 5 menit; dipasang ulang di host. Healthcheck Coolify sudah `/api/health/live`. Image `sha-74ef73c` sudah jalan sejak 3 Des 2026 (pin `0ada80c`), memuat `getPoolStats`, security headers, dan `maxDuration`. Panduan: `docs/operasional/INCIDENT-503-POOLER.md`. Sisa: pasang ulang skrip watchdog hasil perbaikan token Telegram ke host (token Telegram kini lewat stdin `curl --config -`, tidak lagi menjadi argumen proses/argv; commit `412eb06`, regresi di `tests/watchdog-durability.test.ts`); verifikasi deployment di VPS berada di workstream terpisah dan tidak diklaim selesai di dokumen ini |
+| N6 | Branch protection `main` | Aktif, diperiksa ulang 21 Des 2026: `strict=true` atas konteks `verify`, `security`, `database-tests`; wajib PR dengan `required_approving_review_count=0`, `dismiss_stale_reviews=true`, `require_code_owner_reviews=false`; `required_conversation_resolution=true`; force-push dan penghapusan branch dilarang; `enforce_admins=false` agar maintainer solo tidak terkunci (admin tetap bisa bypass jalur perlindungan bila mendesak, tetapi alur normal tetap lewat PR dan required check); per 21 Des 2026 remote hanya `main` dan PR terbuka nol |
+| N15 | Insiden 503 pooler `ClientRead` macet (16 Nov dan 2 Des 2026) | 16 Nov: 16 backend diterminasi + restart. 2 Des: 15 backend berumur 2 hari 6 jam; pool transaction penuh sehingga reaper terjadwal gagal konek lewat 6543 dan situs 503 selama 53,9 jam. Pulih dengan terminasi lewat mode session 5432 + restart container. Reaper diperbaiki: coba `REAPER_DATABASE_URL`, mode session 5432, lalu 6543; hitung+terminasi dalam satu koneksi; ambang 5 menit; dipasang ulang di host. Healthcheck Coolify sudah `/api/health/live`. Image `sha-74ef73c` sudah jalan sejak 3 Des 2026 (pin `0ada80c`), memuat `getPoolStats`, security headers, dan `maxDuration`. Panduan: `docs/operasional/INCIDENT-503-POOLER.md`. Sisa: pasang ulang skrip watchdog hasil perbaikan token Telegram ke host (token Telegram kini lewat stdin `curl --config -`, tidak lagi menjadi argumen proses/argv; commit `412eb06`, regresi di `tests/watchdog-durability.test.ts`); verifikasi deployment di VPS berada di workstream terpisah dan tidak diklaim selesai di dokumen ini. Per 21 Des 2026 `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` di `/root/.atcell-watchdog.env` keduanya kosong, jadi notifikasi watchdog inert |
 | N16 | Error produksi Sentry `KP-1` (`57014` dari `GET /api/health/ready`) | Selesai 2 Des 2026: `postgres` dinaikkan ke 4.1.1 (pin eksak) dan `max_pipeline: 1` + `query_timeout: 15` ditambahkan di `src/db/client.ts`. Driver 4.x memuat tipe di pool, jadi `fetchArrayTypes()` tidak lagi menjadi unhandled rejection saat `statement_timeout` 8 detik terpicu. Gate penuh lulus (887 test, tsc, lint, build). `text[]` pada `getPublicInventory` tetap terbaca sebagai array tanpa normalisasi manual |
-| N7 | Backup off-site dan backup objek Storage | Blocker kode `pg_restore` di sisi off-site sudah diperbaiki (`scripts/backup-offsite.sh`: bila host tanpa `pg_restore`, bukti isi arsip dijalankan di container `postgres:17-alpine` dengan mount read-only, enkripsi tetap di host; regresi di `tests/backup-offsite.test.ts`). Sisa tetap milik owner: passphrase file, `rclone`/endpoint upload, pasang ulang wrapper di VPS, dan bukti restore. Lihat `operasional/DEPLOYMENT-REDUNDANCY.md` |
+| N7 | Backup off-site dan backup objek Storage | Blocker kode `pg_restore` di sisi off-site sudah diperbaiki (`scripts/backup-offsite.sh`: bila host tanpa `pg_restore`, bukti isi arsip dijalankan di container `postgres:17-alpine` dengan mount read-only, enkripsi tetap di host; regresi di `tests/backup-offsite.test.ts`). Per 21 Des 2026 skrip backup/restore/storage di host sudah disinkronkan ke `origin/main` dan backup malam, restore drill, serta standby sync keluar 0 (sinkronisasi ini bisa drift lagi, periksa ulang sebelum mengandalkan). Backup off-site tetap belum terkonfigurasi: tidak ada passphrase dan tidak ada tujuan upload. Tooling backup Storage sudah terpasang tetapi belum pernah jalan karena `STORAGE_*` dan passphrase belum disetel. Sisa tetap milik owner: passphrase file, `rclone`/endpoint upload, dan bukti restore off-site. Lihat `operasional/DEPLOYMENT-REDUNDANCY.md` |
 | N8 | Isolasi preview Vercel dari database production | Selesai 2 Des 2026: `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` kini hanya menargetkan environment production. Preview memakai mode demo lokal, jadi tidak bisa lagi memenuhi pool production. Preview yang butuh data nyata harus memakai project Supabase terpisah |
 | N9 | Pastikan proxy menimpa `X-Forwarded-Host` | Terverifikasi dari config VPS 20 Des 2026: tidak ada flag `forwardedHeaders` (`insecure`/`trustedIPs`) di `/data/coolify/proxy/docker-compose.yml`, `dynamic/*.yaml`, maupun label Traefik container KP; satu-satunya `insecure` adalah `--api.insecure=false` (API dashboard). Default Traefik v3.6 (`insecure=false`, `trustedIPs` kosong) membersihkan lalu menulis ulang `X-Forwarded-Host` dan `X-Forwarded-For` dari koneksi dan Host asli. Belum diuji echo empiris; set flag eksplisit bila proxy disentuh owner |
 | N10 | Keputusan exclusion angka lab Lighthouse | Menunggu owner; angka jaringan nyata sudah baik |
 | N12 | Arsipkan atau koreksi `docs/3.4 Perancangan Database At Cell.docx` | Diperiksa ulang: berkas lokal tersebut sudah tidak ada di working tree. Bila muncul lagi, berkas tetap gitignored lewat aturan `/docs/*.docx` di `.gitignore` dan tidak ikut repo. Perancangan database sudah tercakup di `src/db/schema.ts`, `supabase/migrations/`, dan `docs/operasional/DB-INTEGRITY.md` |
 | N13 | Perbaiki urutan `lower()` dan `regexp_replace` di `handle_new_user` | Migrasi `20261122101041_fix_handle_new_user_lower_order.sql` memperbaiki trigger dan fallback format username; tercatat terapan di production per `supabase/migrations-ledger.snapshot:61`. Verifikasi lokal 20 Des 2026 (container PostgreSQL sekali pakai): 7 kasus trigger lolos (email/username huruf besar menjadi huruf kecil, fallback UUID untuk nama pendek/kosong dan konflik username, konflik ganda menaikkan `USERNAME_FALLBACK_CONFLICT`). Tidak mengubah username akun lama otomatis; sisa hanya verifikasi staging bila owner mau |
 | N14 | Validasi lead rate limit `cred-user` | Terverifikasi dari observasi VPS 20 Des 2026: tepat 1 container KP (`:0ada80c`, healthy) dengan 1 proses `next-server`, jadi asumsi limiter in-memory satu proses berlaku saat ini; `forwardedHeaders` tidak di-set sehingga default Traefik (lihat N9) berlaku dan aplikasi mengambil entri terakhir XFF; tidak ada WAF atau edge throttle, limiter aplikasi adalah satu-satunya lapisan. Pin image tertinggal: isi `74ef73c` (2 Des 2026, `next-server` v16.4.6) vs HEAD lokal `08488f1` (20 Des 2026), 525 commit HEAD tak terjangkau dari pin `0ada80c` (merge-base `db62df7`, bukan ancestor linear). Tinjau ulang bila replika ditambah |
-| N17 | Sisa audit council (tstack) dan security-audit run-4 (Des 2026) | Council 3 putaran selesai dan diperbaiki (race admin terakhir, snapshot joiner, dbBatch, double-submit, Turnstile fail-open template, tracking server-prop, tema cookie). Security-audit run-4 selesai di `~/security-audit-skill/KP/run-4/` (40 unit, 0 confirmed source-only, 13 needs_validation, 1 rejected): fix source sudah diterapkan untuk guard host shell (userinfo), scrub breadcrumb telemetri, re-assert caller admin dalam transaksi, normalisasi path proxy, deadline antrean dbBatch, dekode penuh upload, dan pin SHA action Docker+CI. Ditunda sebagai tindakan owner/staging: (1) migrasi RLS technician (policy `is_staff()` masih membuka baca finansial via PostgREST langsung; perlu desain + uji staging N1); (2) pencabutan sesi pasca-reset sandi pelanggan sudah best-effort memanggil endpoint admin logout per-user (auth-js 2.118 tidak mengeksposnya), verifikasi perilaku di staging masih tersisa; (3) captcha Supabase Auth di dashboard untuk menutup grant GoTrue langsung; (4) aktivasi `atcell_app` + verifikasi `current_user` di production; (5) validasi intent launcher Android SELESAI: override `getUrlForIntent` membatasi intent data ke hostName TWA, terverifikasi di emulator (intent host asing ditolak, host resmi diterima); (6) pisah `StoreProvider` penuh untuk rute publik non-interaktif (ukur bundle dulu); (7) pin digest base image Dockerfile SAAT INI SELESAI untuk node:24-bookworm-slim dan oven/bun:1.5.0 (digest manifest list, terverifikasi docker build lokal); (8) `global-not-found` sengaja tetap statis tanpa cookie tema. Migrasi RLS technician `20261220120000` sudah disiapkan dan terverifikasi di PostgreSQL lokal, menunggu uji staging sebelum diterapkan ke production |
+| N17 | Sisa audit council (tstack) dan security-audit run-4 (Des 2026) | Council 3 putaran selesai dan diperbaiki (race admin terakhir, snapshot joiner, dbBatch, double-submit, Turnstile fail-open template, tracking server-prop, tema cookie). Security-audit run-4 selesai di `~/security-audit-skill/KP/run-4/` (40 unit, 0 confirmed source-only, 13 needs_validation, 1 rejected): fix source sudah diterapkan untuk guard host shell (userinfo), scrub breadcrumb telemetri, re-assert caller admin dalam transaksi, normalisasi path proxy, deadline antrean dbBatch, dekode penuh upload, dan pin SHA action Docker+CI. Ditunda sebagai tindakan owner/staging: (1) migrasi RLS technician sudah diterapkan ke production (lihat akhir baris ini); (2) pencabutan sesi pasca-reset sandi pelanggan sudah best-effort memanggil endpoint admin logout per-user (auth-js 2.118 tidak mengeksposnya), verifikasi perilaku di staging masih tersisa; (3) captcha Supabase Auth di dashboard untuk menutup grant GoTrue langsung; (4) aktivasi `atcell_app` + verifikasi `current_user` di production; (5) validasi intent launcher Android SELESAI: override `getUrlForIntent` membatasi intent data ke hostName TWA, terverifikasi di emulator (intent host asing ditolak, host resmi diterima); (6) pisah `StoreProvider` penuh untuk rute publik non-interaktif (ukur bundle dulu); (7) pin digest base image Dockerfile SAAT INI SELESAI untuk node:24-bookworm-slim dan oven/bun:1.5.0 (digest manifest list, terverifikasi docker build lokal); (8) `global-not-found` sengaja tetap statis tanpa cookie tema. Migrasi RLS technician `20261220120000_technician_rls_narrowing` dan penjaga `20261221120000_technician_units_role_guard` (PR #180) sudah diterapkan ke production per 21 Des 2026 |
 
 - Draf migrasi dari Supabase ke PostgreSQL dan storage di VPS disiapkan
   di `docs/operasional/MIGRASI-POSTGRES-VPS.md` dan sudah dinilai tujuh
@@ -252,24 +252,31 @@ Catatan: opsi B (`fetch_types: false`) tidak dipakai karena `text[]` pada
 
 ## 4. Tindakan owner di luar kode
 
-1. Sentry: ganti `SENTRY_DSN` di `~/.secrets` dengan DSN asli. Nilai sekarang
-   `sntryu_...`, itu auth token. Simpan token terpisah sebagai
-   `SENTRY_AUTH_TOKEN`. OAuth MCP Sentry kedaluwarsa 15 Nov 2026 (access token
+1. Sentry: `SENTRY_DSN` production sudah terisi DSN nyata di Coolify
+   (terverifikasi 21 Des 2026). `SENTRY_AUTH_TOKEN` belum disetel; isi
+   bila perlu upload source map atau release. OAuth MCP Sentry kedaluwarsa 15 Nov 2026 (access token
    401, refresh `invalid_grant`), jadi jalankan `opencode mcp auth sentry` dari
    terminal yang bisa membuka browser. Scope yang diminta mencakup tulis
    (`project:write team:write event:write alerts:write`); jangan setujui kalau
    hanya butuh baca. Tanpa OAuth, issue yang punya share ID masih bisa dibaca
    read-only lewat
    `https://sentry.io/api/0/organizations/personal-x1b/shared/issues/<share_id>/`.
-2. Backup off-site: pasang `scripts/backup-offsite.sh` versi repo terbaru ke
-   `/opt/atcell/scripts/` dan pastikan `docker` terjangkau PATH cron wrapper
-   (verifikasi isi arsip berjalan di container `postgres:17-alpine`; lihat
-   `operasional/DEPLOYMENT-REDUNDANCY.md`), buat passphrase, pasang `rclone`
-   atau endpoint HTTP PUT, jalankan `atcell-offsite` manual, lalu buktikan restore.
-3. Isi `STORAGE_*` di environment aplikasi dan jalankan
-   `restore:storage-drill` satu kali.
-4. Buat DNS `coolify.atcell.my.id`. Selama belum ada, panel hanya lewat SSH
-   tunnel.
+2. Backup off-site: per 21 Des 2026 skrip backup/restore/storage di host
+   sudah disinkronkan ke `origin/main` dan backup malam, restore drill,
+   serta standby sync keluar 0 (bisa drift lagi, periksa ulang). Off-site
+   tetap belum terkonfigurasi: buat passphrase, pasang `rclone` atau
+   endpoint HTTP PUT, jalankan `atcell-offsite` manual, lalu buktikan
+   restore dari salinan off-site. Pastikan `docker` terjangkau PATH cron
+   wrapper (verifikasi isi arsip berjalan di container
+   `postgres:17-alpine`; lihat `operasional/DEPLOYMENT-REDUNDANCY.md`).
+3. Tooling backup Storage sudah terpasang di host tetapi belum pernah
+   jalan karena `STORAGE_*` dan passphrase belum disetel (per 21 Des
+   2026). Isi `STORAGE_*` di environment aplikasi, buat passphrase,
+   jalankan backup Storage, lalu `restore:storage-drill` satu kali.
+4. Buat DNS `coolify.atcell.my.id` (per 21 Des 2026 belum ada). Panel
+   publik lewat hostname `sslip.io` mengembalikan 503 karena
+   `instance_settings.fqdn` sudah NULL; panel saat ini hanya lewat
+   jaringan Docker atau SSH tunnel.
 5. Arahkan preview Vercel ke project Supabase terpisah, lalu cabut
    `DATABASE_URL` dan `SUPABASE_SECRET_KEY` production dari preview.
 6. Selesai diverifikasi dari config 20 Des 2026 (lihat N9/N14): Traefik
@@ -287,6 +294,10 @@ Angka per 24 Oktober 2026, bukan tebakan:
 - Katalog berisi 25 produk aktif, 5 model per merek.
 - Stok tersedia 7 unit asli dari 10 unit asli. 4 unit demo bertanda `is_demo`
   tidak dihitung.
+- Angka demo di atas adalah potret 24 Okt 2026 dan belum mencakup unit
+  contoh `is_demo=true` dari migrasi katalog contoh yang sudah diterapkan
+  ke production. Unit contoh tidak tampil di etalase publik; hitung ulang
+  jumlah demo sebelum angka ini dipakai untuk keputusan.
 - `v_public_inventory` memuat 7 baris dari 25 model. Menambah unit, bukan
   menambah baris katalog, adalah cara memperluas etalase.
 - Oppo Reno 12 Pro 5G dan Samsung Galaxy S24 masih memakai fallback logo.
