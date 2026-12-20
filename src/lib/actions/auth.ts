@@ -110,7 +110,13 @@ export async function signInWithUsername(
 
   const parsed = usernameSchema.safeParse(username);
   if (!parsed.success) return fail("Username atau kata sandi tidak valid.");
-  if (password.length < 8) return fail("Username atau kata sandi tidak valid.");
+  // Payload Server Action bisa menyimpang tipenya (password null/objek dari
+  // pemanggilan langsung), jadi bentuk diperiksa sebelum .length dibaca:
+  // nilai bukan string berakhir sebagai kegagalan generik yang sama, bukan
+  // TypeError tanpa penanganan.
+  if (typeof password !== "string" || password.length < 8) {
+    return fail("Username atau kata sandi tidak valid.");
+  }
 
   const admin = createAdminClient();
   const { data: row, error: lookupError } = await admin
@@ -214,9 +220,12 @@ export async function signUpCustomer(input: {
   // Pemeriksa manusia dipotong paling awal bila secret Cloudflare
   // terpasang, sama seperti login: endpoint publik ini tidak boleh bisa
   // dipakai membuat akun pelanggan massal oleh skrip.
-  const turnstile = await verifyTurnstileToken(input.turnstileToken);
+  const turnstile = await verifyTurnstileToken(input?.turnstileToken);
   if (!turnstile.ok) return fail(turnstile.error);
-  const throttled = await throttleCredential(input.email);
+  // Input bisa null/undefined dari pemanggilan Server Action langsung.
+  // Email kandidat untuk throttle dibaca aman supaya bentuk menyimpang itu
+  // tetap berakhir di safeParse di bawah, bukan TypeError pada akses properti.
+  const throttled = await throttleCredential(input?.email ?? "");
   if (throttled) return fail(throttled);
   const parsed = customerSignUpSchema.safeParse(input);
   if (!parsed.success) return fail(pesanValidasiDariIssues(parsed.error.issues));

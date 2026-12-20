@@ -89,7 +89,17 @@ export async function getPortalSnapshot(): Promise<ActionResult<PortalSnapshotRe
   const publicSnapshotPromise =
     guard.profile.role === "customer"
       ? loadAdditionalSource(
-          () => getPublicSnapshot(),
+          () => {
+            // Sama seperti pengaturan di atas: entri cache yang masih segar
+            // dipakai tanpa memotong kuota baca publik. Kuota publik itu
+            // berbagi bucket per IP dengan etalase, jadi IP toko yang ramai
+            // bisa habis kuotanya dari browsing publik dan snapshot portal
+            // pelanggan ikut gagal padahal salinannya masih segar di proses.
+            // Cache miss tetap lewat getPublicSnapshot() seperti semula.
+            const cached = getCachedPublicSnapshot();
+            if (cached) return Promise.resolve(ok(cached));
+            return getPublicSnapshot();
+          },
           "Data portal belum bisa dimuat. Periksa koneksi lalu muat ulang halaman."
         )
       : null;
