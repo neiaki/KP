@@ -51,6 +51,7 @@ TURNSTILE_SECRET_KEY=
 # Batas koneksi dan query database.
 STATEMENT_TIMEOUT_MS=8000
 DB_POOL_MAX=12
+DB_BATCH_QUEUE_WAIT_MS=
 
 # Pemantauan error. NEXT_PUBLIC_* wajib ada saat build image.
 SENTRY_DSN=
@@ -107,6 +108,10 @@ Opsional, kosong berarti fitur tertentu mati:
 - `DB_POOL_MAX` (bawaan 12, rentang 1 sampai 50). Lima terlalu kecil: satu
   render berat memakai lima sampai tujuh query, dan pernah membuat container
   unhealthy lalu 503 sekitar 90 detik.
+- `DB_BATCH_QUEUE_WAIT_MS` (bawaan mengikuti deadline langkah batch, dijepit
+  100 sampai 60000) dibaca `src/db/client.ts`. Hanya berlaku pada jalur antrean
+  pool satu koneksi: batch yang sudah terlalu lama menunggu giliran ditolak
+  dengan jelas alih-alih menggantung sampai batch depannya selesai.
 
 Pemantauan error:
 

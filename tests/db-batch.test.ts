@@ -15,12 +15,12 @@ import { readFile } from "node:fs/promises";
  * tidak bocor ke test lain.
  */
 process.env.DB_POOL_MAX = "1";
+process.env.DB_BATCH_QUEUE_WAIT_MS = "100";
 delete process.env.VERCEL;
 
 const clientUrl = new URL("../src/db/client.ts", import.meta.url);
-const { dbBatch, POOL_EFEKTIF, dbBatchStep, DB_BATCH_STEP_TIMEOUT_MS } = await import(
-  clientUrl.href
-);
+const { dbBatch, POOL_EFEKTIF, dbBatchStep, DB_BATCH_STEP_TIMEOUT_MS, DB_BATCH_QUEUE_WAIT_MS } =
+  await import(clientUrl.href);
 
 test("satu koneksi membuat dbBatch berjalan berurutan", async () => {
   assert.equal(POOL_EFEKTIF, 1, "test ini memakai DB_POOL_MAX=1");
@@ -103,6 +103,35 @@ test("langkah yang menggantung ditolak, bukan dibiarkan mengunci antrean", async
 
   // Setelah langkahnya ditolak, antrean harus tetap bisa dipakai.
   assert.deepEqual(await dbBatch([async () => "setelah timeout"]), ["setelah timeout"]);
+});
+
+test("batch yang antre melewati batas tunggu ditolak, antrean tetap hidup", async () => {
+  // Deadline langkah hanya bekerja setelah batch mulai berjalan. Batch yang
+  // berdiri di belakang batch yang macet wajib ditolak setelah batas tunggu
+  // dan tidak boleh ikut berjalan nanti ketika gilirannya tiba.
+  assert.equal(DB_BATCH_QUEUE_WAIT_MS, 100, "test ini memakai batas antrean 100 ms dari env");
+  let lepas: () => void = () => {};
+  const gerbang = new Promise<void>((selesai) => {
+    lepas = selesai;
+  });
+  const jagaLoop = setInterval(() => {}, 20);
+  try {
+    const pertama = dbBatch([
+      async () => {
+        await gerbang;
+        return "pertama";
+      },
+    ]);
+    const kedua = dbBatch([async () => "kedua"]);
+    await assert.rejects(kedua, /batas tunggu 100 ms/);
+    lepas();
+    assert.deepEqual(await pertama, ["pertama"]);
+    // Batch ketiga membuktikan antrean tidak teracuni oleh penolakan kedua.
+    assert.deepEqual(await dbBatch([async () => "ketiga"]), ["ketiga"]);
+  } finally {
+    lepas();
+    clearInterval(jagaLoop);
+  }
 });
 
 test("dbBatch menolak pemanggilan di dalam dirinya sendiri", async () => {

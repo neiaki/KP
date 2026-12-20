@@ -240,6 +240,24 @@ export const DB_BATCH_STEP_TIMEOUT_MS =
   STATEMENT_TIMEOUT_MS + 2_000 > 10_000 ? STATEMENT_TIMEOUT_MS + 2_000 : 10_000;
 
 /**
+ * Batas waktu MENUNGGU antrean pada jalur pool satu koneksi.
+ *
+ * Deadline langkah di atas hanya mulai bekerja setelah batch sendiri mulai
+ * berjalan. Pada jalur antreanPool, batch yang berdiri di belakang batch
+ * yang macet tidak punya batas apa pun: ia menggantung sampai batch depan
+ * selesai atau dibatalkan langkahnya, dan closure-nya tertahan di rantai
+ * promise selama itu. Batas tunggu ini menolak batch yang sudah terlalu
+ * lama antre (dan membatalkan pelaksanaannya nanti), supaya request
+ * gagal dengan jelas alih-alih menggantung. Bawaan mengikuti deadline
+ * langkah; env DB_BATCH_QUEUE_WAIT_MS menimpanya dengan jepit 100..60000.
+ */
+export const DB_BATCH_QUEUE_WAIT_MS = (() => {
+  const mentah = Number(process.env.DB_BATCH_QUEUE_WAIT_MS);
+  if (!Number.isInteger(mentah) || mentah < 100) return DB_BATCH_STEP_TIMEOUT_MS;
+  return mentah > 60_000 ? 60_000 : mentah;
+})();
+
+/**
  * Ekspor untuk test-nya sendiri, seperti withConnectionGuard di bawah.
  */
 export async function dbBatchStep<T>(
@@ -300,7 +318,34 @@ export async function dbBatch<T extends readonly unknown[]>(
   // onRejected menjalankan hal yang sama dengan onFulfilled: antrean harus
   // jalan lagi meski batch sebelumnya gagal, kalau tidak satu galat akan
   // membekukan semua batch berikutnya di instance itu.
-  const lanjut = antreanPool.then(berurutan, berurutan) as Promise<{
+  // Batas tunggu antrean: bila batch ini belum mulai berjalan setelah
+  // DB_BATCH_QUEUE_WAIT_MS, ia ditolak dan flag batal mencegah
+  // pelaksanaannya ketika gilirannya tiba. Rantai antrean tetap memakai
+  // penyelesaian balapan, jadi batch berikutnya tidak ikut macet.
+  let batal = false;
+  let timerAntre: ReturnType<typeof setTimeout> | undefined;
+  const batasAntre = new Promise<never>((_selesai, tolak) => {
+    timerAntre = setTimeout(() => {
+      batal = true;
+      tolak(
+        new Error(
+          `Antrean dbBatch melewati batas tunggu ${DB_BATCH_QUEUE_WAIT_MS} ms`
+        )
+      );
+    }, DB_BATCH_QUEUE_WAIT_MS);
+    timerAntre.unref?.();
+  });
+  const jalanSetelahAntre = () => {
+    if (batal) throw new Error("dbBatch dibatalkan saat menunggu antrean");
+    // Batas ini hanya untuk waktu TUNGGU: begitu eksekusi dimulai, deadline
+    // langkah dbBatchStep yang berlaku, bukan batas antrean.
+    if (timerAntre) clearTimeout(timerAntre);
+    return berurutan();
+  };
+  const jalan = antreanPool.then(jalanSetelahAntre, jalanSetelahAntre);
+  const lanjut = Promise.race([jalan, batasAntre]).finally(() => {
+    if (timerAntre) clearTimeout(timerAntre);
+  }) as Promise<{
     -readonly [K in keyof T]: Awaited<T[K]>;
   }>;
   antreanPool = lanjut.then(
