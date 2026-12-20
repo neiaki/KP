@@ -24,15 +24,9 @@ export function PublicFooter({
 
   const cleanWa = cleanWaNumber(storeSettings.whatsapp_number);
 
-  /* Tiap tautan adalah target sentuh penuh 44px di semua viewport
-     (min-h-11 + items-center + py-1); daftar footer memang memanjang
-     oleh satu baris target, dan itu diterima apa adanya. */
-  const linkClass = "inline-flex min-h-11 items-center py-1 text-muted transition-colors duration-200 hover:text-ink hover:underline hover:decoration-accent underline-offset-4";
-  // Judul kolom footer adalah teks penjelas, bukan heading dokumen:
-  // halaman publik sudah punya h1/h2 sendiri, jadi h2 14px di footer
-  // hanya mengotori outline heading. Kelasnya sama persis supaya
-  // tampilannya tidak berubah; kelompok tautan dibungkus nav
-  // beraria-label sama dengan teks judulnya.
+  /* py-1 memberi tinggi sentuh ~32px tanpa mengubah jarak antar baris
+     (space-y-2 tetap di ul, jadi daftar tidak melar). */
+  const linkClass = "inline-block py-1 text-muted transition-colors hover:text-ink";
   const headingClass = "text-sm font-extrabold text-ink";
 
   /* Ikon merek simpleicons hanya tersedia sebagai gambar raster warna
@@ -80,10 +74,9 @@ export function PublicFooter({
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-5">
           <div className="space-y-3">
-            <p className={headingClass}>
+            <h2 className={headingClass}>
               {locale === "en" ? "Shop" : "Belanja"}
-            </p>
-            <nav aria-label={locale === "en" ? "Shop" : "Belanja"}>
+            </h2>
             <ul className="space-y-2 text-[13px] font-medium">
               <li>
                 <Link href={`/${locale}/catalog?cond=new`} className={linkClass}>
@@ -106,14 +99,12 @@ export function PublicFooter({
                 </Link>
               </li>
             </ul>
-            </nav>
           </div>
 
           <div className="space-y-3">
-            <p className={headingClass}>
+            <h2 className={headingClass}>
               {locale === "en" ? "Help" : "Bantuan"}
-            </p>
-            <nav aria-label={locale === "en" ? "Help" : "Bantuan"}>
+            </h2>
             <ul className="space-y-2 text-[13px] font-medium">
               <li>
                 <Link href={`/${locale}/tracking`} className={linkClass}>
@@ -155,14 +146,12 @@ export function PublicFooter({
                 </Link>
               </li>
             </ul>
-            </nav>
           </div>
 
           <div className="space-y-3">
-            <p className={headingClass}>
+            <h2 className={headingClass}>
               {locale === "en" ? "Policies" : "Kebijakan"}
-            </p>
-            <nav aria-label={locale === "en" ? "Policies" : "Kebijakan"}>
+            </h2>
             <ul className="space-y-2 text-[13px] font-medium">
               <li>
                 <Link href={`/${locale}/warranty`} className={linkClass}>
@@ -185,14 +174,13 @@ export function PublicFooter({
                 </Link>
               </li>
             </ul>
-            </nav>
           </div>
 
           <div className="space-y-3">
-            <p className={`flex items-center gap-1.5 ${headingClass}`}>
+            <h2 className={`flex items-center gap-1.5 ${headingClass}`}>
               <Clock className="h-4 w-4 text-muted" />
               {t.storeInfo.hoursLabel}
-            </p>
+            </h2>
             <div className="space-y-1.5 text-[13px] text-muted">
               <p>
                 {locale === "en" ? "Mon-Fri" : "Senin-Jumat"}{" "}
@@ -211,10 +199,10 @@ export function PublicFooter({
           </div>
 
           <div className="space-y-3">
-            <p className={`flex items-center gap-1.5 ${headingClass}`}>
+            <h2 className={`flex items-center gap-1.5 ${headingClass}`}>
               <MapPin className="h-4 w-4 text-muted" />
               {locale === "en" ? "Store" : "Toko"}
-            </p>
+            </h2>
             <a
               href={storeSettings.maps_url || "https://maps.app.goo.gl/8Qbpvqs6FwihDrk7A"}
               target="_blank"
@@ -237,7 +225,7 @@ export function PublicFooter({
                     ? `WhatsApp ${storeSettings.whatsapp_number}`
                     : "WhatsApp At Cell"
                 }
-                className="inline-flex min-h-11 items-center gap-1.5 font-bold text-wa-deep hover:underline"
+                className="inline-flex items-center gap-1.5 font-bold text-wa-deep hover:underline"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 {storeSettings.whatsapp_number}
@@ -272,7 +260,7 @@ export function PublicFooter({
                         ? `${s.label}: search for At Cell (official account not listed yet)`
                         : `${s.label}: cari At Cell (akun resmi belum dicantumkan)`
                   }
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-ink transition-[background-color,color,transform] duration-200 ease-out hover:bg-paper hover:text-accent motion-safe:active:scale-[0.98]"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-paper hover:text-accent"
                 >
                   <span
                     aria-hidden="true"
@@ -287,7 +275,7 @@ export function PublicFooter({
                 rel="noreferrer"
                 aria-label="WhatsApp"
                 title="WhatsApp"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-wa transition-[background-color,transform] duration-200 ease-out hover:bg-paper motion-safe:active:scale-[0.98]"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-wa transition-colors hover:bg-paper"
               >
                 <span
                   aria-hidden="true"

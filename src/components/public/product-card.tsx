@@ -26,11 +26,6 @@ export interface ProductCardItem {
   // second_images, bukan foto resmi model. Opsional supaya pemanggil lama
   // yang menyusun item sendiri tidak ikut berubah.
   secondPhoto?: boolean;
-  // Unit contoh (demo): kartu wajib berlabel Contoh supaya data dummy
-  // tidak terbaca sebagai stok asli. Di jalur live unit demo sudah
-  // disaring server (v_public_inventory), jadi field ini terutama
-  // menjaga mode demo lokal dan jalur mana pun yang menampilkan unit
-  // demo di etalase. Opsional supaya pemanggil lama tidak berubah.
   isDemo?: boolean;
 }
 
@@ -63,12 +58,8 @@ export function ProductCard({
   const gallery = item.images.length > 0 ? item.images : [];
   const photo = gallery[0];
 
-  // h-full: di beranda kartu duduk di dalam Reveal (item grid), jadi
-  // kartu harus mengisi tinggi wrapper supaya satu baris sama tinggi.
-  // Di katalog kartu adalah item grid langsung, h-full tidak mengubah
-  // apa pun karena grid meregangkannya juga.
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card transition-[transform,box-shadow,border-color] duration-300 ease-out hover:border-accent hover:shadow-[0_12px_32px_rgba(16,24,40,0.10)] focus-within:border-accent motion-safe:hover:-translate-y-1 dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-accent focus-within:border-accent">
       <div className="relative aspect-[4/3] overflow-hidden bg-paper">
         {photo ? (
           // Foto produk adalah gambar dengan byte terbesar di situs ini,
@@ -89,35 +80,26 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        {/* Badge sejajar di baris merek tepat di bawah foto: foto produk
-            tidak pernah ditindih badge, dan keterangan foto unit second
-            tetap di bawah baris ini. */}
-        <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
-            <BrandLogo brand={item.brand} active={false} />
-            {item.brand}
+        {item.tag && (
+          <p
+            className={`mb-2 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white ${
+              item.tag === "bestseller" ? "bg-accent" : "bg-bad"
+            }`}
+          >
+            {item.tag === "bestseller" && <Flame className="h-3 w-3" />}
+            {item.tag === "bestseller"
+              ? locale === "en"
+                ? "Best seller"
+                : "Terlaris"
+              : locale === "en"
+                ? "Last unit"
+                : "Sisa 1"}
           </p>
-          {item.isDemo ? (
-            <p className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
-              {locale === "en" ? "Example" : "Contoh"}
-            </p>
-          ) : item.tag ? (
-            <p
-              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white ${
-                item.tag === "bestseller" ? "bg-accent" : "bg-bad"
-              }`}
-            >
-              {item.tag === "bestseller" && <Flame className="h-3 w-3" />}
-              {item.tag === "bestseller"
-                ? locale === "en"
-                  ? "Best seller"
-                  : "Terlaris"
-                : locale === "en"
-                  ? "Last unit"
-                  : "Sisa 1"}
-            </p>
-          ) : null}
-        </div>
+        )}
+        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted">
+          <BrandLogo brand={item.brand} active={false} />
+          {item.brand}
+        </p>
         <h3 className="mt-0.5 text-[15px] font-extrabold leading-snug text-ink">
           {item.brand} {item.modelName}
         </h3>
@@ -134,7 +116,7 @@ export function ProductCard({
         )}
         <Link
           href={`/${locale}/warranty`}
-          className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-accent-deep hover:underline"
+          className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-accent-deep hover:underline"
         >
           <ShieldCheck className="h-3 w-3 shrink-0" />
           {isNew
@@ -145,15 +127,9 @@ export function ProductCard({
         <div className="mt-2.5">
           <span className="stamp-imei">
             <BadgeCheck className="h-3.5 w-3.5" />
-            {item.isDemo
-              ? item.imeiTail
-                ? locale === "en"
-                  ? `Example IMEI ****${item.imeiTail}`
-                  : `IMEI contoh ****${item.imeiTail}`
-                : locale === "en" ? "Example IMEI" : "IMEI contoh"
-              : item.imeiTail
-                ? `IMEI ****${item.imeiTail}`
-                : locale === "en" ? "Official IMEI" : "IMEI resmi"}
+            {item.imeiTail
+              ? `IMEI ****${item.imeiTail}`
+              : locale === "en" ? "Official IMEI" : "IMEI resmi"}
           </span>
         </div>
 
@@ -169,7 +145,7 @@ export function ProductCard({
           </p>
           <Link
             href={`/${locale}/payment`}
-            className="mt-0.5 inline-flex min-h-11 items-center gap-1 text-[11px] font-semibold text-muted hover:text-accent-deep hover:underline"
+            className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-accent-deep hover:underline"
           >
             <CreditCard className="h-3 w-3 shrink-0" />
             {locale === "en"
@@ -193,7 +169,7 @@ export function ProductCard({
             rel="noreferrer"
             size="sm"
             variant="wa"
-            className="min-h-11 w-full sm:min-h-10"
+            className="w-full"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {locale === "en" ? "Ask about stock" : "Tanya stok"}
@@ -205,7 +181,7 @@ export function ProductCard({
               // hanya menyebut HP lama milik pelanggan, jadi counter tidak
               // pernah tahu produk mana yang ditanyakan.
               href={`/${locale}/trade-in?unit=${item.unitId}`}
-              className="inline-flex min-h-11 items-center gap-1.5 py-1 text-[13px] font-bold text-accent-deep hover:underline"
+              className="inline-flex items-center gap-1.5 py-1 text-[13px] font-bold text-accent-deep hover:underline"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
               {locale === "en" ? "Trade in your old phone" : "Tukar tambah dengan HP lama"}

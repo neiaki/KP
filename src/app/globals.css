@@ -89,14 +89,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Heading utama sedikit lebih lega antar kata supaya tidak terasa rapat
-   di ukuran display. Hanya word-spacing: tidak mengubah lebar baris
-   selain jarak antar kata, jadi tidak ada efek samping layout lain. */
-h1,
-h2 {
-  word-spacing: 0.02em;
-}
-
 /* Cap toko untuk IMEI: artefak kertas, dipertahankan di kedua mode */
 .stamp-imei {
   font-family: var(--font-mono);
