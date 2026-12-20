@@ -11,6 +11,7 @@ import { RoleBadge } from "@/components/portal/role-badge";
 export default function StoreSettingsPage() {
   const { storeSettings, updateStoreSettings, isHydrating, mounted, currentRole } = useStore();
 
+  const [isSaving, setIsSaving] = useState(false);
   const [storeName, setStoreName] = useState(storeSettings.store_name);
   const [descriptionId, setDescriptionId] = useState(storeSettings.description_id);
   const [descriptionEn, setDescriptionEn] = useState(storeSettings.description_en);
@@ -61,6 +62,7 @@ export default function StoreSettingsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     setSaveError(null);
     // Disimpan sebagai string: Number("") adalah 0, jadi input kosong dulu
     // lolos required dan diam-diam menyimpan koordinat 0,0.
@@ -79,6 +81,7 @@ export default function StoreSettingsPage() {
       );
       return;
     }
+    setIsSaving(true);
     try {
       await updateStoreSettings({
         store_name: storeName,
@@ -105,6 +108,8 @@ export default function StoreSettingsPage() {
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Gagal menyimpan pengaturan toko. Periksa lagi isian lalu coba lagi.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -469,11 +474,11 @@ export default function StoreSettingsPage() {
           <Button
             type="submit"
             size="lg"
-            disabled={isHydrating}
+            disabled={isSaving || isHydrating}
             className="w-full gap-2 px-5 font-bold shadow-md sm:w-auto sm:px-8"
           >
             <Save className="w-4 h-4" />
-            <span>Simpan Perubahan Toko</span>
+            <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan Toko"}</span>
           </Button>
         </div>
       </form>

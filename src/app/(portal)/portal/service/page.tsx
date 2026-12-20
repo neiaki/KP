@@ -95,8 +95,10 @@ export default function TechnicianServicePage() {
    * di sisi server. available sengaja tidak ada di sini justru karena
    * status itu menerbitkan unit ke etalase publik.
    */
+  const [pendingUnitStatus, setPendingUnitStatus] = useState<"in_service" | "returned" | null>(null);
   const handleUnitService = async (status: "in_service" | "returned") => {
-    if (!unitTiket) return;
+    if (!unitTiket || pendingUnitStatus) return;
+    setPendingUnitStatus(status);
     try {
       await updateUnitStatus(unitTiket.id, status);
       setNotice({
@@ -108,6 +110,8 @@ export default function TechnicianServicePage() {
         type: "error",
         text: error instanceof Error ? error.message : "Gagal mengubah status unit. Muat ulang halaman lalu coba lagi.",
       });
+    } finally {
+      setPendingUnitStatus(null);
     }
   };
 
@@ -580,20 +584,22 @@ export default function TechnicianServicePage() {
                           <Button
                             type="button"
                             variant="secondary"
+                            disabled={pendingUnitStatus !== null}
                             onClick={() => void handleUnitService("in_service")}
                           >
                             <Wrench className="mr-2 h-4 w-4" />
-                            Masukkan servis
+                            {pendingUnitStatus === "in_service" ? "Memproses..." : "Masukkan servis"}
                           </Button>
                         )}
                         {unitTiket.status === "in_service" && (
                           <Button
                             type="button"
                             variant="secondary"
+                            disabled={pendingUnitStatus !== null}
                             onClick={() => void handleUnitService("returned")}
                           >
                             <CheckCircle2 className="mr-2 h-4 w-4" />
-                            Selesai, dikembalikan
+                            {pendingUnitStatus === "returned" ? "Memproses..." : "Selesai, dikembalikan"}
                           </Button>
                         )}
                       </>

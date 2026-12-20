@@ -162,6 +162,7 @@ export default function CustomersPage() {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+      setNotice({ type: "error", text: "Gagal menyalin. Salin manual dari layar ini." });
     }
   };
 

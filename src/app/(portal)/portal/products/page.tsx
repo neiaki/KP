@@ -83,6 +83,7 @@ export default function MasterProductsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     if (!modelName.trim()) {
       setNotice({ type: "error", text: "Nama model handphone wajib diisi." });
       return;
@@ -100,14 +101,19 @@ export default function MasterProductsPage() {
     // memberitahu, dan produk tanpa harga kembali mustahil disimpan.
     // Impor dinamis: validations menarik zod ke bundle rute ini padahal
     // hargaAcuanLayak hanya dipakai saat submit dimulai.
-    const { hargaAcuanLayak } = await import("@/lib/validations");
-    if (!hargaAcuanLayak(defaultPrice)) {
-      setNotice({ type: "error", text: "Harga acuan tidak boleh negatif." });
-      return;
-    }
-
+    // Penjaga double-submit dipasang SEBELUM impor: tombol baru ter-disable
+    // oleh isSaving, jadi klik kedua selama chunk dimuat bisa membuat
+    // produk ganda bila flag dipasang sesudahnya. Impor dan validasi awal
+    // berada di dalam try yang sama supaya kegagalan impor (chunk basi
+    // setelah deploy) me-reset flag lewat finally dan menampilkan notice,
+    // bukan menggantung tombol dalam keadaan nonaktif permanen.
     setIsSaving(true);
     try {
+      const { hargaAcuanLayak } = await import("@/lib/validations");
+      if (!hargaAcuanLayak(defaultPrice)) {
+        setNotice({ type: "error", text: "Harga acuan tidak boleh negatif." });
+        return;
+      }
       if (editingProduct) {
         await updateProduct(editingProduct.id, {
           brand,

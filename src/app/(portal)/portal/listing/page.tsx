@@ -61,26 +61,32 @@ export default function EtalaseHargaPage() {
   };
 
   const simpan = async (p: Product) => {
+    if (isSaving) return;
     const harga = drafHarga.trim() === "" ? 0 : Number(drafHarga);
     // Impor dinamis: validations menarik zod ke bundle rute ini padahal
     // hargaAcuanLayak hanya dipakai saat simpan dimulai.
-    const { hargaAcuanLayak } = await import("@/lib/validations");
-    if (!hargaAcuanLayak(harga)) {
-      setNotice({ type: "error", text: "Harga acuan harus angka 0 sampai 999 miliar. Kosongkan untuk menyembunyikan harga." });
-      return;
-    }
-    const foto = drafFoto
-      .split("\n")
-      .map((baris) => baris.trim())
-      .filter((baris) => baris.length > 0);
-    const tidakSah = foto.find((u) => !isRealPhoto(u));
-    if (tidakSah) {
-      setNotice({ type: "error", text: "Ada foto yang bukan URL http/https atau path yang diawali /." });
-      return;
-    }
+    // Penjaga double-submit dipasang SEBELUM impor, sama seperti products:
+    // tombol ter-disable oleh isSaving, jadi flag yang dipasang sesudah
+    // `await import` meninggalkan jendela klik kedua. Impor dan validasi
+    // awal berada di dalam try yang sama supaya kegagalan impor me-reset
+    // flag lewat finally dan menampilkan notice.
     setIsSaving(true);
-    setNotice(null);
     try {
+      const { hargaAcuanLayak } = await import("@/lib/validations");
+      if (!hargaAcuanLayak(harga)) {
+        setNotice({ type: "error", text: "Harga acuan harus angka 0 sampai 999 miliar. Kosongkan untuk menyembunyikan harga." });
+        return;
+      }
+      const foto = drafFoto
+        .split("\n")
+        .map((baris) => baris.trim())
+        .filter((baris) => baris.length > 0);
+      const tidakSah = foto.find((u) => !isRealPhoto(u));
+      if (tidakSah) {
+        setNotice({ type: "error", text: "Ada foto yang bukan URL http/https atau path yang diawali /." });
+        return;
+      }
+      setNotice(null);
       await updateProductListing(p.id, { default_price: harga, official_images: foto });
       setNotice({
         type: "success",
