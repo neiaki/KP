@@ -55,6 +55,27 @@ test("kedua aksi memanggil penjaga admin sebelum menulis", () => {
       deactivate.indexOf(".update(profiles)") < deactivate.indexOf("deleteUser("),
     "deactivateStaff harus mereservasi peran di dalam transaksi sebelum deleteUser"
   );
+  // requireRole membaca peran pemanggil sebelum transaksi; admin kedua bisa
+  // menurunkannya di celah itu. Keduanya harus menegaskan kembali
+  // keanggotaan pemanggil dari baris admin yang terkunci, sebelum menulis.
+  assert.match(
+    update,
+    /adminRows\.some\(\(r\) => r\.id === guard\.profile\.id\)/,
+    "updateStaffRole harus menegaskan kembali pemanggil di dalam transaksi"
+  );
+  assert.match(
+    deactivate,
+    /adminRows\.some\(\(r\) => r\.id === guard\.profile\.id\)/,
+    "deactivateStaff harus menegaskan kembali pemanggil di dalam transaksi"
+  );
+  assert.ok(
+    update.indexOf("adminRows.some") < update.indexOf(".update(profiles)"),
+    "penegasan ulang pemanggil harus mendahului tulisan updateStaffRole"
+  );
+  assert.ok(
+    deactivate.indexOf("adminRows.some") < deactivate.indexOf("deleteUser("),
+    "penegasan ulang pemanggil harus mendahului deleteUser deactivateStaff"
+  );
 });
 
 test("admin terakhir yang kehilangan peran ditolak", () => {

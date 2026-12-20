@@ -616,6 +616,13 @@ export async function updateStaffRole(
       if (!target) {
         return { error: "Akun tidak ditemukan. Muat ulang halaman lalu cari lagi." } as const;
       }
+      // requireRole membaca peran pemanggil SEBELUM transaksi. Admin kedua
+      // bisa saja menurunkannya di celah itu; himpunan baris admin yang kini
+      // terkunci adalah sumber yang lebih segar, jadi keanggotaan pemanggil
+      // ditegaskan lagi di sini sebelum tulisan apa pun.
+      if (!adminRows.some((r) => r.id === guard.profile.id)) {
+        return { error: "Sesi Anda sudah bukan admin. Muat ulang halaman lalu coba lagi." } as const;
+      }
       // Admin terakhir yang kehilangan peran mengunci semua orang dari portal,
       // dan pemulihannya butuh tulis langsung ke database. Jadi ditolak di sini.
       if (
@@ -688,6 +695,15 @@ export async function deactivateStaff(userId: string): Promise<ActionResult<{ us
         return {
           error: "Akun tidak ditemukan. Muat ulang halaman lalu cari lagi.",
           roleAsal: null,
+        } as const;
+      }
+      // Alasan yang sama seperti updateStaffRole: peran pemanggil dibaca
+      // sebelum transaksi, jadi ditegaskan ulang dari baris admin terkunci
+      // sebelum reservasi atau deleteUser apa pun.
+      if (!adminRows.some((r) => r.id === guard.profile.id)) {
+        return {
+          error: "Sesi Anda sudah bukan admin. Muat ulang halaman lalu coba lagi.",
+          roleAsal: target.role,
         } as const;
       }
       if (
