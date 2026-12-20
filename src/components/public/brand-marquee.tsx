@@ -1,44 +1,80 @@
+"use client";
+
 import React from "react";
-import Link from "next/link";
 import { BRANDS, type BrandFilter } from "@/lib/shop";
 import { BrandLogo } from "@/components/public/brand-mark";
 import { Locale } from "@/lib/translations";
 
 /*
- * Strip merek statis. Nama berkas dan ekspor dipertahankan dari versi
- * marquee berjalan sebelumnya supaya tidak ada perubahan path impor.
- *
- * Dulu strip ini marquee endless yang menggandakan logo empat kali dan
- * mengkliknya hanya mengubah filter etalase di halaman yang sama tanpa
- * umpan balik yang jelas. Sekarang strip ini daftar tautan biasa: setiap
- * merek membawa pengunjung ke katalog dengan filter merek itu dari URL,
- * yang memang sumber kebenaran filter katalog. Tidak ada animasi berjalan,
- * tidak ada tombol jeda, dan tidak ada JavaScript sama sekali.
+ * Warna ring seleksi mengikuti warna resmi tiap brand. Dulu diekspor
+ * brand-mark.tsx; ekspor itu sudah dihapus bersama marquee berjalan,
+ * jadi definisinya tinggal di sini, satu-satunya pemakainya, bukan
+ * ditambahkan kembali ke komponen bersama.
  */
-export function BrandMarquee({ locale }: { locale: Locale }) {
-  const logos = BRANDS.filter(
-    (b): b is Exclude<BrandFilter, "all"> => b !== "all"
-  );
+function brandRingClass(brand: string) {
+  switch (brand) {
+    case "Apple":
+      return "ring-neutral-900 dark:ring-white";
+    case "Samsung":
+      return "ring-[#1428A0] dark:ring-[#5B8DEF]";
+    case "Xiaomi":
+      return "ring-[#FF6900] dark:ring-[#FF7A1A]";
+    case "Oppo":
+      return "ring-[#00755A] dark:ring-[#00A881]";
+    case "Vivo":
+      return "ring-[#415FFF] dark:ring-[#6B84FF]";
+    default:
+      return "ring-accent";
+  }
+}
+
+/* Strip merek berjalan endless. Logo digandakan 4 set agar setengah trek
+   selalu lebih lebar dari viewport, sehingga translateX(-50%) loop mulus. */
+export function BrandMarquee({
+  locale,
+  selected,
+  onSelect,
+}: {
+  locale: Locale;
+  selected: string;
+  onSelect: (b: string) => void;
+}) {
+  const logos = BRANDS.filter((b): b is Exclude<BrandFilter, "all"> => b !== "all");
+  // Satu track lebih lebar dari viewport; track identik kedua membuat
+  // translateX(-50%) kembali ke posisi visual yang sama tanpa blank spot.
+  const track = Array.from({ length: 4 }, () => logos).flat();
 
   return (
     <section
       aria-label={locale === "en" ? "Brands available" : "Merek yang tersedia"}
-      className="mt-10 border-y border-line bg-card py-6 sm:mt-14"
+      className="mt-10 overflow-hidden border-y border-line bg-card py-8 sm:mt-14 sm:py-10"
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-2 px-4 sm:px-6 lg:px-8">
-        {logos.map((b) => (
-          <Link
-            key={b}
-            href={`/${locale}/catalog?brand=${encodeURIComponent(b)}`}
-            className="flex items-center gap-2 rounded-full border border-line bg-paper px-4 py-2 transition-colors hover:border-accent hover:text-accent-deep"
-            aria-label={
-              locale === "en" ? `See ${b} phones` : `Lihat HP ${b}`
-            }
-          >
-            <BrandLogo brand={b} active={false} colored size="h-6 w-6" />
-            <span className="text-sm font-bold text-ink">{b}</span>
-          </Link>
-        ))}
+      <div className="group [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+        <div className="flex w-max animate-[brand-marquee_32s_linear_infinite] group-hover:[animation-play-state:paused] motion-reduce:animate-none">
+          {[0, 1].flatMap((copy) =>
+            track.map((b, index) => {
+              const active = selected === b;
+              return (
+                <button
+                  key={`${b}-${copy}-${index}`}
+                  type="button"
+                  onClick={() => onSelect(active ? "all" : b)}
+                  aria-label={copy === 0 ? (locale === "en" ? `Filter ${b}` : `Filter ${b}`) : undefined}
+                  aria-hidden={copy > 0}
+                  tabIndex={copy > 0 ? -1 : 0}
+                  aria-pressed={copy === 0 ? active : undefined}
+                  className={`mx-5 flex h-14 w-16 shrink-0 items-center justify-center rounded-full transition-all ${
+                    active
+                      ? `ring-2 ring-offset-2 ring-offset-card ${brandRingClass(b)}`
+                      : "opacity-60 hover:opacity-100"
+                  }`}
+                >
+                  <BrandLogo brand={b} active={active} colored={active} size="h-9 w-9" />
+                </button>
+              );
+            })
+          )}
+        </div>
       </div>
     </section>
   );

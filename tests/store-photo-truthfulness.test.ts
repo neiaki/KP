@@ -54,6 +54,10 @@ const landingSource = readFileSync(
   new URL("../src/app/(public)/[locale]/landing-content.tsx", import.meta.url),
   "utf8"
 );
+const heroSource = readFileSync(
+  new URL("../src/components/public/hero-carousel.tsx", import.meta.url),
+  "utf8"
+);
 const jsonLdSource = readFileSync(
   new URL("../src/components/public/store-json-ld.tsx", import.meta.url),
   "utf8"
@@ -178,37 +182,72 @@ test("caption halaman tentang tidak mengklaim foto itu diambil di konter", () =>
 /* -------------------------------------------------------------------------- */
 
 /*
- * Hero dulu carousel berisi model masa depan (iPhone 18 Pro, Galaxy S26,
- * Z Fold 8, Z Flip 8) beserta tanggal rilis yang tidak bisa dibeli
- * pengunjung hari itu. Keputusan redesign menggantinya dengan panel stok
- * nyata: foto hero adalah foto unit tersedia pertama dari data live, jadi
- * tidak ada daftar path manual yang bisa meleset dari isi berkasnya.
- * Test di bawah mengunci dua hal itu supaya carousel spekulatif tidak
- * kembali tanpa keputusan sadar.
+ * Pemilik secara eksplisit memilih hero era A (4163123, 25 Okt 2026):
+ * carousel HeroCarousel berisi kurasi editorial curatedSlides di
+ * landing-content — iPhone 18 Pro, Galaxy S26, Galaxy Z Fold 8, dan
+ * Galaxy Z Flip 8 — yang alamatnya diselesaikan dari peta imageUrls
+ * server dengan fallback path lokal. Keputusan lama yang melarang
+ * carousel ini diganti dengan sengaja; test di bawah mengunci kontrak
+ * era A apa adanya, termasuk bahwa setiap path foto kurasi benar-benar
+ * ada berkasnya di public/products. Test ini tidak mengklaim slide
+ * tersebut unit yang tersedia hari ini.
  */
 
-test("hero tidak lagi memakai carousel slide spekulatif", () => {
-  assert.doesNotMatch(
+test("hero beranda memakai HeroCarousel era A dengan slide dari curatedSlides landing", () => {
+  assert.match(
     landingSource,
-    /curatedSlides|HeroCarousel|heroSlides/,
-    "landing-content.tsx masih memakai carousel hero lama"
+    /import \{ HeroCarousel, type HeroSlide \} from "@\/components\/public\/hero-carousel";/,
+    "landing harus mengimpor HeroCarousel dan tipe HeroSlide dari hero-carousel"
   );
-  assert.doesNotMatch(
+  assert.match(
     landingSource,
-    /iphone-18-pro|galaxy-s26|galaxy-z-fold-8|galaxy-z-flip-8/,
-    "hero masih menampilkan model masa depan yang tidak dijual hari ini"
+    /const curatedSlides: CuratedSlide\[\] = \[/,
+    "landing harus mendefinisikan curatedSlides sebagai daftar kurasi hero"
+  );
+  assert.match(
+    landingSource,
+    /const heroSlides: HeroSlide\[\] = curatedSlides\.map/,
+    "heroSlides harus dibangun dari curatedSlides landing, bukan daftar lain"
+  );
+  assert.match(
+    landingSource,
+    /src: imageUrls\[slide\.photo\]/,
+    "alamat foto slide harus diselesaikan dari peta imageUrls server"
+  );
+  assert.match(
+    landingSource,
+    /<HeroCarousel slides=\{heroSlides\} locale=\{locale\} \/>/,
+    "landing harus merender HeroCarousel dengan heroSlides dan locale"
+  );
+  assert.match(
+    heroSource,
+    /export interface HeroSlide \{/,
+    "hero-carousel harus mengekspor tipe HeroSlide yang dipakai landing"
+  );
+  assert.match(
+    heroSource,
+    /export function HeroCarousel\(\{/,
+    "hero-carousel harus mengekspor komponen HeroCarousel"
   );
 });
 
-test("foto hero berasal dari unit tersedia hasil kurasi data live", () => {
-  assert.match(
-    landingSource,
-    /pickCuratedItems\(availableItems, 4\)/,
-    "kurasi hero harus berasal dari unit tersedia, bukan daftar manual"
+test("foto slide hero era A menunjuk berkas nyata di public/products", () => {
+  const mulai = landingSource.indexOf("const curatedSlides");
+  const selesai = landingSource.indexOf("const heroSlides", mulai);
+  assert.ok(mulai > 0 && selesai > mulai, "blok curatedSlides tidak ditemukan di landing");
+  const blokKurasi = landingSource.slice(mulai, selesai);
+  const paths = [...blokKurasi.matchAll(/photo: "(products\/[^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(
+    [...paths].sort(),
+    [
+      "products/galaxy-s26.jpg",
+      "products/galaxy-z-flip-8.jpg",
+      "products/galaxy-z-fold-8.jpg",
+      "products/iphone-18-pro.jpg",
+    ],
+    "kurasi hero era A harus berisi empat foto yang sama seperti versi 4163123"
   );
-  assert.match(
-    landingSource,
-    /featuredItem\.images\[0\]/,
-    "foto hero harus foto unit pilihan pertama dari data"
-  );
+  for (const path of paths) {
+    assert.ok(asetAda(path), `public/${path} tidak ada`);
+  }
 });

@@ -10,6 +10,7 @@ import * as catalogueNotify from "../src/lib/catalogue-notify.ts";
 import * as utils from "../src/lib/utils.ts";
 import * as wa from "../src/lib/wa.ts";
 import * as validations from "../src/lib/validations.ts";
+import * as ticketCode from "../src/lib/ticket-code.ts";
 import type { InventoryUnit, Product, StoreSettings } from "../src/types/index.ts";
 
 /*
@@ -46,6 +47,9 @@ const MODUL_ASLI: Record<string, unknown> = {
   "@/lib/utils": utils,
   "@/lib/wa": wa,
   "@/lib/validations": validations,
+  // Beranda kini membaca contoh kode tiket dari modul daun ini, bukan
+  // validations.ts, supaya komponen client tidak menarik Zod.
+  "@/lib/ticket-code": ticketCode,
 };
 
 /** Properti next/image yang bukan atribut HTML, jadi tidak ditulis ke markup. */

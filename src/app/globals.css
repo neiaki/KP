@@ -167,6 +167,26 @@ body {
   transform: translateY(0);
 }
 
+/* Marquee ulasan Google: geser kiri separuh trek (list digandakan) */
+@keyframes review-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Strip merek berjalan: geser kiri separuh trek (logo digandakan) */
+@keyframes brand-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

@@ -1,55 +1,151 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 /*
- * Beranda sekarang tidak memakai marquee berjalan. Strip merek menjadi
- * daftar tautan statis ke katalog, dan ulasan menjadi grid statis, jadi
- * tidak ada animasi endless yang butuh tombol jeda, tidak ada daftar yang
- * digandakan untuk loop, dan tidak ada konten yang bergerak tanpa kendali
- * pengguna. Test ini mengunci keputusan itu: kalau marquee berjalan
- * kembali ke salah satu komponen, test gagal dan keputusan harus diambil
- * ulang secara sadar, bukan tidak sengaja.
+ * Pemilik secara eksplisit memilih era A (4163123, 25 Okt 2026), jadi
+ * keputusan lama yang meniadakan marquee berjalan diganti dengan
+ * sengaja: strip merek dan ulasan kembali berjalan sebagai marquee,
+ * daftarnya digandakan untuk loop, dan carousel hero kembali ada.
+ * Test ini mengunci kontrak era A sesuai implementasi nyatanya.
  *
- * Yang tetap dijaga dari versi sebelumnya: CSS global tetap mematikan
- * animasi untuk pengguna yang meminta reduced motion. Komponen tombol
- * jeda dan carousel hero lama sudah dihapus karena tidak ada pemakai lagi;
- * test terakhir di bawah mengunci ketiadaannya supaya kode mati itu tidak
- * kembali tanpa pemakai.
+ * Catatan aksesibilitas yang jujur: komponen era A TIDAK punya tombol
+ * jeda (tidak ada MarqueePauseButton). Jeda yang tersedia hanya
+ * `group-hover:[animation-play-state:paused]` (pointer di atas strip)
+ * dan `motion-reduce:animate-none`, ditambah CSS global di bawah yang
+ * mematikan animasi untuk pengguna yang meminta reduced motion.
+ * Pengguna keyboard tidak punya kontrol jeda pada dua marquee itu;
+ * asersi di bawah mencerminkan keadaan itu apa adanya, bukan
+ * mengarang tombol yang tidak ada di kode.
  */
 
 const baca = (path: string) =>
   readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-test("strip merek adalah tautan katalog statis, bukan marquee berjalan", async () => {
+test("strip merek berjalan era A: loop digandakan, jeda hover, tanpa tombol jeda", async () => {
   const sumber = await baca("src/components/public/brand-marquee.tsx");
-  assert.match(sumber, /catalog\?brand=/, "merek harus menaut ke katalog terfilter");
-  assert.doesNotMatch(sumber, /animate-\[/, "strip merek tidak boleh beranimasi berjalan");
-  assert.doesNotMatch(sumber, /MarqueePauseButton/, "tanpa animasi tidak perlu tombol jeda");
+  assert.match(
+    sumber,
+    /animate-\[brand-marquee_32s_linear_infinite\]/,
+    "strip merek harus beranimasi marquee brand-marquee 32 detik"
+  );
+  assert.match(
+    sumber,
+    /group-hover:\[animation-play-state:paused\]/,
+    "strip merek hanya bisa dijeda dengan hover pointer, sesuai implementasi era A"
+  );
+  assert.match(
+    sumber,
+    /motion-reduce:animate-none/,
+    "strip merek harus berhenti untuk pengguna reduced-motion"
+  );
+  assert.match(
+    sumber,
+    /onSelect\(active \? "all" : b\)/,
+    "klik merek harus memfilter etalase beranda lewat onSelect, bukan menaut ke katalog"
+  );
+  assert.match(
+    sumber,
+    /aria-label=\{copy === 0 \?/,
+    "salinan pertama tiap merek harus punya aria-label Filter"
+  );
+  assert.match(
+    sumber,
+    /aria-hidden=\{copy > 0\}/,
+    "salinan ganda untuk loop harus disembunyikan dari teknologi bantuan"
+  );
+  assert.match(sumber, /aria-pressed=\{copy === 0 \? active : undefined\}/, "tombol merek aktif harus menandai aria-pressed");
+  assert.doesNotMatch(
+    sumber,
+    /MarqueePauseButton|catalog\?brand=/,
+    "komponen era A tidak punya tombol jeda dan tidak menaut ke katalog terfilter"
+  );
 });
 
-test("ulasan adalah grid statis tanpa daftar ganda", async () => {
+test("ulasan berjalan sebagai marquee era A: daftar digandakan, jeda hover, tanpa tombol jeda", async () => {
   const sumber = await baca("src/components/public/reviews-section.tsx");
-  assert.match(sumber, /list\.slice\(0, 4\)/, "ulasan menampilkan irisan tetap, bukan daftar ganda");
-  assert.doesNotMatch(sumber, /animate-\[/, "ulasan tidak boleh beranimasi berjalan");
-  assert.doesNotMatch(sumber, /\[\.\.\.list, \.\.\.list\]/, "daftar ulasan tidak boleh digandakan");
+  assert.match(
+    sumber,
+    /animate-\[review-marquee_30s_linear_infinite\]/,
+    "ulasan harus beranimasi marquee review-marquee 30 detik"
+  );
+  assert.match(
+    sumber,
+    /group-hover:\[animation-play-state:paused\]/,
+    "ulasan hanya bisa dijeda dengan hover pointer, sesuai implementasi era A"
+  );
+  assert.match(
+    sumber,
+    /motion-reduce:animate-none/,
+    "ulasan harus berhenti untuk pengguna reduced-motion"
+  );
+  assert.match(
+    sumber,
+    /\[\.\.\.list, \.\.\.list\]/,
+    "daftar ulasan harus digandakan supaya loop marquee mulus"
+  );
+  assert.match(
+    sumber,
+    /role="region"[\s\S]*?aria-label=\{locale === "en" \? "Customer reviews" : "Ulasan pelanggan"\}/,
+    "marquee ulasan harus menjadi region berlabel Ulasan pelanggan"
+  );
+  assert.doesNotMatch(
+    sumber,
+    /MarqueePauseButton/,
+    "komponen era A tidak punya tombol jeda pada marquee ulasan"
+  );
 });
 
-test("komponen marquee lama dan carousel hero sudah dihapus", async () => {
-  const { existsSync } = await import("node:fs");
+test("carousel hero era A ada dengan kontrol berlabel dan keyframes marquee terpakai", async () => {
   const root = new URL("../", import.meta.url);
+  assert.equal(
+    existsSync(new URL("src/components/public/hero-carousel.tsx", root)),
+    true,
+    "carousel hero era A harus ada dan dipakai landing"
+  );
+  assert.equal(
+    existsSync(new URL("src/components/public/brand-marquee.tsx", root)),
+    true,
+    "strip merek era A harus ada"
+  );
+  assert.equal(
+    existsSync(new URL("src/components/public/reviews-section.tsx", root)),
+    true,
+    "section ulasan era A harus ada"
+  );
   assert.equal(
     existsSync(new URL("src/components/public/marquee-pause-button.tsx", root)),
     false,
-    "tombol jeda marquee tidak punya pemakai lagi dan harus tetap terhapus"
+    "komponen era A tidak memakai komponen tombol jeda terpisah"
   );
-  assert.equal(
-    existsSync(new URL("src/components/public/hero-carousel.tsx", root)),
-    false,
-    "carousel hero lama tidak punya pemakai lagi dan harus tetap terhapus"
+  const hero = await baca("src/components/public/hero-carousel.tsx");
+  assert.match(hero, /aria-roledescription="carousel"/, "hero harus mengumumkan dirinya sebagai carousel");
+  assert.match(
+    hero,
+    /aria-label=\{locale === "en" \? "Previous" : "Sebelumnya"\}/,
+    "tombol sebelumnya harus berlabel"
+  );
+  assert.match(
+    hero,
+    /aria-label=\{locale === "en" \? "Next" : "Berikutnya"\}/,
+    "tombol berikutnya harus berlabel"
+  );
+  assert.match(
+    hero,
+    /aria-label=\{locale === "en" \? "Choose slide" : "Pilih slide"\}/,
+    "grup dots slide harus berlabel"
+  );
+  assert.match(hero, /"ArrowLeft"/, "panah kiri keyboard harus menggeser slide");
+  assert.match(hero, /"ArrowRight"/, "panah kanan keyboard harus menggeser slide");
+  assert.match(
+    hero,
+    /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/,
+    "autoplay hero harus menghormati prefers-reduced-motion"
   );
   const css = await baca("src/app/globals.css");
-  assert.doesNotMatch(css, /@keyframes (brand|review)-marquee/, "keyframes marquee tidak boleh kembali tanpa dipakai");
+  assert.match(css, /@keyframes brand-marquee/, "keyframes brand-marquee harus ada untuk strip merek era A");
+  assert.match(css, /@keyframes review-marquee/, "keyframes review-marquee harus ada untuk ulasan era A");
   assert.doesNotMatch(css, /fade-swap/, "animasi fade-swap lama tidak boleh kembali tanpa dipakai");
 });
 
