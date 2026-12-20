@@ -1,6 +1,6 @@
 # Status, Backlog, dan Keputusan Owner
 
-Diperbarui: 9 Desember 2026
+Diperbarui: 20 Desember 2026
 
 Dokumen ini satu-satunya sumber status pekerjaan yang masih terbuka. Riwayat
 rilis dan catatan yang sudah selesai ada di Git history, bukan dipertahankan di
@@ -113,19 +113,19 @@ sini.
 | U2 | Footer bergeser intermiten di `/id/trade-in` (CLS 0.878-1.000 pada 2/3 run) | Selesai: trace Lighthouse menunjuk shell `<Suspense>` tanpa fallback yang terdorong konten yang menyusul. Trade-in kini membaca `?unit=` di server; katalog memakai fallback beruang cadangan. CLS 0 pada 2 run Lighthouse tiap halaman, 9 Desember 2026 | Tidak ada; telusuri lagi bila CLS muncul di halaman lain |
 | U3 | Migrasi halaman portal lain ke `NoticeBanner`/`ModalShell` bersama | Refactor sukarela, sebagian menyentuh `components/ui/` | Satu halaman per PR setelah owner setuju |
 | U4 | Grafik omzet harian/bulanan di dashboard (D1-A) | Fitur baru dan perubahan UI | Owner pilih A (grafik), B (ubah PRD), atau C (tunda) |
-| U5 | Laporan performa per teknisi dengan rata-rata durasi (D2-A) | Butuh `completed_at`, migrasi, dan UI laporan | Owner pilih A, B, atau C sebelum schema disentuh |
+| U5 | Laporan performa per teknisi dengan rata-rata durasi (D2-A) | Kolom `completed_at` selesai di migrasi `20261209130000_db_integrity.sql` bagian O (ledger `supabase/migrations-ledger.snapshot:63`); wiring aplikasi (schema Drizzle, Server Action, UI laporan) masih terbuka | Konfirmasi D2-A dari owner, lalu wiring aplikasi |
 | U6 | Foto resmi Oppo Reno 12 Pro 5G dan Samsung Galaxy S24 | Aset resmi belum tersedia | Owner/staf unggah lewat Master Produk atau Etalase & Harga |
-| U7 | Copy peringatan link pembayaran di `/payment` dan `/terms` | Keputusan copy dan nada | Copy final sudah dipakai; sisa keputusan hanya kalau owner ingin mengubahnya |
+| U7 | Copy peringatan link pembayaran di `/payment` dan `/terms` | Selesai: copy final sudah dipakai di `/payment` dan `/terms` (ID/EN) | Tidak ada; ubah hanya bila owner ingin mengganti nada |
 | U8 | Tambah unit/IMEI untuk model katalog yang belum punya stok | IMEI asli belum diberikan | Owner beri IMEI asli, staf registrasi lewat inventaris |
 
 ### 2.2 Fitur dan perubahan perilaku
 
 | ID | Task | Blocker |
 |---|---|---|
-| F1 | Aktor audit wajib pada tulis langsung (D3) | Owner pilih fallback `auth.uid()`, cabut tulis langsung, atau ubah NFR-07; butuh migrasi dan uji staging |
-| F2 | Aturan integritas DB bagian A-L | Owner belum menyetujui; SQL ada di `docs/operasional/migrations-proposed/` |
-| F3 | Aturan harga jual minimal sama dengan modal (bagian M) | Keputusan kebijakan harga, termasuk apakah loss leader diizinkan |
-| F4 | Urutan penerapan D3, D2, lalu A-L | Menunggu keputusan D1-D3 dan M |
+| F1 | Aktor audit wajib pada tulis langsung (D3) | Selesai di kode: fallback `auth.uid()` (D3 opsi A, bagian N) di migrasi `20261209130000_db_integrity.sql`, tercatat terapan di `supabase/migrations-ledger.snapshot:63`; verifikasi perilaku di staging tetap di N1 |
+| F2 | Aturan integritas DB bagian A-L | Selesai di kode: bagian A-L di migrasi `20261209130000_db_integrity.sql` (sebelumnya draf di `docs/operasional/migrations-proposed/`), tercatat terapan di `supabase/migrations-ledger.snapshot:63`; verifikasi staging tetap di N1 |
+| F3 | Aturan harga jual minimal sama dengan modal (bagian M) | Selesai di kode: bagian M (`selling_price >= purchase_cost`, harga impas tetap boleh) di migrasi `20261209130000_db_integrity.sql`, tercatat terapan di `supabase/migrations-ledger.snapshot:63`; sisa hanya konfirmasi owner bahwa loss leader tidak diizinkan |
+| F4 | Urutan penerapan D3, D2, lalu A-L | Selesai di kode: D3 (bagian N), kolom D2 (bagian O), dan A-M diterapkan sekaligus dalam migrasi `20261209130000_db_integrity.sql` (ledger `supabase/migrations-ledger.snapshot:63`); verifikasi staging tetap di N1, wiring aplikasi D2 tetap di U5 |
 | F5 | Tampilkan biaya servis di tracking publik | Keputusan privasi; tracking sekarang hanya status, model, akhir IMEI, garansi, dan waktu |
 | F6 | Batasi sales hanya ke harga acuan dan foto etalase | Keputusan produk; kalau admin-only, perlu perubahan kode dan migrasi |
 | F7 | Audit harga/stok dan guard kolom sales lainnya | Belum ada keputusan; terkait migrasi A-L |
@@ -134,7 +134,7 @@ sini.
 
 | ID | Task | Status dan blocker |
 |---|---|---|
-| N1 | Verifikasi DB-level di staging/lokal | CI PostgreSQL polos dan 6 test RLS lulus (run `40700897417`, 40/40). Supabase Auth/PostgREST/Storage dan RLS staging belum diuji. Environment ini tidak memiliki file `.env` staging atau Supabase CLI; akses Docker daemon juga ditolak. Jalankan `DATABASE_URL=<staging> bun run test`, jangan production |
+| N1 | Verifikasi DB-level di staging/lokal | CI PostgreSQL polos dan 6 test RLS lulus (run `40700897417`, 40/40). Verifikasi lokal 20 Des 2026 dengan container PostgreSQL sekali pakai (cara kanonis `database-tests.yml`): 41/41 migrasi terap dan 41 test DB kanonis lulus. Supabase staging tetap belum diuji (tidak ada file `.env` staging atau Supabase CLI di environment ini). Jalankan `DATABASE_URL=<staging> bun run test`, jangan production |
 | N3 | E2E Playwright tiga kali hijau | Paket Playwright tidak terpasang, tidak ada backend live. Butuh Supabase/PostgreSQL lokal sekali pakai |
 | N4 | Audit dependensi lanjutan | `@sentry/nextjs` 11.11.0 menutup advisory `glob`; `typescript-eslint` transitive diperbarui 8.71.2 → 8.73.0 melalui rentang kompatibel dan menutup advisory `minimatch`. `bun audit --production` bersih. Audit penuh kini hanya melaporkan `esbuild@0.18.20` moderat melalui loader deprecated milik `drizzle-kit@0.31.11`; versi aman `esbuild` lain juga ada di graph. Hindari override lintas major; tinjau lagi saat upstream Drizzle menghapus loader tersebut |
 | N5 | Update dependensi tertunda | `next`/`eslint-config-next` 16.5.3, Sentry 11.28.0, postgres 4.3.0, supabase-js 2.120.1 (Des 2026, gates penuh hijau). Runtime CI/Docker Node 24 + Bun 1.5.0; server tetap Node (test runner node:test), Bun tetap package manager/task runner. Sengaja tidak naik: eslint 10 dan TypeScript 7 (major), `ai` tetap 7.0.142 (dev, khusus contoh). Kandidat lain tetap ditunda bila butuh major atau belum cukup matang |
@@ -143,11 +143,11 @@ sini.
 | N16 | Error produksi Sentry `KP-1` (`57014` dari `GET /api/health/ready`) | Selesai 2 Des 2026: `postgres` dinaikkan ke 4.1.1 (pin eksak) dan `max_pipeline: 1` + `query_timeout: 15` ditambahkan di `src/db/client.ts`. Driver 4.x memuat tipe di pool, jadi `fetchArrayTypes()` tidak lagi menjadi unhandled rejection saat `statement_timeout` 8 detik terpicu. Gate penuh lulus (887 test, tsc, lint, build). `text[]` pada `getPublicInventory` tetap terbaca sebagai array tanpa normalisasi manual |
 | N7 | Backup off-site dan backup objek Storage | Butuh passphrase, `rclone`/endpoint upload, dan bukti restore. Lihat `operasional/DEPLOYMENT-REDUNDANCY.md` |
 | N8 | Isolasi preview Vercel dari database production | Selesai 2 Des 2026: `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` kini hanya menargetkan environment production. Preview memakai mode demo lokal, jadi tidak bisa lagi memenuhi pool production. Preview yang butuh data nyata harus memakai project Supabase terpisah |
-| N9 | Pastikan proxy menimpa `X-Forwarded-Host` | Perlu verifikasi ops di Coolify/Traefik |
+| N9 | Pastikan proxy menimpa `X-Forwarded-Host` | Terverifikasi dari config VPS 20 Des 2026: tidak ada flag `forwardedHeaders` (`insecure`/`trustedIPs`) di `/data/coolify/proxy/docker-compose.yml`, `dynamic/*.yaml`, maupun label Traefik container KP; satu-satunya `insecure` adalah `--api.insecure=false` (API dashboard). Default Traefik v3.6 (`insecure=false`, `trustedIPs` kosong) membersihkan lalu menulis ulang `X-Forwarded-Host` dan `X-Forwarded-For` dari koneksi dan Host asli. Belum diuji echo empiris; set flag eksplisit bila proxy disentuh owner |
 | N10 | Keputusan exclusion angka lab Lighthouse | Menunggu owner; angka jaringan nyata sudah baik |
 | N12 | Arsipkan atau koreksi `docs/3.4 Perancangan Database At Cell.docx` | Lokal, gitignored, tidak ikut repo |
-| N13 | Perbaiki urutan `lower()` dan `regexp_replace` di `handle_new_user` | Migrasi `20261122101041_fix_handle_new_user_lower_order.sql` memperbaiki trigger dan fallback format username. Tidak mengubah username akun lama otomatis; butuh uji staging sebelum diterapkan ke production |
-| N14 | Validasi lead rate limit `cred-user` | Butuh fakta deployment: jumlah replika/container Coolify, kepercayaan `X-Forwarded-For` di Traefik, dan ada-tidaknya WAF. Tanpa itu tetap `needs_validation` |
+| N13 | Perbaiki urutan `lower()` dan `regexp_replace` di `handle_new_user` | Migrasi `20261122101041_fix_handle_new_user_lower_order.sql` memperbaiki trigger dan fallback format username; tercatat terapan di production per `supabase/migrations-ledger.snapshot:61`. Verifikasi lokal 20 Des 2026 (container PostgreSQL sekali pakai): 7 kasus trigger lolos (email/username huruf besar menjadi huruf kecil, fallback UUID untuk nama pendek/kosong dan konflik username, konflik ganda menaikkan `USERNAME_FALLBACK_CONFLICT`). Tidak mengubah username akun lama otomatis; sisa hanya verifikasi staging bila owner mau |
+| N14 | Validasi lead rate limit `cred-user` | Terverifikasi dari observasi VPS 20 Des 2026: tepat 1 container KP (`:0ada80c`, healthy) dengan 1 proses `next-server`, jadi asumsi limiter in-memory satu proses berlaku saat ini; `forwardedHeaders` tidak di-set sehingga default Traefik (lihat N9) berlaku dan aplikasi mengambil entri terakhir XFF; tidak ada WAF atau edge throttle, limiter aplikasi adalah satu-satunya lapisan. Pin image tertinggal: isi `74ef73c` (2 Des 2026, `next-server` v16.4.6) vs HEAD lokal `08488f1` (20 Des 2026), 525 commit HEAD tak terjangkau dari pin `0ada80c` (merge-base `db62df7`, bukan ancestor linear). Tinjau ulang bila replika ditambah |
 | N17 | Sisa audit council (tstack) dan security-audit run-4 (Des 2026) | Council 3 putaran selesai dan diperbaiki (race admin terakhir, snapshot joiner, dbBatch, double-submit, Turnstile fail-open template, tracking server-prop, tema cookie). Security-audit run-4 selesai di `~/security-audit-skill/KP/run-4/` (40 unit, 0 confirmed source-only, 13 needs_validation, 1 rejected): fix source sudah diterapkan untuk guard host shell (userinfo), scrub breadcrumb telemetri, re-assert caller admin dalam transaksi, normalisasi path proxy, deadline antrean dbBatch, dekode penuh upload, dan pin SHA action Docker+CI. Ditunda sebagai tindakan owner/staging: (1) migrasi RLS technician (policy `is_staff()` masih membuka baca finansial via PostgREST langsung; perlu desain + uji staging N1); (2) pencabutan sesi pasca-reset sandi pelanggan sudah best-effort memanggil endpoint admin logout per-user (auth-js 2.118 tidak mengeksposnya), verifikasi perilaku di staging masih tersisa; (3) captcha Supabase Auth di dashboard untuk menutup grant GoTrue langsung; (4) aktivasi `atcell_app` + verifikasi `current_user` di production; (5) validasi intent launcher Android SELESAI: override `getUrlForIntent` membatasi intent data ke hostName TWA, terverifikasi di emulator (intent host asing ditolak, host resmi diterima); (6) pisah `StoreProvider` penuh untuk rute publik non-interaktif (ukur bundle dulu); (7) pin digest base image Dockerfile SAAT INI SELESAI untuk node:24-bookworm-slim dan oven/bun:1.5.0 (digest manifest list, terverifikasi docker build lokal); (8) `global-not-found` sengaja tetap statis tanpa cookie tema. Migrasi RLS technician `20261220120000` sudah disiapkan dan terverifikasi di PostgreSQL lokal, menunggu uji staging sebelum diterapkan ke production |
 
 - Draf migrasi dari Supabase ke PostgreSQL dan storage di VPS disiapkan
@@ -164,6 +164,8 @@ sini.
   dengan Tailwind + shadcn bertahap tanpa design system kedua.
 
 ## 3. Keputusan owner
+
+**Koreksi 20 Des 2026:** D3 opsi A (fallback `auth.uid()`), aturan A-M, dan kolom jalur data D2 (`completed_at`) sudah terap via migrasi `20261209130000_db_integrity.sql` (ledger `supabase/migrations-ledger.snapshot:63`). Keputusan yang tersisa hanya D1 (U4), konfirmasi loss leader (F3), F5, F6 lingkup produk, dan wiring aplikasi D2 (U5). Verifikasi staging tetap di N1.
 
 ### D1: grafik omzet
 
@@ -270,10 +272,13 @@ Catatan: opsi B (`fetch_types: false`) tidak dipakai karena `text[]` pada
    tunnel.
 5. Arahkan preview Vercel ke project Supabase terpisah, lalu cabut
    `DATABASE_URL` dan `SUPABASE_SECRET_KEY` production dari preview.
-6. Pastikan Coolify/Traefik menimpa `X-Forwarded-Host` dan
-   `X-Forwarded-For`, atau set `SERVER_ACTIONS_ALLOWED_ORIGINS`.
-7. Laporkan jumlah replika/container Coolify dan konfigurasi
-   `forwardedHeaders` untuk menutup lead rate limit N14.
+6. Selesai diverifikasi dari config 20 Des 2026 (lihat N9/N14): Traefik
+   default membersihkan dan menulis ulang `X-Forwarded-Host` dan
+   `X-Forwarded-For`. Sisa owner: set `forwardedHeaders` eksplisit bila
+   proxy disentuh.
+7. Selesai dilaporkan 20 Des 2026 (lihat N14): 1 container, 1 proses
+   `next-server`, tanpa WAF. Sisa owner: deploy ulang image dari pin
+   yang tertinggal dan tinjau asumsi satu proses bila replika ditambah.
 
 ## 5. Data bisnis
 
