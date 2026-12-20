@@ -11,7 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 # At Cell — Toko HP Serpong
 
 Web toko handphone "At Cell" (Paku Jaya, Serpong Utara): etalase publik ID/EN
-plus portal operasional staf. Stack: Next.js 16.4.2 App Router, React 19,
+plus portal operasional staf. Stack: Next.js 16.5.3 App Router, React 19,
 TypeScript strict, Tailwind CSS v4, Drizzle ORM, Supabase Auth/Postgres/Storage.
 
 Dua mode berjalan berdampingan:
