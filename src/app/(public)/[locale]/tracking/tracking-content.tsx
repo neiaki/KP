@@ -114,7 +114,7 @@ export function Lightbox({
         role="dialog"
         aria-modal="true"
         aria-label={`${locale === "en" ? "Photo" : "Foto"} ${index + 1} ${locale === "en" ? "of" : "dari"} ${photos.length} (${ticketCode})`}
-        className="relative w-full max-w-3xl"
+        className="menu-in relative w-full max-w-3xl"
       >
         <div className="relative aspect-[4/3] w-full">
           <Image
@@ -144,7 +144,7 @@ export function Lightbox({
                   type="button"
                   onClick={() => onMove(-1)}
                   aria-label={locale === "en" ? "Previous photo" : "Foto sebelumnya"}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-[background-color,transform] duration-150 ease-out hover:bg-white/30 motion-safe:active:scale-95"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -152,7 +152,7 @@ export function Lightbox({
                   type="button"
                   onClick={() => onMove(1)}
                   aria-label={locale === "en" ? "Next photo" : "Foto berikutnya"}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-[background-color,transform] duration-150 ease-out hover:bg-white/30 motion-safe:active:scale-95"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
@@ -162,7 +162,7 @@ export function Lightbox({
               type="button"
               onClick={onClose}
               aria-label={locale === "en" ? "Close photo viewer" : "Tutup penampil foto"}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-sm font-extrabold text-ink transition-colors hover:bg-line"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-sm font-extrabold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-line motion-safe:active:scale-95"
             >
               <X className="h-5 w-5" />
             </button>
@@ -366,16 +366,16 @@ export function TrackingContent({
   return (
     <div className="bg-paper">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="rise max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
           {locale === "en" ? "Where is my repaired phone?" : "HP saya sudah sampai mana?"}
         </h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+        <p className="rise mt-2 max-w-xl text-sm leading-relaxed text-muted" style={{ animationDelay: "80ms" }}>
           {locale === "en"
             ? "Type the code printed on your receipt. No login needed."
             : "Ketik kode yang tertulis di nota terima. Tanpa perlu login."}
         </p>
 
-        <div className="mt-6 max-w-2xl rounded-xl border border-line bg-card p-4 sm:p-5">
+        <div className="rise mt-6 max-w-2xl rounded-xl border border-line bg-card p-4 sm:p-5" style={{ animationDelay: "160ms" }}>
           <form onSubmit={handleSearchSubmit} className="flex flex-col gap-2">
             <label htmlFor="ticket-code" className="text-xs font-bold text-ink">
               {locale === "en" ? "Receipt code" : "Kode nota servis"}
@@ -422,7 +422,7 @@ export function TrackingContent({
                     // berubah.
                     if (!isLiveBackend || code === initialTicket.trim()) performSearch(code);
                   }}
-                  className="rounded-md bg-paper px-2 py-1 font-mono text-accent-deep transition-colors hover:bg-line"
+                  className="rounded-md bg-paper px-2 py-1 font-mono text-accent-deep transition-[background-color,transform] duration-150 ease-out hover:bg-line motion-safe:active:scale-[0.96]"
                 >
                   {code}
                 </button>
@@ -443,8 +443,11 @@ export function TrackingContent({
         {(searching || isHydrating) && hasSearched && (
           <div
             role="status"
-            className="mx-auto mt-5 flex min-h-[640px] max-w-2xl flex-col items-center justify-center rounded-xl border border-dashed border-line bg-card p-8 text-center"
+            className="menu-in mx-auto mt-5 flex min-h-[640px] max-w-2xl flex-col items-center justify-center rounded-xl border border-dashed border-line bg-card p-8 text-center"
           >
+            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft">
+              <Search className="h-5 w-5 animate-pulse text-accent-deep" />
+            </span>
             <p className="text-sm font-extrabold text-ink">
               {locale === "en" ? "Looking up your ticket code..." : "Mencari kode tiket kamu..."}
             </p>
@@ -457,9 +460,11 @@ export function TrackingContent({
         )}
 
         {hasSearched && !activeTicket && !searching && !isHydrating && (
-          <div className="mx-auto mt-5 max-w-2xl rounded-xl border border-dashed border-bad/40 bg-card p-8 text-center">
-            <AlertCircle className="mx-auto h-11 w-11 text-bad" />
-            <h2 className="mt-2 text-base font-extrabold text-ink">
+          <div className="menu-in mx-auto mt-5 max-w-2xl rounded-xl border border-dashed border-bad/40 bg-card p-8 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-bad-bg">
+              <AlertCircle className="h-6 w-6 text-bad" />
+            </span>
+            <h2 className="mt-3 text-base font-extrabold text-ink">
               {locale === "en" ? "Ticket code not found" : "Kode tidak ketemu"}
             </h2>
             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted">
@@ -472,7 +477,7 @@ export function TrackingContent({
         )}
 
         {activeTicket && (
-          <div className="mt-5 space-y-4">
+          <div className="rise mt-5 space-y-4">
             <div className="print-area rounded-xl border border-line bg-card p-5 sm:p-6">
               <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 md:flex-row md:items-center">
                 <div>
@@ -482,7 +487,7 @@ export function TrackingContent({
                     </span>
                     <button
                       onClick={() => copyToClipboard(activeTicket.ticket_code)}
-                      className="rounded p-1 text-muted transition-colors hover:text-ink"
+                      className="rounded p-1 text-muted transition-[color,transform] duration-150 ease-out hover:text-ink motion-safe:active:scale-95"
                       title={locale === "en" ? "Copy code" : "Salin kode"}
                       aria-label={locale === "en" ? "Copy receipt code" : "Salin kode nota"}
                     >
@@ -599,7 +604,7 @@ export function TrackingContent({
                       )}
                       <span
                         aria-hidden="true"
-                        className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                        className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-[background-color,box-shadow] duration-300 ${
                           isDone
                             ? "bg-good text-white"
                             : isCurrent

@@ -57,8 +57,12 @@ export function ProductCard({
   const gallery = item.images.length > 0 ? item.images : [];
   const photo = gallery[0];
 
+  // h-full: di beranda kartu duduk di dalam Reveal (item grid), jadi
+  // kartu harus mengisi tinggi wrapper supaya satu baris sama tinggi.
+  // Di katalog kartu adalah item grid langsung, h-full tidak mengubah
+  // apa pun karena grid meregangkannya juga.
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-accent focus-within:border-accent">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card transition-[transform,box-shadow,border-color] duration-300 ease-out hover:border-accent hover:shadow-[0_12px_32px_rgba(16,24,40,0.10)] focus-within:border-accent motion-safe:hover:-translate-y-1 dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
       <div className="relative aspect-[4/3] overflow-hidden bg-paper">
         {photo ? (
           // Foto produk adalah gambar dengan byte terbesar di situs ini,

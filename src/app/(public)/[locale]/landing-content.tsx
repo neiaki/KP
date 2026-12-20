@@ -265,7 +265,7 @@ export function LandingContent({
 
           <div className="lg:col-span-6">
             {featuredItem ? (
-              <div className="rounded-xl border border-dashed border-line bg-card p-5 shadow-[0_8px_24px_rgba(16,24,40,0.08)]">
+              <div className="rise rounded-xl border border-dashed border-line bg-card p-5 shadow-[0_8px_24px_rgba(16,24,40,0.08)]" style={{ animationDelay: "200ms" }}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-sm font-extrabold text-ink">
                     {locale === "en" ? "Ready at the counter today" : "Ready di konter hari ini"}
@@ -358,7 +358,7 @@ export function LandingContent({
                                 ? `Ask about ${item.brand} ${item.modelName} on WhatsApp`
                                 : `Tanya ${item.brand} ${item.modelName} via WhatsApp`
                             }
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-wa-deep text-white transition-[filter] hover:brightness-95"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-wa-deep text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
                           >
                             <MessageCircle className="h-4 w-4" />
                           </a>
@@ -369,7 +369,7 @@ export function LandingContent({
                 )}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-line bg-card p-6">
+              <div className="rise rounded-xl border border-dashed border-line bg-card p-6" style={{ animationDelay: "200ms" }}>
                 <p className="text-sm font-extrabold text-ink">
                   {locale === "en" ? "No ready units right now" : "Belum ada unit ready hari ini"}
                 </p>
@@ -403,6 +403,10 @@ export function LandingContent({
           </p>
         </Reveal>
 
+        {/* Satu momen koreografi di halaman ini: kartu pilihan masuk
+            berurutan 90ms per kartu saat grid pertama terlihat. Reveal
+            hanya memutar transform + opacity, jadi tinggi grid tidak
+            berubah dan CLS tetap nol. */}
         {curatedItems.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-line bg-card px-4 py-14 text-center">
             <p className="text-sm font-bold text-ink">
@@ -421,15 +425,17 @@ export function LandingContent({
               )}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-xs font-bold text-white transition-[filter] hover:brightness-95"
+              className="mt-4 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-wa-deep px-5 text-xs font-bold text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
             >
               <MessageCircle className="h-4 w-4" /> {locale === "en" ? "Ask about stock on WA" : "Tanya stok via WA"}
             </a>
           </div>
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {curatedItems.map((item) => (
-              <ProductCard key={item.unitId} item={item} locale={locale} waNumber={waNumber} />
+            {curatedItems.map((item, i) => (
+              <Reveal key={item.unitId} delay={i * 90} className="h-full">
+                <ProductCard item={item} locale={locale} waNumber={waNumber} />
+              </Reveal>
             ))}
           </div>
         )}
@@ -445,16 +451,17 @@ export function LandingContent({
               {noUnitCopy.requestNote}
             </p>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {newProductsEtalase.map((p) => (
-                <NotifyCard
-                  key={p.id}
-                  product={p}
-                  locale={locale}
-                  waNumber={waNumber}
-                  copy={noUnitCopy}
-                  alasan="never_had_unit"
-                  headingLevel="h4"
-                />
+              {newProductsEtalase.map((p, i) => (
+                <Reveal key={p.id} delay={i * 70} className="h-full">
+                  <NotifyCard
+                    product={p}
+                    locale={locale}
+                    waNumber={waNumber}
+                    copy={noUnitCopy}
+                    alasan="never_had_unit"
+                    headingLevel="h4"
+                  />
+                </Reveal>
               ))}
             </div>
           </div>
@@ -462,10 +469,10 @@ export function LandingContent({
         <div className="mt-5">
           <Link
             href={`/${locale}/catalog`}
-            className="inline-flex items-center gap-1 text-sm font-bold text-accent-deep hover:underline"
+            className="group inline-flex items-center gap-1 text-sm font-bold text-accent-deep underline-offset-4 hover:underline"
           >
             {locale === "en" ? "Open the full catalog" : "Buka katalog lengkap"}
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 transition-transform motion-safe:group-hover:translate-x-0.5" />
           </Link>
         </div>
       </section>
@@ -524,7 +531,7 @@ export function LandingContent({
           {reasons.map((f) => (
             <li
               key={f.title}
-              className={`group overflow-hidden rounded-xl border border-line transition-colors hover:border-accent focus-within:border-accent ${
+              className={`group overflow-hidden rounded-xl border border-line transition-[border-color,box-shadow] duration-300 ease-out hover:border-accent hover:shadow-[0_12px_32px_rgba(16,24,40,0.08)] focus-within:border-accent dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${
                 "tint" in f && f.tint ? "bg-accent-soft" : "bg-card"
               } ${"wide" in f && f.wide ? "lg:col-span-2" : ""}`}
             >

@@ -68,8 +68,13 @@ export function NotifyCard({
   const harga = referencePriceNote(product.default_price, locale);
   const Heading = headingLevel;
 
+  // Sengaja tanpa lift: kartu ini tidak bisa dibeli hari ini, dan
+  // opacity + grayscale adalah sinyalnya. Hover hanya menebalkan
+  // border, sama seperti kartu produk, supaya fokus keyboard tetap
+  // terlihat tanpa menyamarkan statusnya. h-full untuk Reveal
+  // pembungkus di beranda, sama seperti ProductCard.
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-card opacity-80 grayscale-[35%]">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card opacity-80 grayscale-[35%] transition-[border-color] duration-300 ease-out hover:border-accent focus-within:border-accent">
       <div className="relative aspect-[4/3] overflow-hidden bg-paper">
         {!img && <BrandPhotoFallback brand={product.brand} locale={locale} />}
         {img && (
@@ -105,7 +110,7 @@ export function NotifyCard({
             href={buildNotifyMeHref({ locale, waNumber, target, alasan })}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-wa-deep px-4 text-[13px] font-bold text-white transition-[filter] hover:brightness-95"
+            className="mt-3 inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-wa-deep px-4 text-[13px] font-bold text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
           >
             <MessageCircle className="h-4 w-4" />
             {copy.notifyLabel}

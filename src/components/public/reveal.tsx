@@ -4,7 +4,12 @@ import React, { useEffect, useRef, useState } from "react";
 
 /* Reveal-on-scroll tanpa scroll listener (IntersectionObserver).
    Di bawah prefers-reduced-motion, CSS global menonaktifkan animasi
-   sehingga konten langsung tampil. */
+   sehingga konten langsung tampil.
+
+   `delay` dipakai untuk stagger: pemanggil memberi langkah kecil per
+   indeks (70-90ms) supaya satu grid masuk sebagai satu rangkaian, bukan
+   per kartu. Itu satu-satunya koreografi scroll di halaman publik;
+   section lain tetap tenang tanpa Reveal tambahan. */
 export function Reveal({
   children,
   delay = 0,

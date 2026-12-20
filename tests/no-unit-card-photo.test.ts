@@ -81,6 +81,15 @@ const KartuProduk: React.FC<{ item: { images: string[]; modelName: string } }> =
     )
   );
 
+/**
+ * Reveal hanya mengatur animasi masuk di browser; ia tidak memilih foto.
+ * Stub-nya harus meneruskan children, bukan menelannya seperti Dummy:
+ * beranda kini membungkus kartu dengan Reveal, jadi Dummy membuat kartu
+ * hilang dari markup dan asersi "kartu ada" gagal bukan karena fotonya.
+ */
+const RevealStub: React.FC<{ children?: React.ReactNode }> = ({ children }) =>
+  React.createElement(React.Fragment, null, children);
+
 /** Modul tiruan: semua nama yang tidak dikenal menjadi komponen kosong. */
 function modulStub(isi: Record<string, unknown> = {}): Record<string, unknown> {
   const Dummy = () => null;
@@ -200,6 +209,8 @@ function muat(berkas: string, toko: Toko): Record<string, unknown> {
         return modulStub({ default: Gambar, Image: Gambar });
       case "@/components/public/product-card":
         return modulStub({ ProductCard: KartuProduk });
+      case "@/components/public/reveal":
+        return modulStub({ Reveal: RevealStub });
       case "@/components/public/notify-card":
         return NOTIFY_CARD;
       default:

@@ -152,11 +152,13 @@ body {
 }
 
 /* Reveal on scroll (dipicu IntersectionObserver di komponen Reveal).
-   Hanya transform + opacity. Nonaktif total di bawah
-   prefers-reduced-motion lewat blok global di bawah. */
+   Hanya transform + opacity. Jarak tempuh 14px disamakan dengan .rise
+   di atas supaya semua entrance bergerak dengan langkah yang sama.
+   Nonaktif total di bawah prefers-reduced-motion lewat blok global
+   di bawah. */
 .reveal {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(14px);
   transition:
     opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
@@ -237,6 +239,12 @@ summary:focus-visible {
   aside,
   .no-print {
     display: none !important;
+  }
+  /* Reveal menunggu IntersectionObserver (+ JavaScript). Di atas kertas
+     konten yang belum terpicu harus tetap terbaca apa adanya. */
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
   .print-only {
     display: block !important;

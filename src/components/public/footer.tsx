@@ -26,7 +26,7 @@ export function PublicFooter({
 
   /* py-1 memberi tinggi sentuh ~32px tanpa mengubah jarak antar baris
      (space-y-2 tetap di ul, jadi daftar tidak melar). */
-  const linkClass = "inline-block py-1 text-muted transition-colors hover:text-ink";
+  const linkClass = "inline-block py-1 text-muted transition-colors duration-200 hover:text-ink hover:underline hover:decoration-accent underline-offset-4";
   const headingClass = "text-sm font-extrabold text-ink";
 
   /* Ikon merek simpleicons hanya tersedia sebagai gambar raster warna
@@ -260,7 +260,7 @@ export function PublicFooter({
                         ? `${s.label}: search for At Cell (official account not listed yet)`
                         : `${s.label}: cari At Cell (akun resmi belum dicantumkan)`
                   }
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-paper hover:text-accent"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink transition-[background-color,color,transform] duration-200 ease-out hover:bg-paper hover:text-accent motion-safe:active:scale-[0.98]"
                 >
                   <span
                     aria-hidden="true"
@@ -275,7 +275,7 @@ export function PublicFooter({
                 rel="noreferrer"
                 aria-label="WhatsApp"
                 title="WhatsApp"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-wa transition-colors hover:bg-paper"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-wa transition-[background-color,transform] duration-200 ease-out hover:bg-paper motion-safe:active:scale-[0.98]"
               >
                 <span
                   aria-hidden="true"

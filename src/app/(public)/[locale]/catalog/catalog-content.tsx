@@ -238,14 +238,14 @@ export function CatalogContent({ locale }: { locale: Locale }) {
   return (
     <div className="bg-paper">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="rise max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
           {locale === "en" ? "Every phone in the shop" : "Semua HP yang ada di toko"}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
+        <p className="rise mt-2 max-w-2xl text-sm text-muted" style={{ animationDelay: "80ms" }}>
           {items.length} {locale === "en" ? "units, price includes store warranty" : "unit, harga termasuk garansi toko"}
         </p>
 
-        <div className="mt-5">
+        <div className="rise mt-5" style={{ animationDelay: "160ms" }}>
           <StockFilter
             locale={locale}
             search={search}
@@ -281,44 +281,57 @@ export function CatalogContent({ locale }: { locale: Locale }) {
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-line bg-card px-4 py-14 text-center">
-            <Smartphone className="mx-auto h-10 w-10 text-line" />
-            <p className="mt-2 text-sm font-bold text-ink">
+          <div role="status" className="rise mt-4 rounded-xl border border-dashed border-line bg-card px-4 py-14 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft">
+              <Smartphone className="h-6 w-6 text-accent-deep" />
+            </span>
+            <p className="mt-3 text-base font-extrabold text-ink">
               {locale === "en" ? "Nothing matches" : "Tidak ada yang cocok"}
             </p>
-            <p className="mt-0.5 text-xs text-muted">
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted">
               {locale === "en" ? "Try another keyword or filter." : "Coba kata kunci atau filter lain."}
             </p>
           </div>
         ) : (
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => (
-              <MemoProductCard key={item.unitId} item={item} locale={locale} waNumber={cleanWa} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
+            {/* Kartu masuk berurutan memakai rise yang sama dengan header
+                halaman, delay dibatasi 6 langkah: katalog bisa puluhan
+                kartu, dan kartu ke-30 yang menunggu 2,7 detik tak terlihat
+                terasa rusak. Kunci tetap unitId supaya kartu yang bertahan
+                saat filter berubah tidak memutar ulang animasi masuknya,
+                dan hanya kartu baru yang masuk yang bergerak. */}
+            {items.map((item, i) => (
+              <div key={item.unitId} className="rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}>
+                <MemoProductCard item={item} locale={locale} waNumber={cleanWa} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
+              </div>
             ))}
           </div>
         )}
 
         {soldOutProducts.length > 0 && (
           <section aria-label={soldOutCopy.heading} className="mt-10">
-            <h2 className="max-w-xl text-2xl font-extrabold tracking-tight text-ink">
-              {soldOutCopy.heading}
-            </h2>
-            <p className="mt-1 max-w-xl text-[13px] text-muted">
-              {soldOutCopy.intro}
-            </p>
-            <p className="mt-1 max-w-xl text-[13px] text-muted">
-              {soldOutCopy.requestNote}
-            </p>
+            <div className="rise">
+              <h2 className="max-w-xl text-2xl font-extrabold tracking-tight text-ink">
+                {soldOutCopy.heading}
+              </h2>
+              <p className="mt-1 max-w-xl text-[13px] text-muted">
+                {soldOutCopy.intro}
+              </p>
+              <p className="mt-1 max-w-xl text-[13px] text-muted">
+                {soldOutCopy.requestNote}
+              </p>
+            </div>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {soldOutProducts.map((p) => (
-                <MemoNotifyCard
-                  key={p.id}
-                  product={p}
-                  locale={locale}
-                  waNumber={cleanWa}
-                  copy={soldOutCopy}
-                  alasan="sold_out"
-                />
+              {soldOutProducts.map((p, i) => (
+                <div key={p.id} className="rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}>
+                  <MemoNotifyCard
+                    product={p}
+                    locale={locale}
+                    waNumber={cleanWa}
+                    copy={soldOutCopy}
+                    alasan="sold_out"
+                  />
+                </div>
               ))}
             </div>
           </section>
@@ -326,31 +339,34 @@ export function CatalogContent({ locale }: { locale: Locale }) {
 
         {newProducts.length > 0 && (
           <section aria-label={noUnitCopy.heading} className="mt-10">
-            <h2 className="max-w-xl text-2xl font-extrabold tracking-tight text-ink">
-              {noUnitCopy.heading}
-            </h2>
-            <p className="mt-1 max-w-xl text-[13px] text-muted">
-              {noUnitCopy.intro}
-            </p>
-            <p className="mt-1 max-w-xl text-[13px] text-muted">
-              {noUnitCopy.requestNote}
-            </p>
+            <div className="rise">
+              <h2 className="max-w-xl text-2xl font-extrabold tracking-tight text-ink">
+                {noUnitCopy.heading}
+              </h2>
+              <p className="mt-1 max-w-xl text-[13px] text-muted">
+                {noUnitCopy.intro}
+              </p>
+              <p className="mt-1 max-w-xl text-[13px] text-muted">
+                {noUnitCopy.requestNote}
+              </p>
+            </div>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {newProducts.map((p) => (
-                <MemoNotifyCard
-                  key={p.id}
-                  product={p}
-                  locale={locale}
-                  waNumber={cleanWa}
-                  copy={noUnitCopy}
-                  alasan="never_had_unit"
-                />
+              {newProducts.map((p, i) => (
+                <div key={p.id} className="rise h-full" style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}>
+                  <MemoNotifyCard
+                    product={p}
+                    locale={locale}
+                    waNumber={cleanWa}
+                    copy={noUnitCopy}
+                    alasan="never_had_unit"
+                  />
+                </div>
               ))}
             </div>
           </section>
         )}
 
-        <div className="mt-8 rounded-xl border border-line bg-card p-5 text-center">
+        <div className="rise mt-8 rounded-xl border border-line bg-card p-5 text-center">
           <p className="text-sm font-bold text-ink">
             {locale === "en" ? "Looking for something else?" : "Cari yang lain?"}
           </p>
@@ -367,7 +383,7 @@ export function CatalogContent({ locale }: { locale: Locale }) {
             )}`}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-[13px] font-bold text-white transition-[filter] hover:brightness-95"
+            className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-lg bg-wa-deep px-5 text-[13px] font-bold text-white transition-[filter,transform] duration-200 ease-out hover:brightness-95 motion-safe:active:scale-[0.98]"
           >
             <MessageCircle className="h-4 w-4" /> {locale === "en" ? "Ask on WA" : "Tanya via WA"}
           </a>

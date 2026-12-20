@@ -99,7 +99,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               />
               <button
                 type="submit"
-                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-4 text-xs font-bold text-white transition-colors hover:bg-accent-deep sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
+                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-4 text-xs font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98] sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
               >
                 {locale === "en" ? "Search" : "Cari"}
               </button>
@@ -107,15 +107,19 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
           </form>
 
           <nav className="ml-auto hidden shrink-0 items-center gap-1 lg:flex" aria-label={locale === "en" ? "Main" : "Utama"}>
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-bold text-ink transition-colors hover:bg-paper"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {links.map((link) => {
+              const aktif = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={aktif ? "page" : undefined}
+                  className={`whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-bold transition-colors duration-200 hover:bg-paper active:bg-accent-soft ${aktif ? "bg-paper text-accent-deep" : "text-ink"}`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
@@ -131,14 +135,14 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               <Link
                 href={getSwitchLocaleHref("id")}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`rounded-md px-2 py-1 ${locale === "id" ? "bg-accent text-white" : "text-muted"}`}
+                className={`rounded-md px-2 py-1 transition-colors duration-200 ${locale === "id" ? "bg-accent text-white" : "text-muted hover:text-accent-deep"}`}
               >
                 ID
               </Link>
               <Link
                 href={getSwitchLocaleHref("en")}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`rounded-md px-2 py-1 ${locale === "en" ? "bg-accent text-white" : "text-muted"}`}
+                className={`rounded-md px-2 py-1 transition-colors duration-200 ${locale === "en" ? "bg-accent text-white" : "text-muted hover:text-accent-deep"}`}
               >
                 EN
               </Link>
@@ -153,7 +157,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 aria-label={
                   locale === "en" ? "Sign in to staff portal" : "Masuk ke portal staf"
                 }
-                className="hidden h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-accent-deep sm:inline-flex"
+                className="hidden h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[13px] font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98] sm:inline-flex"
               >
                 <LogIn className="h-4 w-4" />
                 {t.nav.signIn}
@@ -162,7 +166,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors hover:bg-paper lg:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-[background-color,transform] duration-200 ease-out hover:bg-paper active:bg-accent-soft motion-safe:active:scale-[0.98] lg:hidden"
               aria-label={
                 mobileMenuOpen
                   ? locale === "en" ? "Close menu" : "Tutup menu"
@@ -192,7 +196,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
               />
               <button
                 type="submit"
-                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-3 text-xs font-bold text-white transition-colors hover:bg-accent-deep sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
+                className="absolute right-0 top-0 h-10 rounded-r-lg bg-accent px-3 text-xs font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98] sm:right-1 sm:top-1 sm:h-8 sm:rounded-lg"
               >
                 {locale === "en" ? "Search" : "Cari"}
               </button>
@@ -206,16 +210,20 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
             className="menu-in border-t border-line bg-card px-4 pb-5 pt-3 lg:hidden"
           >
             <div className="space-y-1">
-              {[{ href: `/${locale}`, label: t.nav.home }, ...links].map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block rounded-lg px-3 py-2.5 text-sm font-bold text-ink transition-colors hover:bg-paper"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {[{ href: `/${locale}`, label: t.nav.home }, ...links].map((link) => {
+                const aktif = pathname === link.href;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={aktif ? "page" : undefined}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`block rounded-lg px-3 py-3 text-sm font-bold transition-colors duration-200 hover:bg-paper active:bg-accent-soft ${aktif ? "bg-paper text-accent-deep" : "text-ink"}`}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
             </div>
             <div className="mt-3 flex items-center justify-between gap-4 border-t border-line pt-3">
               <span className="text-xs font-bold text-muted">
@@ -229,8 +237,8 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 <Link
                   href={getSwitchLocaleHref("id")}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`inline-flex min-h-11 items-center rounded-md px-3 py-1.5 ${
-                    locale === "id" ? "bg-accent text-white" : "text-muted"
+                  className={`inline-flex min-h-11 items-center rounded-md px-3 py-1.5 transition-colors duration-200 ${
+                    locale === "id" ? "bg-accent text-white" : "text-muted hover:text-accent-deep"
                   }`}
                 >
                   ID
@@ -238,8 +246,8 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 <Link
                   href={getSwitchLocaleHref("en")}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`inline-flex min-h-11 items-center rounded-md px-3 py-1.5 ${
-                    locale === "en" ? "bg-accent text-white" : "text-muted"
+                  className={`inline-flex min-h-11 items-center rounded-md px-3 py-1.5 transition-colors duration-200 ${
+                    locale === "en" ? "bg-accent text-white" : "text-muted hover:text-accent-deep"
                   }`}
                 >
                   EN
@@ -251,7 +259,7 @@ export function PublicNavbar({ locale }: { locale: Locale }) {
                 <Link
                   href={`/${locale}/login`}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-accent text-xs font-bold text-white transition-colors hover:bg-accent-deep"
+                  className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent text-xs font-bold text-white transition-[background-color,transform] duration-200 ease-out hover:bg-accent-deep motion-safe:active:scale-[0.98]"
                 >
                   <LogIn className="h-4 w-4" /> {t.nav.signIn}
                 </Link>

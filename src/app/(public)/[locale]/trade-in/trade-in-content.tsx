@@ -213,16 +213,16 @@ export function TradeInContent({
   ];
 
   const optionClass = (active: boolean, danger = false) =>
-    `rounded-lg border p-3 text-left text-xs font-semibold transition-colors ${
+    `rounded-lg border p-3 text-left text-xs font-semibold transition-[border-color,background-color,color,transform] duration-150 ease-out motion-safe:active:scale-[0.98] ${
       active
         ? danger
           ? "border-bad bg-bad-bg font-bold text-bad ring-1 ring-bad"
           : "border-accent bg-accent-soft font-bold text-accent-deep ring-1 ring-accent"
-        : "border-line bg-card text-muted hover:bg-paper hover:text-ink"
+        : "border-line bg-card text-muted hover:border-accent hover:bg-paper hover:text-ink"
     }`;
 
   const selectClass =
-    "h-10 w-full cursor-pointer rounded-lg border border-line bg-card px-2.5 text-sm font-medium text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent";
+    "h-10 w-full cursor-pointer rounded-lg border border-line bg-card px-2.5 text-sm font-medium text-ink transition-[border-color,box-shadow] duration-150 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent";
 
   const submitViaWa = () => {
     const cleanImei = imei.trim();
@@ -249,17 +249,17 @@ export function TradeInContent({
   return (
     <div className="bg-paper">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="rise max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
           {en ? "What is your old phone worth?" : "HP lama Anda laku berapa?"}
         </h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+        <p className="rise mt-2 max-w-xl text-sm leading-relaxed text-muted" style={{ animationDelay: "80ms" }}>
           {en
             ? "Answer honestly, get the estimate, then bring the phone in for a physical check."
             : "Isi kondisinya sejujurnya, dapat taksirannya, lalu bawa HP-nya ke konter untuk cek fisik."}
         </p>
 
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+          <div className="rise lg:col-span-2" style={{ animationDelay: "160ms" }}>
             <Card>
               <CardHeader>
                 <SectionTitle className="flex items-center gap-2 text-base">
@@ -403,7 +403,7 @@ export function TradeInContent({
                   </p>
                   <div className="space-y-2 text-xs">
                     {checks.map((row) => (
-                      <label key={row.label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2.5">
+                      <label key={row.label} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2.5 transition-[border-color,box-shadow] duration-150 hover:border-accent focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
                         <input
                           type="checkbox"
                           checked={row.checked}
@@ -423,7 +423,7 @@ export function TradeInContent({
                   {photos.length > 0 && (
                     <div className="mb-2 grid grid-cols-4 gap-2" role="group" aria-labelledby="tt-photos">
                       {photos.map((p) => (
-                        <div key={p.url} className="relative aspect-square overflow-hidden rounded-lg border border-line bg-card">
+                        <div key={p.url} className="group relative aspect-square overflow-hidden rounded-lg border border-line bg-card">
                           {/* p.url adalah object URL dari
                               URL.createObjectURL(file) di browser, jadi
                               optimizer server tidak pernah bisa menjangkaunya:
@@ -432,12 +432,12 @@ export function TradeInContent({
                               satu request yang pasti gagal. <img> adalah
                               alat yang tepat di sini, bukan kelalaian. */}
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.url} alt={en ? `Condition photo preview: ${p.name}` : `Pratinjau foto kondisi: ${p.name}`} className="h-full w-full object-cover" />
+                          <img src={p.url} alt={en ? `Condition photo preview: ${p.name}` : `Pratinjau foto kondisi: ${p.name}`} className="h-full w-full object-cover transition-transform duration-200 ease-out motion-safe:group-hover:scale-[1.03]" />
                           <button
                             type="button"
                             onClick={() => removePhoto(p.url)}
                             aria-label={en ? `Remove ${p.name}` : `Hapus ${p.name}`}
-                            className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white transition-colors hover:bg-black/80"
+                            className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white transition-[background-color,transform] duration-150 ease-out hover:bg-black/80 motion-safe:active:scale-95"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -461,7 +461,7 @@ export function TradeInContent({
                   />
                   <label
                     htmlFor="tt-photo-input"
-                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-card px-4 py-3 text-xs font-bold text-muted transition-colors hover:border-accent hover:text-accent-deep peer-focus-visible:border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent"
+                    className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-card px-4 py-3 text-xs font-bold text-muted transition-[border-color,color,transform] duration-150 ease-out hover:border-accent hover:text-accent-deep motion-safe:active:scale-[0.99] peer-focus-visible:border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent"
                   >
                     <Upload className="h-4 w-4" />
                     {en ? "Upload photos (max 4, 5MB each)" : "Upload foto (maks 4, tiap 5MB)"}
@@ -540,7 +540,7 @@ export function TradeInContent({
                   </div>
                 )}
                 {error !== "" && (
-                  <p role="alert" className="flex items-start gap-1.5 rounded-lg bg-bad-bg p-2.5 text-left text-xs font-bold leading-relaxed text-bad">
+                  <p role="alert" className="menu-in flex items-start gap-1.5 rounded-lg bg-bad-bg p-2.5 text-left text-xs font-bold leading-relaxed text-bad">
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     {error}
                   </p>
