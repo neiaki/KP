@@ -32,6 +32,113 @@ umask 077
 : "${SOURCE_DATABASE_URL:?SOURCE_DATABASE_URL wajib diisi}"
 : "${BACKUP_DIR:?BACKUP_DIR wajib diisi}"
 
+# --------------------------------------------------------------------------
+# Urai URL menjadi variabel lingkungan libpq terpisah.
+#
+# JANGAN memakai PGDATABASE="<url>": diuji pada postgres:17-alpine (runtime
+# produksi), libpq memperlakukan isi PGDATABASE sebagai nama database
+# literal, bukan conninfo URI, sehingga host jatuh ke socket unix lokal
+# (/run/postgresql/.s.PGSQL.5432) dan koneksi gagal total walau URL benar.
+# DSN positional memang bekerja, tetapi password ikut tampil di argv proses
+# (/proc/<pid>/cmdline). Jalan keluarnya: pecah URL menjadi PGHOST, PGPORT,
+# PGUSER, PGDATABASE (nama polos), PGPASSWORD, PGSSLMODE, lalu ekspor.
+# Password tidak pernah masuk argv dan tidak pernah dicetak. Percent-
+# encoding pada user/password/dbname/sslmode didekode karena URL
+# mengharuskannya (misalnya password berisi '@' ditulis %40).
+# --------------------------------------------------------------------------
+url_decode() {
+  local s="$1" out="" i c hex decoded
+  for ((i = 0; i < ${#s}; i++)); do
+    c="${s:i:1}"
+    if [ "$c" = "%" ] && [ $((i + 2)) -lt ${#s} ]; then
+      hex="${s:i+1:2}"
+      case "$hex" in
+        [0-9A-Fa-f][0-9A-Fa-f])
+          printf -v decoded "\\x${hex}"
+          out+="$decoded"
+          i=$((i + 2))
+          continue
+          ;;
+      esac
+    fi
+    out+="$c"
+  done
+  printf '%s' "$out"
+}
+
+case "$SOURCE_DATABASE_URL" in
+  postgresql://* | postgres://*) ;;
+  *)
+    echo "SOURCE_DATABASE_URL harus berupa URL postgresql://...; bentuk lain tidak diurai." >&2
+    exit 1
+    ;;
+esac
+
+sisa_url="${SOURCE_DATABASE_URL#*://}"
+otoritas_url="${sisa_url%%/*}"
+if [[ "$sisa_url" == */* ]]; then
+  path_url="${sisa_url#*/}"
+else
+  path_url=""
+fi
+nama_db_url="${path_url%%\?*}"
+nama_db_url="${nama_db_url%%/*}"
+
+userinfo_url=""
+hostport_url="$otoritas_url"
+if [[ "$otoritas_url" == *"@"* ]]; then
+  userinfo_url="${otoritas_url%@*}"
+  hostport_url="${otoritas_url##*@}"
+fi
+
+host_url="$hostport_url"
+port_url=""
+if [[ "$hostport_url" == \[*\]* ]]; then
+  host_url="${hostport_url%%\]*}"
+  host_url="${host_url#\[}"
+  sisa_kurung="${hostport_url#*\]}"
+  case "$sisa_kurung" in :*) port_url="${sisa_kurung#:}" ;; esac
+elif [[ "$hostport_url" == *:* ]]; then
+  host_url="${hostport_url%%:*}"
+  port_url="${hostport_url#*:}"
+fi
+
+user_url=""
+pass_url=""
+pass_ada=0
+if [ -n "$userinfo_url" ]; then
+  user_url="${userinfo_url%%:*}"
+  if [[ "$userinfo_url" == *:* ]]; then
+    pass_url="${userinfo_url#*:}"
+    pass_ada=1
+  fi
+fi
+
+sslmode_url=""
+case "$sisa_url" in
+  *\?*)
+    query_url="${sisa_url#*\?}"
+    for pasangan in ${query_url//&/ }; do
+      case "$pasangan" in
+        sslmode=*) sslmode_url="${pasangan#sslmode=}" ;;
+      esac
+    done
+    ;;
+esac
+
+if [ -z "$host_url" ]; then
+  echo "SOURCE_DATABASE_URL tidak memuat host." >&2
+  exit 1
+fi
+
+unset PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD PGSSLMODE
+export PGHOST="$host_url"
+[ -n "$port_url" ] && export PGPORT="$port_url"
+[ -n "$user_url" ] && export PGUSER="$(url_decode "$user_url")"
+[ -n "$nama_db_url" ] && export PGDATABASE="$(url_decode "$nama_db_url")"
+[ "$pass_ada" -eq 1 ] && export PGPASSWORD="$(url_decode "$pass_url")"
+[ -n "$sslmode_url" ] && export PGSSLMODE="$(url_decode "$sslmode_url")"
+
 # pg_restore bukan lagi sanity check opsional: dialah yang membuktikan bahwa
 # auth benar-benar masuk ke dump. Kalau tool ini tidak ada, pemeriksaannya
 # mustahil dijalankan, jadi ketiadaannya menggagalkan backup di awal daripada
@@ -70,9 +177,10 @@ cleanup() {
 trap cleanup EXIT
 
 toc_daftar=""
-# DSN lewat PGDATABASE (conninfo libpq), bukan argumen posisi, supaya
-# password tidak muncul di argv proses.
-PGDATABASE="$SOURCE_DATABASE_URL" pg_dump \
+# Koneksi penuh dari environment PG* hasil uraian URL di atas; pg_dump
+# dipanggil tanpa satu pun argumen koneksi supaya password tidak ada di
+# argv dan URL tidak pernah tercetak.
+pg_dump \
   --format=custom \
   --no-owner \
   --no-acl \

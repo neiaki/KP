@@ -12,11 +12,9 @@ sini.
   `main` di `0a3b31a`. `Z-file/folder sensitif/LAPORAN/` tetap lokal dan
   tidak dilacak Git.
 - `Dockerfile.coolify` kini dipin ke image
-  `sha-4e4e8d22cc39560a97c663776117c8bc24f80604` (commit fix sesi
-  antar-tab, ditetapkan oleh commit `d6b7216`), yang berhasil dibangun
-  di GHCR dan keempat workflow CI-nya hijau. Perubahan pin menyiapkan
-  rollout, tetapi belum membuktikan deployment Coolify production
-  sudah diperbarui.
+  `sha-dde7dfb0005cfc473bc709e6b89aca5a36f8cbae` (ditetapkan oleh
+  commit `1e2ac7f`). Perubahan pin menyiapkan rollout, tetapi belum
+  membuktikan deployment Coolify production sudah diperbarui.
 - Jangan menganggap perubahan lokal sudah masuk remote sebelum
   `git status --short --branch` diperiksa.
 - Pin image production ada di baris `FROM` `Dockerfile.coolify`. Pin itu belum
@@ -76,9 +74,8 @@ sini.
   manusia dengan maker dan checker terpisah serta gate sebagai verifier.
   Protokol, kondisi berhenti, dan larangan loop ada di
   `docs/agents/loop-engineering.md`. File workflow CI untuk pilot Go,
-  Rust, dan Python (`ops-go.yml`, `shop-rs.yml`, `ai-py.yml`) masih
-  lokal menunggu tindakan owner karena token sesi pembangunan tidak
-  memiliki scope `workflow`.
+  Rust, dan Python (`ops-go.yml`, `shop-rs.yml`, `ai-py.yml`) sudah
+  tracked di `.github/workflows/`.
 - Roadmap marketplace disiapkan di `docs/produk/ROADMAP-MARKETPLACE.md`
   atas saran dosen owner. Statusnya draf menunggu keputusan owner atas
   delapan hal di akhir dokumen itu (model kurasi, komisi, gateway
@@ -137,11 +134,11 @@ sini.
 | N1 | Verifikasi DB-level di staging/lokal | CI PostgreSQL polos dan 6 test RLS lulus (run `40700897417`, 40/40). Verifikasi lokal 20 Des 2026 dengan container PostgreSQL sekali pakai (cara kanonis `database-tests.yml`): 41/41 migrasi terap dan 41 test DB kanonis lulus. Supabase staging tetap belum diuji (tidak ada file `.env` staging atau Supabase CLI di environment ini). Jalankan `DATABASE_URL=<staging> bun run test`, jangan production |
 | N3 | E2E Playwright tiga kali hijau | Paket Playwright tidak terpasang, tidak ada backend live. Butuh Supabase/PostgreSQL lokal sekali pakai |
 | N4 | Audit dependensi lanjutan | `@sentry/nextjs` 11.11.0 menutup advisory `glob`; `typescript-eslint` transitive diperbarui 8.71.2 → 8.73.0 melalui rentang kompatibel dan menutup advisory `minimatch`. `bun audit --production` bersih. Audit penuh kini hanya melaporkan `esbuild@0.18.20` moderat melalui loader deprecated milik `drizzle-kit@0.31.11`; versi aman `esbuild` lain juga ada di graph. Hindari override lintas major; tinjau lagi saat upstream Drizzle menghapus loader tersebut |
-| N5 | Update dependensi tertunda | `next`/`eslint-config-next` 16.5.3, Sentry 11.28.0, postgres 4.3.0, supabase-js 2.120.1 (Des 2026, gates penuh hijau). Runtime CI/Docker Node 24 + Bun 1.5.0; server tetap Node (test runner node:test), Bun tetap package manager/task runner. Sengaja tidak naik: eslint 10 dan TypeScript 7 (major), `ai` tetap 7.0.142 (dev, khusus contoh). Kandidat lain tetap ditunda bila butuh major atau belum cukup matang |
-| N6 | Branch protection `main` | Required check `verify`, `security`, `database-tests` aktif. Required PR review dan `enforce_admins` ditunda karena repo solo |
-| N15 | Insiden 503 pooler `ClientRead` macet (16 Nov dan 2 Des 2026) | 16 Nov: 16 backend diterminasi + restart. 2 Des: 15 backend berumur 2 hari 6 jam; pool transaction penuh sehingga reaper terjadwal gagal konek lewat 6543 dan situs 503 selama 53,9 jam. Pulih dengan terminasi lewat mode session 5432 + restart container. Reaper diperbaiki: coba `REAPER_DATABASE_URL`, mode session 5432, lalu 6543; hitung+terminasi dalam satu koneksi; ambang 5 menit; dipasang ulang di host. Healthcheck Coolify sudah `/api/health/live`. Image `sha-74ef73c` sudah jalan sejak 3 Des 2026 (pin `0ada80c`), memuat `getPoolStats`, security headers, dan `maxDuration`. Panduan: `docs/operasional/INCIDENT-503-POOLER.md`. Sisa: token Telegram watchdog |
+| N5 | Update dependensi tertunda | `next`/`eslint-config-next` 16.5.3, Sentry 11.28.0, postgres 4.3.0, supabase-js 2.120.1 (Des 2026, gates penuh hijau). PR Dependabot #125 (`google/osv-scanner-action` 2.7.0), #126 (`next`/`eslint-config-next` 16.5.3), dan #127 (`ai` 7.0.142) sudah merged ke `main` dengan check `verify` dan `security` hijau; branch head dependabot masing-masing sudah terhapus (remote hanya `main`). Runtime CI/Docker Node 24 + Bun 1.5.0; server tetap Node (test runner node:test), Bun tetap package manager/task runner. Sengaja tidak naik: eslint 10 dan TypeScript 7 (major), `ai` tetap 7.0.142 (dev, khusus contoh). Kandidat lain tetap ditunda bila butuh major atau belum cukup matang |
+| N6 | Branch protection `main` | Aktif, diperiksa dan disetel ulang 20 Des 2026: `strict=true` atas konteks `verify`, `security`, `database-tests`; wajib PR dengan `required_approving_review_count=0`, `dismiss_stale_reviews=true`, `require_code_owner_reviews=false`; `required_conversation_resolution=true`; force-push dan penghapusan branch dilarang; `enforce_admins=false` agar maintainer solo tidak terkunci (admin tetap bisa bypass jalur perlindungan bila mendesak, tetapi alur normal tetap lewat PR dan required check) |
+| N15 | Insiden 503 pooler `ClientRead` macet (16 Nov dan 2 Des 2026) | 16 Nov: 16 backend diterminasi + restart. 2 Des: 15 backend berumur 2 hari 6 jam; pool transaction penuh sehingga reaper terjadwal gagal konek lewat 6543 dan situs 503 selama 53,9 jam. Pulih dengan terminasi lewat mode session 5432 + restart container. Reaper diperbaiki: coba `REAPER_DATABASE_URL`, mode session 5432, lalu 6543; hitung+terminasi dalam satu koneksi; ambang 5 menit; dipasang ulang di host. Healthcheck Coolify sudah `/api/health/live`. Image `sha-74ef73c` sudah jalan sejak 3 Des 2026 (pin `0ada80c`), memuat `getPoolStats`, security headers, dan `maxDuration`. Panduan: `docs/operasional/INCIDENT-503-POOLER.md`. Sisa: pasang ulang skrip watchdog hasil perbaikan token Telegram ke host (token Telegram kini lewat stdin `curl --config -`, tidak lagi menjadi argumen proses/argv; commit `412eb06`, regresi di `tests/watchdog-durability.test.ts`); verifikasi deployment di VPS berada di workstream terpisah dan tidak diklaim selesai di dokumen ini |
 | N16 | Error produksi Sentry `KP-1` (`57014` dari `GET /api/health/ready`) | Selesai 2 Des 2026: `postgres` dinaikkan ke 4.1.1 (pin eksak) dan `max_pipeline: 1` + `query_timeout: 15` ditambahkan di `src/db/client.ts`. Driver 4.x memuat tipe di pool, jadi `fetchArrayTypes()` tidak lagi menjadi unhandled rejection saat `statement_timeout` 8 detik terpicu. Gate penuh lulus (887 test, tsc, lint, build). `text[]` pada `getPublicInventory` tetap terbaca sebagai array tanpa normalisasi manual |
-| N7 | Backup off-site dan backup objek Storage | Butuh passphrase, `rclone`/endpoint upload, dan bukti restore. Lihat `operasional/DEPLOYMENT-REDUNDANCY.md` |
+| N7 | Backup off-site dan backup objek Storage | Blocker kode `pg_restore` di sisi off-site sudah diperbaiki (`scripts/backup-offsite.sh`: bila host tanpa `pg_restore`, bukti isi arsip dijalankan di container `postgres:17-alpine` dengan mount read-only, enkripsi tetap di host; regresi di `tests/backup-offsite.test.ts`). Sisa tetap milik owner: passphrase file, `rclone`/endpoint upload, pasang ulang wrapper di VPS, dan bukti restore. Lihat `operasional/DEPLOYMENT-REDUNDANCY.md` |
 | N8 | Isolasi preview Vercel dari database production | Selesai 2 Des 2026: `DATABASE_URL`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` kini hanya menargetkan environment production. Preview memakai mode demo lokal, jadi tidak bisa lagi memenuhi pool production. Preview yang butuh data nyata harus memakai project Supabase terpisah |
 | N9 | Pastikan proxy menimpa `X-Forwarded-Host` | Terverifikasi dari config VPS 20 Des 2026: tidak ada flag `forwardedHeaders` (`insecure`/`trustedIPs`) di `/data/coolify/proxy/docker-compose.yml`, `dynamic/*.yaml`, maupun label Traefik container KP; satu-satunya `insecure` adalah `--api.insecure=false` (API dashboard). Default Traefik v3.6 (`insecure=false`, `trustedIPs` kosong) membersihkan lalu menulis ulang `X-Forwarded-Host` dan `X-Forwarded-For` dari koneksi dan Host asli. Belum diuji echo empiris; set flag eksplisit bila proxy disentuh owner |
 | N10 | Keputusan exclusion angka lab Lighthouse | Menunggu owner; angka jaringan nyata sudah baik |

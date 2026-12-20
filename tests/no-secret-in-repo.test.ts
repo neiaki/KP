@@ -104,6 +104,8 @@ const PASSWORD_DUMMY = new Set([
   "password",
   "example",
   "dummy",
+  "s3cret",         // password tiruan test uraian URL env PG* di auth-backup-restore
+  "p%40ss%3Aword",  // bentuk percent-encoded password tiruan yang sama di atas (decode-nya diuji)
 ]);
 
 const SKIP = new RegExp(

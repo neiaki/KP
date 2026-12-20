@@ -47,10 +47,27 @@ command -v sha256sum >/dev/null 2>&1 || {
 # data auth. Tanpa tool ini pemeriksaan itu mustahil dijalankan, jadi
 # ketiadaannya menggagalkan off-site di awal daripada mengirim arsip yang isinya
 # hanya dijamin oleh checksum.
-command -v pg_restore >/dev/null 2>&1 || {
-  echo "pg_restore tidak tersedia. Tanpa pg_restore isi arsip tidak bisa dibuktikan." >&2
+#
+# Di host produksi pg_restore tidak terpasang: yang punya hanyalah image
+# postgres yang dipakai job backup harian. Mewajibkan pg_restore di PATH host
+# membuat job ini gagal sebelum passphrase dan tujuan upload pernah dicek,
+# malam demi malam, apa pun konfigurasi owner. Karena itu ada jalur kedua:
+# bukti dijalankan di dalam container postgres (dump di-mount read-only,
+# --network none), sementara enkripsi dan upload tetap di host. Pembagian ini
+# bukan pilihan bebas: image postgres:17-alpine tidak memuat openssl
+# (punya pg_restore, bash, dan sha256sum), jadi seluruh script tidak bisa
+# dipindah ke dalam container itu. Status container diperlakukan sama persis
+# dengan status pg_restore host: gagal berarti batal, tidak pernah dilewati.
+PG_VERIFY_IMAGE="${OFFSITE_PG_VERIFY_IMAGE:-postgres:17-alpine}"
+mode_verifikasi=""
+if command -v pg_restore >/dev/null 2>&1; then
+  mode_verifikasi="host"
+elif command -v docker >/dev/null 2>&1; then
+  mode_verifikasi="container"
+else
+  echo "pg_restore tidak tersedia: tidak ada di PATH host dan docker tidak tersedia untuk verifikasi container. Tanpa pg_restore isi arsip tidak bisa dibuktikan. Pasang postgresql-client di host, atau siapkan docker dengan image ${PG_VERIFY_IMAGE}." >&2
   exit 1
-}
+fi
 
 # Passphrase tidak pernah lewat argumen (terlihat di ps) dan tidak pernah
 # dicetak. Dua cara mengisi, file lebih utama karena tidak tersimpan di
@@ -108,7 +125,16 @@ fi
 # grep yang langsung keluar begitu nemu baris. Pola itu membuat pg_restore
 # menerima SIGPIPE dan pipefail mengubah kegagalan nyata jadi 141, persis
 # seperti yang pernah terjadi di guard auth.users pada restore-postgres.sh.
-if ! toc_daftar="$(pg_restore --list "$terbaru" 2>&1)"; then
+toc_berhasil=1
+if [ "$mode_verifikasi" = "container" ]; then
+  dir_abs="$(cd -- "$BACKUP_DIR" && pwd)"
+  toc_daftar="$(docker run --rm --network none --entrypoint pg_restore \
+    -v "${dir_abs}:/offsite-backup:ro" "$PG_VERIFY_IMAGE" \
+    --list "/offsite-backup/${dasar}" 2>&1)" || toc_berhasil=0
+else
+  toc_daftar="$(pg_restore --list "$terbaru" 2>&1)" || toc_berhasil=0
+fi
+if [ "$toc_berhasil" -ne 1 ]; then
   printf 'GAGAL: %s tidak bisa dibaca sebagai arsip PostgreSQL, off-site dibatalkan.\n' "$dasar" >&2
   printf 'Rinciannya: %s\n' "$toc_daftar" >&2
   exit 1
