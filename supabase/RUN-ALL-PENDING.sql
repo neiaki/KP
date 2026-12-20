@@ -4560,8 +4560,7 @@ create policy units_staff on public.inventory_units
 drop policy if exists tx_read on public.transactions;
 create policy tx_read on public.transactions
   for select to authenticated
-  using (select private.is_admin_or_sales())
-    or customer_id = (select auth.uid());
+  using ((select private.is_admin_or_sales()) or customer_id = (select auth.uid()));
 
 drop policy if exists tx_items_read on public.transaction_items;
 create policy tx_items_read on public.transaction_items
