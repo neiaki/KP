@@ -23,8 +23,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -116,7 +114,7 @@ export function Lightbox({
         role="dialog"
         aria-modal="true"
         aria-label={`${locale === "en" ? "Photo" : "Foto"} ${index + 1} ${locale === "en" ? "of" : "dari"} ${photos.length} (${ticketCode})`}
-        className="menu-in relative w-full max-w-3xl"
+        className="relative w-full max-w-3xl"
       >
         <div className="relative aspect-[4/3] w-full">
           <Image
@@ -146,7 +144,7 @@ export function Lightbox({
                   type="button"
                   onClick={() => onMove(-1)}
                   aria-label={locale === "en" ? "Previous photo" : "Foto sebelumnya"}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-[background-color,transform] duration-150 ease-out hover:bg-white/30 motion-safe:active:scale-95"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -154,7 +152,7 @@ export function Lightbox({
                   type="button"
                   onClick={() => onMove(1)}
                   aria-label={locale === "en" ? "Next photo" : "Foto berikutnya"}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-[background-color,transform] duration-150 ease-out hover:bg-white/30 motion-safe:active:scale-95"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/30"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
@@ -164,7 +162,7 @@ export function Lightbox({
               type="button"
               onClick={onClose}
               aria-label={locale === "en" ? "Close photo viewer" : "Tutup penampil foto"}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-sm font-extrabold text-ink transition-[background-color,transform] duration-150 ease-out hover:bg-line motion-safe:active:scale-95"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-sm font-extrabold text-ink transition-colors hover:bg-line"
             >
               <X className="h-5 w-5" />
             </button>
@@ -365,43 +363,40 @@ export function TrackingContent({
     ? serviceWarrantyEnd(activeTicket.picked_up_at, activeTicket.warranty_days ?? 30)
     : null;
 
-  const waNumber = cleanWaNumber(storeSettings.whatsapp_number);
-
   return (
     <div className="bg-paper">
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="rise max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        <h1 className="max-w-2xl text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
           {locale === "en" ? "Where is my repaired phone?" : "HP saya sudah sampai mana?"}
         </h1>
-        <p className="rise mt-2 max-w-xl text-sm leading-relaxed text-muted" style={{ animationDelay: "80ms" }}>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
           {locale === "en"
             ? "Type the code printed on your receipt. No login needed."
             : "Ketik kode yang tertulis di nota terima. Tanpa perlu login."}
         </p>
 
-        <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
-        <div className="rise rounded-xl border border-line bg-card p-4 sm:p-5" style={{ animationDelay: "160ms" }}>
+        <div className="mt-6 max-w-2xl rounded-xl border border-line bg-card p-4 sm:p-5">
           <form onSubmit={handleSearchSubmit} className="flex flex-col gap-2">
             <label htmlFor="ticket-code" className="text-xs font-bold text-ink">
               {locale === "en" ? "Receipt code" : "Kode nota servis"}
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted" />
+                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted sm:top-3" />
                 <Input
                   id="ticket-code"
                   type="text"
                   value={ticketInput}
                   onChange={(e) => setTicketInput(e.target.value)}
                   placeholder={TICKET_CODE_EXAMPLE}
-                  className="min-h-11 bg-card pl-10 font-mono text-sm uppercase placeholder:text-muted"
+                  className="h-11 bg-card pl-10 font-mono text-sm uppercase placeholder:text-muted"
                 />
               </div>
               <Button
                 type="submit"
                 disabled={searching}
                 aria-busy={searching}
-                className="shrink-0 px-6 min-h-11"
+                className="shrink-0 px-6"
               >
                 {searching
                   ? locale === "en"
@@ -427,7 +422,7 @@ export function TrackingContent({
                     // berubah.
                     if (!isLiveBackend || code === initialTicket.trim()) performSearch(code);
                   }}
-                  className="inline-flex min-h-11 items-center rounded-lg bg-paper px-3 py-2.5 font-mono text-accent-deep transition-[background-color,transform] duration-150 ease-out hover:bg-line motion-safe:active:scale-[0.96]"
+                  className="rounded-md bg-paper px-2 py-1 font-mono text-accent-deep transition-colors hover:bg-line"
                 >
                   {code}
                 </button>
@@ -445,62 +440,11 @@ export function TrackingContent({
           </div>
         </div>
 
-        <aside
-          className="rise rounded-xl border border-line bg-card p-4 sm:p-5"
-          style={{ animationDelay: "240ms" }}
-        >
-          <h2 className="flex items-center gap-2 text-sm font-extrabold text-ink">
-            <Clock className="h-4 w-4 shrink-0 text-accent" />
-            {locale === "en" ? "Store hours and WhatsApp" : "Jam operasional dan WhatsApp"}
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted">
-            {locale === "en"
-              ? "If your code is not found or you need help, chat the shop on WhatsApp during store hours."
-              : "Kalau kode tidak ketemu atau butuh bantuan, chat toko via WhatsApp di jam operasional."}
-          </p>
-          <div className="mt-3 space-y-1.5 text-[13px] text-muted">
-            <p>
-              {locale === "en" ? "Mon to Fri" : "Senin sampai Jumat"}{" "}
-              <span className="font-bold text-ink">{storeSettings.opening_hours.monday_friday}</span>
-            </p>
-            <p>
-              {locale === "en" ? "Sat to Sun" : "Sabtu sampai Minggu"}{" "}
-              <span className="font-bold text-ink">{storeSettings.opening_hours.saturday_sunday}</span>
-            </p>
-            {waNumber ? (
-              <p className="font-mono">
-                WA <span className="font-bold text-ink">{storeSettings.whatsapp_number}</span>
-              </p>
-            ) : null}
-          </div>
-          {waNumber ? (
-            <ButtonLink
-              href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                locale === "en"
-                  ? "Hello At Cell, I want to ask about my repair progress."
-                  : "Halo At Cell, saya mau tanya progres servis saya."
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              variant="outline"
-              size="sm"
-              className="mt-4 min-h-11 sm:min-h-10"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              Chat WhatsApp
-            </ButtonLink>
-          ) : null}
-        </aside>
-        </div>
-
         {(searching || isHydrating) && hasSearched && (
           <div
             role="status"
-            className="menu-in mx-auto mt-5 flex min-h-[640px] max-w-2xl flex-col items-center justify-center rounded-xl border border-dashed border-line bg-card p-8 text-center"
+            className="mx-auto mt-5 flex min-h-[640px] max-w-2xl flex-col items-center justify-center rounded-xl border border-dashed border-line bg-card p-8 text-center"
           >
-            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft">
-              <Search className="h-5 w-5 animate-pulse text-accent-deep" />
-            </span>
             <p className="text-sm font-extrabold text-ink">
               {locale === "en" ? "Looking up your ticket code..." : "Mencari kode tiket kamu..."}
             </p>
@@ -513,11 +457,9 @@ export function TrackingContent({
         )}
 
         {hasSearched && !activeTicket && !searching && !isHydrating && (
-          <div className="menu-in mx-auto mt-5 max-w-2xl rounded-xl border border-dashed border-bad/40 bg-card p-8 text-center">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-bad-bg">
-              <AlertCircle className="h-6 w-6 text-bad" />
-            </span>
-            <h2 className="mt-3 text-base font-extrabold text-ink">
+          <div className="mx-auto mt-5 max-w-2xl rounded-xl border border-dashed border-bad/40 bg-card p-8 text-center">
+            <AlertCircle className="mx-auto h-11 w-11 text-bad" />
+            <h2 className="mt-2 text-base font-extrabold text-ink">
               {locale === "en" ? "Ticket code not found" : "Kode tidak ketemu"}
             </h2>
             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-muted">
@@ -530,17 +472,17 @@ export function TrackingContent({
         )}
 
         {activeTicket && (
-          <div className="rise mt-5 space-y-4">
+          <div className="mt-5 space-y-4">
             <div className="print-area rounded-xl border border-line bg-card p-5 sm:p-6">
               <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 md:flex-row md:items-center">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-lg bg-accent px-2.5 py-1 font-mono text-xs font-bold text-white">
+                    <span className="rounded-md bg-accent px-2.5 py-1 font-mono text-xs font-bold text-white">
                       {activeTicket.ticket_code}
                     </span>
                     <button
                       onClick={() => copyToClipboard(activeTicket.ticket_code)}
-                      className="rounded p-1 text-muted transition-[color,transform] duration-150 ease-out hover:text-ink motion-safe:active:scale-95"
+                      className="rounded p-1 text-muted transition-colors hover:text-ink"
                       title={locale === "en" ? "Copy code" : "Salin kode"}
                       aria-label={locale === "en" ? "Copy receipt code" : "Salin kode nota"}
                     >
@@ -657,7 +599,7 @@ export function TrackingContent({
                       )}
                       <span
                         aria-hidden="true"
-                        className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-[background-color,box-shadow] duration-300 ${
+                        className={`z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                           isDone
                             ? "bg-good text-white"
                             : isCurrent

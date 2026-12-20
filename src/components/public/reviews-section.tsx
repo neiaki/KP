@@ -116,7 +116,7 @@ export function ReviewsSection({
               href={data.url}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 flex min-h-11 items-center gap-1.5 border-t border-line pt-4 text-sm font-semibold text-ink transition-colors hover:text-accent-deep"
+              className="mt-4 flex items-center gap-1.5 border-t border-line pt-4 text-sm font-semibold text-ink transition-colors hover:text-accent-deep"
             >
               <GoogleG className="h-5 w-5" />
               Google Reviews
