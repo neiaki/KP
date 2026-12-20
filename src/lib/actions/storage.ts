@@ -12,6 +12,7 @@ import {
   UPLOAD_BUCKETS,
 } from "@/lib/validations";
 import { fail, ok, pesanValidasiDariIssues, requireRole, requireWriteAccess, type ActionResult } from "./_helpers";
+import { verifikasiPayloadGambar } from "./_image-decode";
 
 /**
  * Bucket yang boleh dibaca lewat signed URL. Ketiganya boleh ditandatangani
@@ -116,6 +117,12 @@ export async function uploadPhoto(
             String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP"
           : false;
   if (!cocokSignature) return fail("Isi berkas bukan gambar yang valid.");
+  // Signature hanya beberapa byte pertama. Dekode penuh membuktikan payload
+  // benar-benar gambar utuh sesuai MIME yang dideklarasikan, bukan berkas
+  // terpotong atau header gambar di depan payload lain.
+  if (!(await verifikasiPayloadGambar(bytes, file.type))) {
+    return fail("Isi berkas bukan gambar yang valid.");
+  }
   const { error } = await supabase.storage.from(opts.bucket).upload(path, bytes, {
     contentType: file.type,
     upsert: false,
