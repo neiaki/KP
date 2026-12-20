@@ -282,6 +282,38 @@ Setiap migrasi baru wajib ditambah ke tabel di atas. `tests/deployment-runbook.t
 memeriksa dua arah: berkas yang sudah di-commit tetapi belum disebut akan gagal,
 dan nama di tabel yang tidak ada di disk juga gagal.
 
+### Checklist owner pasca audit run-4
+
+Item ini tidak bisa diselesaikan dari kode repo; semuanya observasi atau
+pengaturan di platform. Urutan yang disarankan:
+
+1. **Captcha Supabase Auth aktif.** Throttle kredensial aplikasi hanya
+   menjaga jalur login lewat Server Action. Endpoint password grant GoTrue
+   tetap bisa dipanggil langsung dengan publishable key. Di Dashboard project:
+   Authentication, aktifkan captcha dengan provider yang sama dengan site key
+   Turnstile aplikasi bila project mendukungnya. Verifikasi: percobaan grant
+   langsung tanpa token captcha harus ditolak GoTrue.
+2. **Aktifkan role `atcell_app`.** Migration `20261211130000` membuat role
+   `NOLOGIN`; sampai operator memasang password lewat Dashboard (Database,
+   Roles) dan mengganti user `DATABASE_URL` menjadi
+   `atcell_app.<PROJECT-REF>` di platform, aplikasi tetap terhubung sebagai
+   owner `postgres` yang melewati RLS sepenuhnya. Verifikasi dari koneksi
+   aplikasi: `select current_user, session_user;` harus keduanya
+   `atcell_app`.
+3. **Migrasi `20261220120000` lewat staging dulu.** Penyempitan SELECT RLS
+   technician sudah terverifikasi di PostgreSQL lokal (41 migrasi bersih,
+   matriks sales/technician/customer/admin sesuai desain), tetapi belum
+   diterapkan ke production. Jalankan `DATABASE_URL=<staging> bun run test`
+   dan periksa portal sebagai technician/sales/customer sebelum production.
+   Perubahan perilaku yang terlihat: daftar tiket technician menyempit ke
+   tiket miliknya/belum ditugaskan lewat jalur PostgREST.
+4. **Verifikasi pencabutan sesi pasca-reset sandi.** `updateCustomerPassword`
+   kini memanggil endpoint admin logout per-user GoTrue secara best-effort
+   setelah sandi diganti. Di staging: login sebagai pelanggan, reset
+   sandinya sebagai staf, lalu pastikan sesi lama tertolak dan sandi baru
+   bisa dipakai. Bila endpoint tidak menjawab 2xx di project ini, cabut
+   sesi lewat Dashboard sampai perilaku itu terverifikasi.
+
 ## Health check
 
 - `GET /api/health/live` hanya memastikan proses Next.js hidup.
