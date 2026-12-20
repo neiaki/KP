@@ -148,6 +148,7 @@ sini.
 | N12 | Arsipkan atau koreksi `docs/3.4 Perancangan Database At Cell.docx` | Lokal, gitignored, tidak ikut repo |
 | N13 | Perbaiki urutan `lower()` dan `regexp_replace` di `handle_new_user` | Migrasi `20261122101041_fix_handle_new_user_lower_order.sql` memperbaiki trigger dan fallback format username. Tidak mengubah username akun lama otomatis; butuh uji staging sebelum diterapkan ke production |
 | N14 | Validasi lead rate limit `cred-user` | Butuh fakta deployment: jumlah replika/container Coolify, kepercayaan `X-Forwarded-For` di Traefik, dan ada-tidaknya WAF. Tanpa itu tetap `needs_validation` |
+| N17 | Sisa audit council (tstack, Des 2026) | Putaran 1–3 selesai: race admin terakhir, snapshot joiner, dbBatch konkuren, double-submit portal, Turnstile fail-open di template env, tracking server-prop, dan tema cookie sudah diperbaiki dan lolos gates. Ditunda: (1) pisah `StoreProvider` penuh untuk rute publik non-interaktif, ukur bundle dulu; (2) pin SHA untuk `docker/*` actions di `docker-publish.yml`; (3) `global-not-found` sengaja tetap statis tanpa cookie tema |
 
 - Draf migrasi dari Supabase ke PostgreSQL dan storage di VPS disiapkan
   di `docs/operasional/MIGRASI-POSTGRES-VPS.md` dan sudah dinilai tujuh

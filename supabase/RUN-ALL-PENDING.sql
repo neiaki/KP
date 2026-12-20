@@ -7,10 +7,13 @@
 -- bagian 1 (0001) yang membuat tabel, enum, RLS, view, trigger, dan bucket
 -- Storage, jadi tidak ada satu langkah pun yang harus dijalankan sebelumnya.
 --
--- STATUS untuk project At Cell yang sekarang: bagian 1 sampai 34 SUDAH
--- TERJALAN. Bagian 35 sampai 40 mengikuti ledger production; verifikasi ke
--- production dulu, lalu jalankan berurutan setelah preflight masing-masing
--- (lihat runbook).
+-- STATUS untuk project At Cell yang sekarang: ke-40 bagian SUDAH TERJALAN
+-- di production. Sumbernya snapshot ledger production di
+-- supabase/migrations-ledger.snapshot (salinan
+-- supabase_migrations.schema_migrations, 40 versi terverifikasi terapan).
+-- File ini hanya perlu di-paste utuh untuk project yang belum
+-- ter-provision; menjalankannya ulang di atas production yang sudah berisi
+-- bukan jalur yang didukung (lihat runbook).
 -- Bagian 31 dan 32 diterapkan lewat MCP dan tercatat di ledger
 -- production sebagai versi 20261023111914 (add_is_demo_flag) dan
 -- 20261023112316 (demo_inventory_imei_nullable); bagian 33 dan 34 tercatat

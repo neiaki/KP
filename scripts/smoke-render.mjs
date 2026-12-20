@@ -56,7 +56,7 @@ async function tungguSehat(timeoutMs = 30000) {
   const mulai = Date.now();
   while (Date.now() - mulai < timeoutMs) {
     try {
-      const r = await fetch(`${BASE}/api/health/live`);
+      const r = await fetch(`${BASE}/api/health/live`, { signal: AbortSignal.timeout(10_000) });
       if (r.ok) return;
     } catch {}
     await new Promise((r) => setTimeout(r, 500));
@@ -69,7 +69,7 @@ try {
   await tungguSehat();
   console.log(`Server siap ${BASE}; merender ${HALAMAN.length} halaman...`);
   for (const { path, kunci } of HALAMAN) {
-    const res = await fetch(`${BASE}${path}`);
+    const res = await fetch(`${BASE}${path}`, { signal: AbortSignal.timeout(15_000) });
     const html = await res.text();
     const hilang = kunci.filter((k) => !html.includes(k));
     const tampak = markupTampak(html);

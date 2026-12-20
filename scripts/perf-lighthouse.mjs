@@ -38,7 +38,7 @@ function tungguSehat(timeoutMs = 30000) {
   return new Promise((resolve, reject) => {
     const coba = async () => {
       try {
-        const r = await fetch(`${BASE}/api/health/live`);
+        const r = await fetch(`${BASE}/api/health/live`, { signal: AbortSignal.timeout(10_000) });
         if (r.ok) return resolve();
       } catch {}
       if (Date.now() - mulai > timeoutMs) return reject(new Error("server tidak siap"));

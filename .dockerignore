@@ -70,3 +70,9 @@ id_rsa*
 **/.secrets.*
 **/.venv/
 Z-file/
+# Artefak build pilot polyglot (shadow, tidak masuk image production).
+# Tanpa ini context build lokal membawa ~100 MB dan cache berubah tiap
+# kali target Rust berubah.
+services/shop-rs/target/
+services/ai-py/.venv/
+services/ops-go/atcell-ops

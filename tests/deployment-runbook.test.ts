@@ -197,6 +197,8 @@ test("env yang opsional tapi dibaca kode tetap disebut di runbook", () => {
     "GOOGLE_PLACE_ID",
     "NEXT_PUBLIC_SITE_URL",
     "SITE_URL",
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+    "TURNSTILE_SECRET_KEY",
     "SERVER_ACTIONS_ALLOWED_ORIGINS",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
   ];

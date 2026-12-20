@@ -180,9 +180,9 @@ bergantung pada objek dari file sebelumnya.
 | `20261023112316_demo_inventory_imei_nullable.sql` | Unit demo boleh IMEI `NULL`; unit non-demo tetap wajib 15 digit |
 | `20261024110000_products_sales_update.sql` | Policy sales `UPDATE` produk untuk harga acuan dan foto lewat Server Action |
 | `20261024120000_products_sales_column_guard.sql` | Trigger yang menolak sales mengubah kolom identitas katalog |
-| `20261122101041_fix_handle_new_user_lower_order.sql` | Normalisasi username Auth sebelum sanitasi; belum diterapkan ke production |
+| `20261122101041_fix_handle_new_user_lower_order.sql` | Normalisasi username Auth sebelum sanitasi; tercatat terapan di snapshot ledger production |
 | `20261209120000_trade_in_config.sql` | Kolom konfigurasi tukar tambah (`products.trade_in_enabled`, `trade_in_price_idr`) dan `store_settings.trade_in_rules`; additive dan idempotent |
-<| `20261209130000_db_integrity.sql` | Integritas data A-M (usulan DB-INTEGRITY), fallback aktor audit `auth.uid()`, dan kolom `service_tickets.completed_at`; wajib preflight duplikat `transaction_items` dan uji staging dulu |
+| `20261209130000_db_integrity.sql` | Integritas data A-M (usulan DB-INTEGRITY), fallback aktor audit `auth.uid()`, dan kolom `service_tickets.completed_at`; wajib preflight duplikat `transaction_items` dan uji staging dulu |
 | `20261209220000_current_actor_search_path.sql` | Kembalikan pin `search_path = ''` pada `private.current_actor_id()` yang hilang saat fungsi itu dibuat ulang; hanya atribut fungsi, tanpa perubahan perilaku |
 | `20261211120000_harden_storage_folder_grants.sql` | Folder-scope policy `storage.objects` untuk bucket privat (tulis/hapus hanya folder profil sendiri; baca folder sendiri atau path yang terpasang di `photo_urls`), revoke EXECUTE fungsi trigger db_integrity dari peran browser, dan kode tiket/nomor invoice selalu digenerate kecuali pemanggil owner `postgres`; wajib diterapkan setelah `20261209130000` |
 | `20261211130000_app_role_atcell_app.sql` | Role aplikasi non-owner `atcell_app` (`BYPASSRLS`, hanya DML `public`, tanpa akses schema `auth`). Password sengaja tidak di berkas: setelah migration diterapkan, operator memasang password lewat Dashboard (Database > Roles), lalu mengganti user `DATABASE_URL` menjadi `atcell_app.<PROJECT-REF>` di platform. Jangan commit password ke repo mana pun |

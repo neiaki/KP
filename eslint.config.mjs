@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Arsip lokal tidak ter-track Git berisi build output lama.
+    "Z-file/**",
   ]),
 ]);
 
