@@ -1,6 +1,8 @@
 package my.id.atcell;
 
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 
@@ -26,6 +28,31 @@ import com.google.androidbrowserhelper.trusted.LauncherActivity;
 public class AtCellLauncherActivity extends LauncherActivity {
 
     private static final int SCREEN_ORIENTATION_PORTRAIT = 1;
+
+    /**
+     * Library memakai data URI dari intent apa adanya bila berskema https:
+     * di androidbrowserhelper 2.7.3, getLaunchingUrl hanya memeriksa
+     * scheme lalu mengembalikan intent data tanpa membandingkan host
+     * dengan origin TWA. Karena activity ini exported=true, app lain bisa
+     * mengirim explicit intent berdata https://host-asing dan membukanya
+     * lewat Chrome dari ikon aplikasi. Batasi intent data ke host yang
+     * sama dengan hostName TWA; selain itu kembalikan null supaya library
+     * memakai launch URL bawaan. Shortcut internal dan app-link terverifikasi
+     * memakai host yang sama sehingga tetap berfungsi.
+     */
+    @Override
+    protected Uri getUrlForIntent(Intent intent) {
+        Uri data = super.getUrlForIntent(intent);
+        if (data == null) {
+            return null;
+        }
+        String hostHarapan = getString(R.string.hostName);
+        boolean cocok =
+            "https".equals(data.getScheme())
+                && hostHarapan != null
+                && hostHarapan.equalsIgnoreCase(data.getHost());
+        return cocok ? data : null;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
