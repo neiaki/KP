@@ -193,7 +193,7 @@ bergantung pada objek dari file sebelumnya.
 | `20261211130000_app_role_atcell_app.sql` | Role aplikasi non-owner `atcell_app` (`BYPASSRLS`, hanya DML `public`, tanpa akses schema `auth`). Password sengaja tidak di berkas: setelah migration diterapkan, operator memasang password lewat Dashboard (Database > Roles), lalu mengganti user `DATABASE_URL` menjadi `atcell_app.<PROJECT-REF>` di platform. Jangan commit password ke repo mana pun |
 | `20261220120000_technician_rls_narrowing.sql` | Penyempitan SELECT RLS technician: transaksi/trade-in hanya admin/sales, unit hanya terkait tiket sendiri/belum ditugaskan, tiket hanya milik sendiri/belum ditugaskan, profil sesama technician. **Sudah diterapkan ke production** (terverifikasi read-only di `supabase_migrations.schema_migrations` production; perubahan terlihat di daftar tiket technician lewat PostgREST). Residu yang disengaja: `purchase_cost` unit terkait tiket masih terbaca technician via PostgREST (grant per tabel role bersama) |
 | `20261220130000_dummy_catalogue_per_brand.sql` | Katalog contoh per merek: produk `CONTOH - ...` nonaktif + unit `is_demo=true` ber-IMEI awalan sepuluh nol, hanya sebanyak kekurangan tiap merek (Apple/Samsung/Xiaomi/Oppo/Vivo) terhadap lima unit available asli; idempoten. **Belum diterapkan ke production**: jalankan lewat SQL Editor/`psql` sesuai header berkasnya. Unit contoh tidak tampil di `v_public_inventory`, ditolak POS, dan tidak masuk laporan; hanya terlihat berlabel Contoh di portal. Pembatalan: hapus unit ber-IMEI `0000000000%` lalu produk `CONTOH -%` (header berkas) |
-| `20261221120000_technician_units_role_guard.sql` | Penjaga peran technician pada cabang EXISTS policy `units_staff`: hanya technician yang membaca unit tertaut tiketnya/belum ditugaskan, customer tidak ikut lewat cabang itu. **Belum diterapkan ke production**: wajib uji staging dulu dan keputusan owner (perubahan RLS). Wajib diterapkan setelah `20261220120000_technician_rls_narrowing.sql` |
+| `20261221120000_technician_units_role_guard.sql` | Penjaga peran technician pada cabang EXISTS policy `units_staff`: hanya technician yang membaca unit tertaut tiketnya/belum ditugaskan, customer tidak ikut lewat cabang itu. **Sudah diterapkan ke production** (terverifikasi read-only di `supabase_migrations.schema_migrations` production; probe impersonasi customer/technician/sales tidak berubah). Diterapkan setelah `20261220120000_technician_rls_narrowing.sql` |
 
 `0001` aman dijalankan ulang. Versi lama `0001` memberi `EXECUTE` pada
 `public.get_my_role()` dan `public.is_staff()` ke `anon` dan `authenticated`,
@@ -305,10 +305,10 @@ pengaturan di platform. Urutan yang disarankan:
 3. **Migrasi `20261220120000` sudah diterapkan ke production** (terverifikasi
    di `supabase_migrations.schema_migrations`); daftar tiket technician
    lewat PostgREST menyempit ke tiket miliknya/belum ditugaskan.
-   **Migrasi `20261221120000` belum diterapkan**: jalankan
-   `DATABASE_URL=<staging> bun run test` dan periksa portal sebagai
-   technician/sales/customer di staging, lalu keputusan owner sebelum
-   production, karena ini perubahan RLS.
+   **Migrasi `20261221120000` sudah diterapkan ke production**
+   (terverifikasi di `supabase_migrations.schema_migrations`); cabang
+   EXISTS `units_staff` kini hanya untuk technician, customer tetap
+   0 unit pada probe impersonasi.
 4. **Verifikasi pencabutan sesi pasca-reset sandi.** `updateCustomerPassword`
    kini memanggil endpoint admin logout per-user GoTrue secara best-effort
    setelah sandi diganti. Di staging: login sebagai pelanggan, reset

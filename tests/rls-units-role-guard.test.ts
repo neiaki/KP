@@ -58,7 +58,7 @@ test("migrasi penjaga peran tidak menyentuh policy keputusan owner lain", () => 
   assert.match(migration, /products_public_read tetap/);
 });
 
-test("migrasi terdaftar di RUN-ALL dan runbook, tapi belum di snapshot ledger", () => {
+test("migrasi terdaftar di RUN-ALL, runbook, dan snapshot ledger (sudah diterapkan)", () => {
   assert.ok(
     runAll.includes(
       "-- BAGIAN 43 dari 43: 20261221120000_technician_units_role_guard"
@@ -70,9 +70,18 @@ test("migrasi terdaftar di RUN-ALL dan runbook, tapi belum di snapshot ledger", 
     "runbook wajib menyebut berkas migrasi penjaga peran"
   );
   assert.ok(
-    !ledger.includes("20261221120000"),
-    "migrasi penjaga peran belum diterapkan, jadi tidak boleh masuk snapshot ledger"
+    ledger.includes("20261221120000"),
+    "migrasi penjaga peran sudah diterapkan, wajib tercatat di snapshot ledger"
   );
+});
+
+test("runbook menyatakan 20261221120000 sudah diterapkan ke production", () => {
+  const barisGuard = runbook
+    .split("\n")
+    .find((l) => l.startsWith("| `20261221120000_technician_units_role_guard.sql`"));
+  assert.ok(barisGuard, "baris runbook untuk 20261221120000 tidak ditemukan");
+  assert.match(barisGuard, /Sudah diterapkan ke production/);
+  assert.doesNotMatch(barisGuard, /Belum diterapkan ke production/);
 });
 
 test("runbook menyatakan 20261220120000 sudah diterapkan ke production", () => {
