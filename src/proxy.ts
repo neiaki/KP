@@ -12,6 +12,7 @@ import {
   defaultPortalPath,
   isPortalLoginPath,
   isAuthSessionMissingError,
+  normalizePathname,
 } from "@/lib/access";
 import { buildContentSecurityPolicy, createNonce } from "@/lib/csp";
 import type { UserRole } from "@/types";
@@ -21,7 +22,10 @@ function copyCookies(source: NextResponse, target: NextResponse) {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  // Semua keputusan guard dan rewrite di bawah memakai pathname ternormalisasi
+  // (decode persen per segmen, lihat normalizePathname di access.ts), supaya
+  // tafsir proxy tidak berbeda dari tafsir router untuk path ter-encode.
+  const pathname = normalizePathname(request.nextUrl.pathname);
 
   /*
    * Nonce dibuat satu kali per permintaan lalu dipasang ke header request dan
@@ -67,7 +71,7 @@ export async function proxy(request: NextRequest) {
     }
     // Portal staf tidak pernah boleh disimpan cache bersama, apa pun
     // statusnya. Halaman publik tidak disentuh: cache statisnya sah.
-    if (request.nextUrl.pathname.startsWith("/portal")) {
+    if (pathname.startsWith("/portal")) {
       res.headers.set("Cache-Control", "private, no-cache, no-store");
     }
     res.headers.set("X-Content-Type-Options", "nosniff");

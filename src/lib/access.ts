@@ -25,6 +25,39 @@ export function isPortalLoginPath(pathname: string): boolean {
 }
 
 /**
+ * Normalisasi pathname untuk keputusan guard di proxy.
+ *
+ * Router Next mencocokkan segmen statis SETELAH decode persen, sedangkan
+ * `request.nextUrl.pathname` mempertahankan bentuk ter-encode. Tanpa
+ * normalisasi ini, /%70ortal/dashboard lolos dari cek prefix mentah
+ * "/portal" di proxy lalu dilayani router sebagai rute portal. Setiap
+ * segmen di-decode (termasuk %2f dan %5c menjadi pemisah), segmen kosong
+ * dan "." dibuang, ".." menyelesaikan segmen sebelumnya tanpa pernah naik
+ * melewati root. Segmen dengan escape persen rusak dibiarkan apa adanya:
+ * router juga tidak akan mencocokkannya sebagai segmen statis, jadi guard
+ * tetap gagal ke sisi yang aman.
+ */
+export function normalizePathname(pathname: string): string {
+  const hasil: string[] = [];
+  for (const segmenMentah of pathname.split("/")) {
+    let segmen = segmenMentah;
+    try {
+      segmen = decodeURIComponent(segmenMentah);
+    } catch {
+      /* escape rusak: pertahankan bentuk mentah */
+    }
+    for (const sub of segmen.replaceAll("\\", "/").split("/")) {
+      if (sub === "" || sub === ".") continue;
+      if (sub === "..") {
+        hasil.pop();
+        continue;
+      }
+      hasil.push(sub);
+    }
+  }
+  return `/${hasil.join("/")}`;
+}
+/**
  * Normalisasi path internal setelah proxy menerima subdomain login.
  * Browser tetap melihat URL bersih, tetapi guard harus memakai path portal
  * yang benar-benar dilayani Next.js.

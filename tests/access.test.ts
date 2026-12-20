@@ -5,6 +5,7 @@ import {
   defaultPortalPath,
   isAuthSessionMissingError,
   isPortalLoginPath,
+  normalizePathname,
   resolveEffectivePortalPath,
 } from "../src/lib/access.ts";
 
@@ -44,4 +45,24 @@ test("proxy menormalkan path subdomain login sebelum guard", () => {
   assert.equal(isAuthSessionMissingError({ name: "AuthSessionMissingError" }), true);
   assert.equal(isAuthSessionMissingError({ name: "FetchError" }), false);
   assert.equal(isAuthSessionMissingError(undefined), true);
+});
+test("normalizePathname menyamakan tafsir guard dengan router untuk path ter-encode", () => {
+  // Bentuk bypass yang menjadi temuan: segmen ter-encode yang oleh router
+  // di-decode menjadi rute portal, tetapi oleh cek prefix mentah dibaca
+  // sebagai path publik.
+  assert.equal(normalizePathname("/%70ortal/dashboard"), "/portal/dashboard");
+  assert.equal(normalizePathname("/portal%2fdashboard"), "/portal/dashboard");
+  assert.equal(normalizePathname("//portal//dashboard"), "/portal/dashboard");
+  assert.equal(normalizePathname("/x/../portal/dashboard"), "/portal/dashboard");
+  assert.equal(normalizePathname("/portal/./dashboard"), "/portal/dashboard");
+  assert.equal(normalizePathname("/portal%5cdashboard"), "/portal/dashboard");
+  // Path biasa dan root tidak berubah.
+  assert.equal(normalizePathname("/portal/dashboard"), "/portal/dashboard");
+  assert.equal(normalizePathname("/"), "/");
+  assert.equal(normalizePathname("/id/catalog"), "/id/catalog");
+  // Escape rusak dibiarkan: tidak cocok sebagai segmen statis di router
+  // maupun di guard.
+  assert.equal(normalizePathname("/portal/%zz"), "/portal/%zz");
+  // Setelah normalisasi, guard sesi/role benar-benar melihat /portal.
+  assert.equal(normalizePathname("/%70ortal/dashboard").startsWith("/portal"), true);
 });
