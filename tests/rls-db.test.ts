@@ -57,13 +57,18 @@ type Seed = {
     customerA: string;
     customerB: string;
   };
+  technicianB: string;
   activeModel: string;
   inactiveModel: string;
   unitId: string;
+  unitTechBId: string;
+  unitUnassignedId: string;
   transactionA: string;
   transactionB: string;
   ticketA: string;
   ticketB: string;
+  ticketTechB: string;
+  ticketUnassigned: string;
 };
 
 class Rollback extends Error {
@@ -114,9 +119,23 @@ async function seedData(tx: postgres.TransactionSql): Promise<Seed> {
     }
   }
 
+  // Teknisi kedua sengaja di luar `ids` supaya hitungan profil pada test
+  // sales lama tidak berubah; test penjaga units_staff memakainya untuk
+  // membuktikan unit tiket teknisi lain tidak ikut terbaca.
+  const technicianB = randomUUID();
+  await tx`
+    insert into auth.users (id, email, raw_user_meta_data)
+    values (
+      ${technicianB},
+      ${`rls-techb-${suffix}@atcell.test`},
+      ${tx.json({ full_name: "RLS techB", username: `u_${technicianB.replace(/-/g, "").slice(0, 24)}` })}
+    )
+  `;
+
   await tx`update public.profiles set role = 'admin'::user_role where id = ${ids.admin}`;
   await tx`update public.profiles set role = 'sales'::user_role where id = ${ids.sales}`;
   await tx`update public.profiles set role = 'technician'::user_role where id = ${ids.technician}`;
+  await tx`update public.profiles set role = 'technician'::user_role where id = ${technicianB}`;
 
   const activeModel = `Active ${suffix}`;
   const inactiveModel = `Inactive ${suffix}`;
@@ -134,11 +153,29 @@ async function seedData(tx: postgres.TransactionSql): Promise<Seed> {
 
   // IMEI harus tepat 15 digit dan unik. Angka acak menghindari tabrakan
   // kalau file test lain berjalan paralel di database yang sama.
-  const imei = Array.from({ length: 15 }, () => Math.floor(Math.random() * 10)).join("");
+  const buatImei = () =>
+    Array.from({ length: 15 }, () => Math.floor(Math.random() * 10)).join("");
+  const imei = buatImei();
+  const imeiTechB = buatImei();
+  const imeiUnassigned = buatImei();
   const [unit] = rows<{ id: string }>(
     await tx`
       insert into public.inventory_units (product_id, imei, condition, status, purchase_cost, selling_price)
       values (${active.id}, ${imei}, 'new'::unit_condition, 'available'::unit_status, 50, 100)
+      returning id
+    `
+  );
+  const [unitTechB] = rows<{ id: string }>(
+    await tx`
+      insert into public.inventory_units (product_id, imei, condition, status, purchase_cost, selling_price)
+      values (${active.id}, ${imeiTechB}, 'new'::unit_condition, 'available'::unit_status, 50, 100)
+      returning id
+    `
+  );
+  const [unitUnassigned] = rows<{ id: string }>(
+    await tx`
+      insert into public.inventory_units (product_id, imei, condition, status, purchase_cost, selling_price)
+      values (${active.id}, ${imeiUnassigned}, 'new'::unit_condition, 'available'::unit_status, 50, 100)
       returning id
     `
   );
@@ -162,17 +199,35 @@ async function seedData(tx: postgres.TransactionSql): Promise<Seed> {
     values (${transactionA.id}, ${unit.id}, 100)
   `;
 
+  // ticketA ditugaskan ke technician dan IMEI-nya cocok dengan unit pertama;
+  // ticketB belum ditugaskan dengan IMEI yang sama. Keduanya sengaja cocok
+  // demi test penjaga units_staff: customer pemilik tiket-tiket ini tidak
+  // boleh membaca unit mana pun, technician boleh.
   const [ticketA] = rows<{ id: string }>(
     await tx`
-      insert into public.service_tickets (customer_id, customer_name, device_model)
-      values (${ids.customerA}, 'RLS Customer A', 'Phone A')
+      insert into public.service_tickets (customer_id, technician_id, customer_name, device_model, imei_or_sn)
+      values (${ids.customerA}, ${ids.technician}, 'RLS Customer A', 'Phone A', ${imei})
       returning id
     `
   );
   const [ticketB] = rows<{ id: string }>(
     await tx`
-      insert into public.service_tickets (customer_id, customer_name, device_model)
-      values (${ids.customerB}, 'RLS Customer B', 'Phone B')
+      insert into public.service_tickets (customer_id, customer_name, device_model, imei_or_sn)
+      values (${ids.customerB}, 'RLS Customer B', 'Phone B', ${imei})
+      returning id
+    `
+  );
+  const [ticketTechB] = rows<{ id: string }>(
+    await tx`
+      insert into public.service_tickets (customer_id, technician_id, customer_name, device_model, imei_or_sn)
+      values (${ids.customerB}, ${technicianB}, 'RLS Customer B', 'Phone B2', ${imeiTechB})
+      returning id
+    `
+  );
+  const [ticketUnassigned] = rows<{ id: string }>(
+    await tx`
+      insert into public.service_tickets (customer_id, customer_name, device_model, imei_or_sn)
+      values (${ids.customerB}, 'RLS Customer B', 'Phone B3', ${imeiUnassigned})
       returning id
     `
   );
@@ -183,13 +238,18 @@ async function seedData(tx: postgres.TransactionSql): Promise<Seed> {
 
   return {
     ids,
+    technicianB,
     activeModel,
     inactiveModel,
     unitId: String(unit.id),
+    unitTechBId: String(unitTechB.id),
+    unitUnassignedId: String(unitUnassigned.id),
     transactionA: String(transactionA.id),
     transactionB: String(transactionB.id),
     ticketA: String(ticketA.id),
     ticketB: String(ticketB.id),
+    ticketTechB: String(ticketTechB.id),
+    ticketUnassigned: String(ticketUnassigned.id),
   };
 }
 
@@ -324,6 +384,97 @@ test("sales melihat data staf dan produk nonaktif", { skip }, async () => {
         rows<{ model: string }>(produk).map((p) => p.model),
         [seed.activeModel, seed.inactiveModel],
         "staf boleh melihat produk nonaktif"
+      );
+    });
+  });
+});
+
+test("customer tidak melihat unit inventory walau IMEI tiketnya cocok dengan unit", { skip }, async () => {
+  // Regresi penjaga peran units_staff (20261221120000): cabang EXISTS
+  // policy lama tanpa syarat peran membuat customer pemilik tiket yang
+  // IMEI-nya cocok dengan sebuah unit ikut membaca unit itu, lengkap
+  // dengan purchase_cost dan IMEI utuh. Seed sengaja membuat tiket
+  // customerA dan customerB yang IMEI-nya cocok dengan unit pertama.
+  await withSeed(async (tx, seed) => {
+    const seedUnitIds = [seed.unitId, seed.unitTechBId, seed.unitUnassignedId];
+    for (const customerId of [seed.ids.customerA, seed.ids.customerB]) {
+      await asRole(tx, "authenticated", customerId, async () => {
+        const unit = await tx`select id::text as id from public.inventory_units`;
+        const terlihat = rows<{ id: string }>(unit)
+          .map((u) => u.id)
+          .filter((id) => seedUnitIds.includes(id));
+        assert.deepEqual(
+          terlihat,
+          [],
+          "customer tidak boleh melihat inventory_units lewat cabang EXISTS units_staff"
+        );
+      });
+    }
+  });
+});
+
+test("technician hanya melihat unit tertaut tiketnya dan tiket belum ditugaskan", { skip }, async () => {
+  await withSeed(async (tx, seed) => {
+    const seedUnitIds = [seed.unitId, seed.unitTechBId, seed.unitUnassignedId];
+    const seedTicketIds = [
+      seed.ticketA,
+      seed.ticketB,
+      seed.ticketTechB,
+      seed.ticketUnassigned,
+    ];
+
+    await asRole(tx, "authenticated", seed.ids.technician, async () => {
+      const unit = await tx`select id::text as id from public.inventory_units`;
+      const terlihat = rows<{ id: string }>(unit)
+        .map((u) => u.id)
+        .filter((id) => seedUnitIds.includes(id))
+        .sort();
+      assert.deepEqual(
+        terlihat,
+        [seed.unitId, seed.unitUnassignedId].sort(),
+        "technician melihat unit tiketnya sendiri dan tiket yang belum ditugaskan"
+      );
+
+      const tiket = await tx`select id::text as id from public.service_tickets`;
+      const tiketTerlihat = rows<{ id: string }>(tiket)
+        .map((t) => t.id)
+        .filter((id) => seedTicketIds.includes(id))
+        .sort();
+      assert.deepEqual(
+        tiketTerlihat,
+        [seed.ticketA, seed.ticketB, seed.ticketUnassigned].sort(),
+        "technician tidak melihat tiket yang ditugaskan ke teknisi lain"
+      );
+
+      const transaksi = await tx`select count(*)::int as n from public.transactions`;
+      assert.equal(
+        rows<{ n: number }>(transaksi)[0].n,
+        0,
+        "technician tidak boleh membaca transaksi apa pun"
+      );
+    });
+
+    await asRole(tx, "authenticated", seed.technicianB, async () => {
+      const unit = await tx`select id::text as id from public.inventory_units`;
+      const terlihat = rows<{ id: string }>(unit)
+        .map((u) => u.id)
+        .filter((id) => seedUnitIds.includes(id))
+        .sort();
+      assert.deepEqual(
+        terlihat,
+        [seed.unitId, seed.unitTechBId, seed.unitUnassignedId].sort(),
+        "technicianB melihat unit tiketnya sendiri dan tiket yang belum ditugaskan"
+      );
+
+      const tiket = await tx`select id::text as id from public.service_tickets`;
+      const tiketTerlihat = rows<{ id: string }>(tiket)
+        .map((t) => t.id)
+        .filter((id) => seedTicketIds.includes(id))
+        .sort();
+      assert.deepEqual(
+        tiketTerlihat,
+        [seed.ticketB, seed.ticketTechB, seed.ticketUnassigned].sort(),
+        "technicianB tidak melihat tiket yang ditugaskan ke technician"
       );
     });
   });
