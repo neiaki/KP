@@ -582,6 +582,7 @@ export function demoCreateServiceTicket(
     warranty_days: 30,
     created_at: now,
     updated_at: now,
+    completed_at: null,
   };
   setServiceTickets((prev) => {
     const updated = [newTicket, ...prev];
@@ -626,6 +627,12 @@ export function demoUpdateServiceTicket(
         // coalesce di trigger database.
         ...(berpindah && updates.repair_status === "picked_up"
           ? { picked_up_at: ticket.picked_up_at ?? new Date().toISOString() }
+          : {}),
+        // D2: stempel waktu selesai saat masuk completed, sekali saja
+        // sejalan dengan coalesce trigger database. Ke picked_up tidak
+        // menghapusnya, sama seperti trigger.
+        ...(berpindah && updates.repair_status === "completed"
+          ? { completed_at: ticket.completed_at ?? new Date().toISOString() }
           : {}),
         total_fee: totalFee,
         updated_at: new Date().toISOString(),

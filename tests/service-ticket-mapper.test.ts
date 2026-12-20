@@ -28,6 +28,7 @@ const drizzleRow = {
   createdAt: new Date("2026-10-17T01:02:03.000Z"),
   updatedAt: new Date("2026-10-17T02:02:03.000Z"),
   pickedUpAt: null,
+  completedAt: null,
 };
 
 const supabaseRow = {
@@ -53,6 +54,7 @@ const supabaseRow = {
   created_at: "2026-10-17T01:02:03.000Z",
   updated_at: "2026-10-17T02:02:03.000Z",
   picked_up_at: null,
+  completed_at: null,
 };
 
 test("mapper Drizzle dan Supabase menghasilkan tiket domain yang sama", () => {
@@ -80,6 +82,7 @@ test("mapper Drizzle dan Supabase menghasilkan tiket domain yang sama", () => {
     created_at: "2026-10-17T01:02:03.000Z",
     updated_at: "2026-10-17T02:02:03.000Z",
     picked_up_at: null,
+    completed_at: null,
   };
 
   assert.deepEqual(mapDrizzleServiceTicket(drizzleRow), expected);
@@ -96,6 +99,7 @@ test("mapper menjaga nilai tiket yang tersedia dan menormalkan tanggal serah ter
     photoUrls: ["https://example.test/photo.jpg"],
     costBreakdown: breakdown,
     pickedUpAt: new Date("2026-10-18T03:04:05.000Z"),
+    completedAt: new Date("2026-10-17T20:04:05.000Z"),
   });
   const supabase = mapSupabaseServiceTicket({
     ...supabaseRow,
@@ -105,6 +109,7 @@ test("mapper menjaga nilai tiket yang tersedia dan menormalkan tanggal serah ter
     photo_urls: ["https://example.test/photo.jpg"],
     cost_breakdown: breakdown,
     picked_up_at: "2026-10-18T03:04:05.000Z",
+    completed_at: "2026-10-17T20:04:05.000Z",
   });
 
   assert.equal(drizzle.device_name, "Galaxy A55 5G");
@@ -113,4 +118,6 @@ test("mapper menjaga nilai tiket yang tersedia dan menormalkan tanggal serah ter
   assert.deepEqual(supabase.cost_breakdown, breakdown);
   assert.equal(drizzle.picked_up_at, "2026-10-18T03:04:05.000Z");
   assert.equal(supabase.picked_up_at, "2026-10-18T03:04:05.000Z");
+  assert.equal(drizzle.completed_at, "2026-10-17T20:04:05.000Z");
+  assert.equal(supabase.completed_at, "2026-10-17T20:04:05.000Z");
 });

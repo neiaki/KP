@@ -139,6 +139,7 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
           notes: serviceTickets.technicianNotes,
           warranty: serviceTickets.warrantyDays,
           photoUrls: serviceTickets.photoUrls,
+          completedAt: serviceTickets.completedAt,
         })
         .from(serviceTickets)
         .where(eq(serviceTickets.id, v.ticketId))
@@ -259,6 +260,16 @@ export async function updateTicket(raw: UpdateTicketInput): Promise<ActionResult
           // yang sudah ada.
           ...(v.repairStatus === "picked_up" && from !== "picked_up"
             ? { pickedUpAt: new Date() }
+            : {}),
+          // D2: waktu selesai dicatat saat transisi masuk completed, bukan
+          // saat picked_up. Hanya diisi bila masih kosong: trigger DB
+          // memakai coalesce yang sama, jadi aba testing yang kembali ke
+          // completed tidak menggeser stempel pertama. Transisi keluar ke
+          // picked_up tidak menghapusnya, sama seperti trigger.
+          ...(v.repairStatus === "completed" &&
+          from !== "completed" &&
+          !current.completedAt
+            ? { completedAt: new Date() }
             : {}),
           ...(v.technicianId !== undefined ? { technicianId: v.technicianId } : {}),
           ...(v.technicianNotes !== undefined ? { technicianNotes: v.technicianNotes } : {}),

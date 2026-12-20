@@ -316,11 +316,20 @@ export const serviceTickets = pgTable(
     // completed -> picked_up (trigger di migrasi 20261015000000). Nullable
     // karena tiket lama dan tiket yang belum diambil tidak punya nilainya.
     pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
+    // D2: waktu pertama kali masuk completed (trigger di migrasi
+    // 20261209130000 bagian O, coalesce satu kali). Sumbernya bukan
+    // updated_at yang berubah di setiap update. Nullable: tiket yang belum
+    // selesai tidak punya nilainya, dan tiket lama yang selesai sebelum
+    // kolom ini ada boleh tetap null bila backfill audit tidak menemukannya.
+    completedAt: timestamp("completed_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("service_tickets_code_idx").on(t.ticketCode),
     index("service_tickets_status_idx").on(t.repairStatus),
     index("service_tickets_tech_idx").on(t.technicianId),
+    index("service_tickets_completed_at_idx")
+      .on(t.completedAt)
+      .where(sql`${t.completedAt} is not null`),
     // Bentuk kode yang didukung trigger strengthened: 4 digit lama atau
     // 8 karakter base32. Migrasi 20260926103000 menambahkannya di DB.
     check(

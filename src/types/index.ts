@@ -195,5 +195,9 @@ export interface ServiceTicket {
   updated_at: string;
   // FR-B-04: waktu serah terima unit, diisi saat status menjadi `picked_up`.
   picked_up_at?: string | null;
+  // D2: waktu pertama kali status menjadi `completed`. Tetap terisi setelah
+  // `picked_up` (trigger tidak menghapusnya); null untuk tiket yang belum
+  // selesai atau tiket lama yang belum punya cap waktu selesai.
+  completed_at?: string | null;
   cost_breakdown?: ServiceCostItem[];
 }

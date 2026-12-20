@@ -147,6 +147,31 @@ test("demo menstempel waktu serah terima sekali saja", () => {
   assert.equal(wadah.nilai()[0]!.picked_up_at, stempel);
 });
 
+test("demo menstempel waktu selesai saat completed dan mempertahankannya saat picked_up", () => {
+  pasangStorageAwal();
+  const wadah = penampung<ServiceTicket[]>([tiket(1, "testing")]);
+  demoUpdateServiceTicket(wadah.nilai(), 1, { repair_status: "completed" }, wadah.set);
+  const selesai = wadah.nilai()[0]!;
+  assert.equal(selesai.repair_status, "completed");
+  assert.ok(selesai.completed_at, "waktu selesai harus tercatat saat masuk completed");
+  const stempelSelesai = selesai.completed_at;
+
+  // picked_up adalah transisi keluar dari completed: trigger database tidak
+  // menghapus completed_at, dan demo mengikuti semantik yang sama supaya
+  // rata-rata durasi laporan tidak hilang sesudah unit diserahkan.
+  demoUpdateServiceTicket(
+    wadah.nilai(),
+    1,
+    { repair_status: "picked_up" },
+    wadah.set,
+    { notaConfirmed: true }
+  );
+  const sesudah = wadah.nilai()[0]!;
+  assert.equal(sesudah.repair_status, "picked_up");
+  assert.equal(sesudah.completed_at, stempelSelesai);
+  assert.ok(sesudah.picked_up_at, "waktu serah terima tetap tercatat terpisah");
+});
+
 const repoFile = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 
 test("migrasi menambah kolom picked_up_at dan stempelnya di trigger", () => {
@@ -180,6 +205,20 @@ test("Server Action menegakkan konfirmasi dan menstempel waktu", () => {
   assert.match(service, /pickedUpAt: new Date\(\)/);
   // Halaman lacak publik butuh stempelnya untuk menghitung akhir garansi.
   assert.match(service, /picked_up_at: t\.pickedUpAt \? toISO\(t\.pickedUpAt\) : null/);
+});
+
+test("completed_at distempel di skema, Server Action, dan demo", () => {
+  const schema = repoFile("../src/db/schema.ts");
+  assert.match(schema, /completedAt: timestamp\("completed_at", \{ withTimezone: true \}\)/);
+  const service = repoFile("../src/lib/actions/service.ts");
+  assert.match(
+    service,
+    /v\.repairStatus === "completed"[\s\S]{0,160}?\{ completedAt: new Date\(\) \}/,
+    "transisi masuk completed harus mengisi completedAt di server"
+  );
+  const demo = repoFile("../src/lib/store-demo.ts");
+  assert.match(demo, /updates\.repair_status === "completed"/);
+  assert.match(demo, /completed_at: ticket\.completed_at \?\? new Date\(\)\.toISOString\(\)/);
 });
 
 test("meja kerja meminta konfirmasi nota sebelum unit diserahkan", () => {

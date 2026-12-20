@@ -9,9 +9,13 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { RoleBadge } from "@/components/portal/role-badge";
+import {
+  aggregateTechnicianPerformance,
+  formatDurationMs,
+} from "@/lib/technician-performance";
 
 export default function TechnicianReportsPage() {
-  const { serviceTickets, currentRole, snapshotTruncated } = useStore();
+  const { serviceTickets, profiles, currentRole, snapshotTruncated } = useStore();
 
   const completedTickets = serviceTickets.filter(
     (t) => t.repair_status === "completed" || t.repair_status === "picked_up"
@@ -33,6 +37,12 @@ export default function TechnicianReportsPage() {
   const totalSparepartRevenue = completedTickets.reduce((acc, t) => acc + t.sparepart_fee, 0);
   const totalLaborRevenue = completedTickets.reduce((acc, t) => acc + t.labor_fee, 0);
   const totalServiceOmzet = totalSparepartRevenue + totalLaborRevenue;
+
+  // Performa per teknisi (D2-A): unit selesai dan rata-rata waktu dari tiket
+  // masuk sampai masuk completed, dihitung dari completed_at. Nama teknisi
+  // diambil dari profil yang sudah dimuat snapshot; id tanpa profil tetap
+  // ditampilkan sebagai teknisi tidak dikenal, bukan dibuang diam-diam.
+  const technicianPerformance = aggregateTechnicianPerformance(serviceTickets);
 
   return (
     <div className="space-y-6 pb-12 sm:space-y-8">
@@ -118,6 +128,56 @@ export default function TechnicianReportsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Performa per teknisi. Rata-rata durasi hanya memakai tiket yang
+          punya completed_at, jadi tiket lama tanpa cap waktu selesai tetap
+          terhitung selesai tanpa mengarang angka durasinya. */}
+      <Card className="border-line shadow-sm">
+        <CardHeader className="border-b border-line p-4 pb-3 sm:p-6 sm:pb-3">
+          <CardTitle className="text-base font-bold">
+            Produktivitas per Teknisi
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Unit selesai dan rata-rata waktu pengerjaan dari tiket masuk
+            sampai selesai dikerjakan
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {technicianPerformance.length === 0 ? (
+            <p className="p-8 text-center text-sm text-muted">
+              Belum ada unit selesai yang tercatat.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-line bg-paper font-semibold text-muted">
+                  <tr>
+                    <th className="p-3">Teknisi</th>
+                    <th className="p-3">Unit Selesai</th>
+                    <th className="p-3">Rata-rata Durasi Pengerjaan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {technicianPerformance.map((row) => (
+                    <tr key={row.technicianId ?? "tanpa-teknisi"} className="hover:bg-paper/80">
+                      <td className="p-3 font-semibold text-ink">
+                        {row.technicianId === null
+                          ? "Tanpa teknisi"
+                          : (profiles.find((p) => p.id === row.technicianId)?.full_name ??
+                            "Teknisi tidak dikenal")}
+                      </td>
+                      <td className="p-3 text-muted">{row.completedCount} Unit</td>
+                      <td className="p-3 text-muted">
+                        {formatDurationMs(row.averageDurationMs)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Rincian tiket tim teknisi. Kartu bertumpuk di layar sempit, tabel
           di layar lebar, keduanya dari serviceTickets yang sama. Tabel 8

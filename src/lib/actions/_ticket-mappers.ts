@@ -27,6 +27,7 @@ type SupabaseServiceTicketRow = {
   created_at: string;
   updated_at: string;
   picked_up_at: string | null;
+  completed_at: string | null;
 };
 
 type NormalizedServiceTicketRow = {
@@ -52,6 +53,7 @@ type NormalizedServiceTicketRow = {
   createdAt: Date | string;
   updatedAt: Date | string;
   pickedUpAt: Date | string | null;
+  completedAt: Date | string | null;
 };
 
 function mapNormalizedServiceTicket(row: NormalizedServiceTicketRow): ServiceTicket {
@@ -79,6 +81,7 @@ function mapNormalizedServiceTicket(row: NormalizedServiceTicketRow): ServiceTic
     created_at: toISO(row.createdAt),
     updated_at: toISO(row.updatedAt),
     picked_up_at: row.pickedUpAt ? toISO(row.pickedUpAt) : null,
+    completed_at: row.completedAt ? toISO(row.completedAt) : null,
   };
 }
 
@@ -106,6 +109,7 @@ export function mapDrizzleServiceTicket(row: ServiceTicketRow): ServiceTicket {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     pickedUpAt: row.pickedUpAt,
+    completedAt: row.completedAt,
   });
 }
 
@@ -133,5 +137,6 @@ export function mapSupabaseServiceTicket(row: SupabaseServiceTicketRow): Service
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     pickedUpAt: row.picked_up_at,
+    completedAt: row.completed_at,
   });
 }
