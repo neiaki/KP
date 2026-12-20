@@ -131,8 +131,11 @@ if [ -n "$duplikat" ]; then
   exit 2
 fi
 
+# Here-string, bukan pipeline printf|grep -q: grep -q keluar begitu baris cocok
+# ditemukan; di bawah pipefail, SIGPIPE pada printf yang belum selesai menulis
+# terbaca sebagai kegagalan pipeline (flake exit 2 "tidak memuat").
 for wajib in metadata.sql manifest.json; do
-  printf '%s\n' "$daftar_anggota" | grep -qxF "F	$wajib" || {
+  grep -qxF "F	$wajib" <<<"$daftar_anggota" || {
     echo "GAGAL: arsip tidak memuat $wajib." >&2
     exit 2
   }

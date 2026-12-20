@@ -439,8 +439,11 @@ if [ -z "$tar_list" ]; then
   sed 's/^/  /' "$tar_err" >&2
   exit 1
 fi
+# Here-string, bukan pipeline printf|grep -q: grep -q keluar begitu baris cocok
+# ditemukan; di bawah pipefail, SIGPIPE pada printf yang belum selesai menulis
+# terbaca sebagai kegagalan pipeline (flake "arsip tidak memuat").
 for mutu in metadata.sql manifest.json; do
-  printf '%s\n' "$tar_list" | grep -qsE "(^|/)${mutu}\$" || {
+  grep -qsE "(^|/)${mutu}\$" <<<"$tar_list" || {
     rm -f -- "$enc_path"
     echo "GAGAL: arsip tidak memuat $mutu." >&2
     exit 1
