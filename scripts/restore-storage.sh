@@ -297,6 +297,29 @@ if [ -z "$target_host" ]; then
   exit 3
 fi
 
+# Skema target: https wajib untuk host non-loopback; http hanya loopback.
+# Guard yang sama dengan url_https_atau_loopback di backup-storage.sh,
+# memakai target_host hasil urai userinfo di atas (bukan glob prefix URL),
+# dan berlaku sebelum api_url dibangun dari STORAGE_RESTORE_URL. Tanpa ini,
+# host non-loopback yang terdaftar di STORAGE_RESTORE_ALLOWED_HOSTS tetap
+# bisa menerima key server lewat http polos.
+case "$STORAGE_RESTORE_URL" in
+  https://*) ;;
+  http://*)
+    case "$target_host" in
+      localhost|127.0.0.1|::1) ;;
+      *)
+        echo "GAGAL: STORAGE_RESTORE_URL harus https untuk host non-loopback (http hanya localhost)." >&2
+        exit 3
+        ;;
+    esac
+    ;;
+  *)
+    echo "GAGAL: STORAGE_RESTORE_URL harus memakai skema https (http hanya localhost)." >&2
+    exit 3
+    ;;
+esac
+
 if [ "$target_host" = "$sumber_host" ] && [ "${STORAGE_RESTORE_ALLOW_SAME_HOST:-}" != "YES" ]; then
   echo "GAGAL: target restore sama dengan sumber backup ($target_host)." >&2
   echo "GAGAL: set STORAGE_RESTORE_ALLOW_SAME_HOST=YES hanya jika itu memang project yang ingin ditimpa." >&2

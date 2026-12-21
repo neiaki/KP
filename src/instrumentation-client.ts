@@ -29,6 +29,35 @@ function samarkanPolaSensitif(teks: string): string {
     .replace(/(\+?62|0)[\s-]?8\d{1,2}[\s-]?\d{3,4}[\s-]?\d{3,4}/g, "[TELEPON]");
 }
 
+/**
+ * Samarkan pola sensitif pada nilai apa pun secara rekursif dangkal
+ * (string/object/array, sampai kedalaman yang diberikan). Dipakai bersama
+ * beforeBreadcrumb (data breadcrumb) dan beforeSend (event.extra) supaya
+ * keduanya tidak bisa berbeda: Error diganti nama+pesan tersamar tanpa
+ * stack atau properti tambahannya, array/object di luar kedalaman
+ * diganti penanda isi, nilai non-teks lain dibiarkan untuk diagnosa.
+ */
+function samarkanNilaiSensitif(nilai: unknown, kedalaman: number): unknown {
+  if (typeof nilai === "string") return samarkanPolaSensitif(nilai);
+  if (nilai instanceof Error) {
+    return `${nilai.name}: ${samarkanPolaSensitif(nilai.message)}`;
+  }
+  if (Array.isArray(nilai)) {
+    return kedalaman > 0
+      ? nilai.map((item) => samarkanNilaiSensitif(item, kedalaman - 1))
+      : nilai.map(() => "[ISI]");
+  }
+  if (nilai && typeof nilai === "object" && kedalaman > 0) {
+    return Object.fromEntries(
+      Object.entries(nilai as Record<string, unknown>).map(([k, v]) => [
+        k,
+        samarkanNilaiSensitif(v, kedalaman - 1),
+      ])
+    );
+  }
+  return nilai;
+}
+
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 if (isSentryDsn(dsn)) {
@@ -142,35 +171,14 @@ if (isSentryDsn(dsn)) {
       // Argumen console mentah hidup di data.arguments (array) dan Error
       // membawa message/stack/properti sendiri, jadi menyaring hanya string
       // tingkat atas melewatkan keduanya. Samarkan rekursif sampai
-      // kedalaman tiga; Error diganti nama+pesan tersamar tanpa stack atau
-      // properti tambahannya.
-      const samarkanNilai = (nilai: unknown, kedalaman: number): unknown => {
-        if (typeof nilai === "string") return samarkanPolaSensitif(nilai);
-        if (nilai instanceof Error) {
-          return `${nilai.name}: ${samarkanPolaSensitif(nilai.message)}`;
-        }
-        if (Array.isArray(nilai)) {
-          return kedalaman > 0
-            ? nilai.map((item) => samarkanNilai(item, kedalaman - 1))
-            : nilai.map(() => "[ISI]");
-        }
-        if (nilai && typeof nilai === "object" && kedalaman > 0) {
-          return Object.fromEntries(
-            Object.entries(nilai as Record<string, unknown>).map(([k, v]) => [
-              k,
-              samarkanNilai(v, kedalaman - 1),
-            ])
-          );
-        }
-        return nilai;
-      };
+      // kedalaman tiga (samarkanNilaiSensitif, dipakai juga beforeSend).
       const dataMentah = breadcrumb.data as Record<string, unknown> | undefined;
       const data =
         dataMentah && typeof dataMentah === "object"
           ? Object.fromEntries(
               Object.entries(dataMentah).map(([kunci, isi]) => [
                 kunci,
-                samarkanNilai(isi, 3),
+                samarkanNilaiSensitif(isi, 3),
               ])
             )
           : breadcrumb.data;
@@ -197,9 +205,10 @@ if (isSentryDsn(dsn)) {
 
     /*
      * beforeSend sisi client membuang event demo dan menyaring nilai
-     * event-nya sendiri sebatas pola data pelanggan di teks exception;
-     * saringan request lengkap tetap di src/instrumentation.ts untuk event
-     * server. Breadcrumb disaring lewat beforeBreadcrumb di atas.
+     * event-nya sendiri sebatas pola data pelanggan di teks exception,
+     * message, dan extra; saringan request lengkap tetap di
+     * src/instrumentation.ts untuk event server. Breadcrumb disaring
+     * lewat beforeBreadcrumb di atas.
      */
     beforeSend(event) {
       // Demo lokal tidak pernah melapor ke Sentry production. Tanpa ini,
@@ -229,6 +238,22 @@ if (isSentryDsn(dsn)) {
             nilai.value = samarkanPolaSensitif(nilai.value);
           }
         }
+      }
+      // Message event dan extra bisa memuat nilai kiriman pengguna yang
+      // sama (IMEI, telepon, kode tiket), misalnya dari pesan error yang
+      // dirangkai aplikasi atau konteks tambahan captureException.
+      // Samarkan dengan pola dan kedalaman rekursi yang sama seperti
+      // breadcrumb; bentuk event lain tidak diubah di sini.
+      if (typeof event.message === "string") {
+        event.message = samarkanPolaSensitif(event.message);
+      }
+      if (event.extra && typeof event.extra === "object") {
+        event.extra = Object.fromEntries(
+          Object.entries(event.extra).map(([kunci, isi]) => [
+            kunci,
+            samarkanNilaiSensitif(isi, 3),
+          ])
+        );
       }
       return event;
     },

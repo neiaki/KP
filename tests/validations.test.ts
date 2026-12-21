@@ -191,3 +191,98 @@ test("photoUrls bawaan tetap daftar kosong", () => {
     "tanpa photoUrls harus jadi daftar kosong, bukan undefined"
   );
 });
+
+test("teks staf dan admin punya batas panjang longgar", () => {
+  // Nilai tepat di batas dan bentuk yang dipakai form saat ini tetap sah;
+  // yang ditolak hanya teks jauh di luar kisaran itu.
+  assert.equal(
+    productUpdateSchema.safeParse({ brand: "a".repeat(100) }).success,
+    true,
+    "merek tepat 100 karakter masih sah"
+  );
+  assert.equal(productUpdateSchema.safeParse({ brand: "a".repeat(101) }).success, false);
+  assert.equal(productUpdateSchema.safeParse({ specs: "a".repeat(2001) }).success, false);
+
+  assert.equal(
+    createTicketSchema.safeParse({ ...DASAR_TIKET, customerName: "a".repeat(101) }).success,
+    false,
+    "nama pelanggan di atas 100 karakter harus ditolak"
+  );
+  assert.equal(
+    createTicketSchema.safeParse({ ...DASAR_TIKET, deviceModel: "a".repeat(101) }).success,
+    false
+  );
+  assert.equal(
+    createTicketSchema.safeParse({ ...DASAR_TIKET, issueNotes: "a".repeat(2001) }).success,
+    false,
+    "keluhan di atas 2000 karakter harus ditolak"
+  );
+  assert.equal(
+    createTicketSchema.safeParse({ ...DASAR_TIKET, issueNotes: "a".repeat(2000) }).success,
+    true,
+    "keluhan tepat 2000 karakter masih sah"
+  );
+
+  const dasarPos = {
+    unitId: 1,
+    customerName: "Pelanggan Uji",
+    customerPhone: "081234567890",
+    paymentMethod: "qris" as const,
+  };
+  const tradeInDasar = {
+    originalBrandModel: "Xiaomi Redmi Note 8",
+    imei: "123456789012345",
+    offeredPrice: 500000,
+    photoUrls: [] as string[],
+  };
+  const grading51: Record<string, string> = {};
+  for (let i = 0; i < 51; i += 1) grading51[`k${i}`] = "baik";
+  assert.equal(
+    posSaleSchema.safeParse({
+      ...dasarPos,
+      tradeIn: { ...tradeInDasar, gradingDetails: grading51 },
+    }).success,
+    false,
+    "gradingDetails di atas 50 entri harus ditolak"
+  );
+  assert.equal(
+    posSaleSchema.safeParse({
+      ...dasarPos,
+      tradeIn: { ...tradeInDasar, gradingDetails: { screen: "a".repeat(2001) } },
+    }).success,
+    false,
+    "nilai string gradingDetails di atas 2000 karakter harus ditolak"
+  );
+
+  assert.equal(
+    storeSettingsUpdateSchema.safeParse({ description_id: "a".repeat(1001) }).success,
+    false,
+    "deskripsi toko di atas 1000 karakter harus ditolak"
+  );
+  assert.equal(
+    storeSettingsUpdateSchema.safeParse({ address: "a".repeat(501) }).success,
+    false,
+    "alamat toko di atas 500 karakter harus ditolak"
+  );
+  const jam21: Record<string, string> = {};
+  for (let i = 0; i < 21; i += 1) jam21[`k${i}`] = "09:00 - 21:00 WIB";
+  assert.equal(
+    storeSettingsUpdateSchema.safeParse({ opening_hours: jam21 }).success,
+    false,
+    "opening_hours di atas 20 entri harus ditolak"
+  );
+  assert.equal(
+    storeSettingsUpdateSchema.safeParse({
+      opening_hours: { monday_friday: "a".repeat(201) },
+    }).success,
+    false,
+    "nilai opening_hours di atas 200 karakter harus ditolak"
+  );
+  assert.equal(
+    storeSettingsUpdateSchema.safeParse({
+      opening_hours: { monday_friday: "09:00 - 21:00 WIB" },
+    }).success,
+    true,
+    "bentuk opening_hours yang dipakai settings tetap sah"
+  );
+});

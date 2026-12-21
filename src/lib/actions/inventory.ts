@@ -44,7 +44,7 @@ const LABEL_STATUS_UNIT: Record<string, string> = {
   returned: "dikembalikan",
 };
 
-function mapUnit(u: InventoryUnitRow, includePurchaseCost = true): InventoryUnit {
+function mapUnit(u: InventoryUnitRow, includePurchaseCost = false): InventoryUnit {
   return {
     id: u.id,
     product_id: u.productId,
@@ -105,7 +105,7 @@ export async function registerUnits(
       .returning();
     revalidatePath("/portal/inventory");
     invalidatePublicSnapshotCache();
-    return ok(rows.map((u) => mapUnit(u)));
+    return ok(rows.map((u) => mapUnit(u, true)));
   } catch (e) {
     // 23505 = unique violation: ada IMEI yang sudah terdaftar di DB.
     if (pgErrorCode(e) === "23505") {
@@ -320,7 +320,7 @@ export async function updateUnitDetails(
     // etalase tidak menampilkan unit yang statusnya baru berubah.
     revalidatePath("/portal/inventory");
     invalidatePublicSnapshotCache();
-    return ok(mapUnit(result.updated));
+    return ok(mapUnit(result.updated, true));
   } catch {
     return fail("Gagal memperbaiki data unit. Coba lagi.");
   }

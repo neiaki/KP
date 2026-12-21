@@ -489,7 +489,11 @@ export async function trackTicketPublic(rawCode: string): Promise<
   return ok({
     ticket_code: t.ticketCode,
     device_model: t.deviceModel,
-    imei_or_sn: t.imeiOrSn ? `****${t.imeiOrSn.slice(-4)}` : "",
+    imei_or_sn: t.imeiOrSn
+      ? t.imeiOrSn.length > 4
+        ? `****${t.imeiOrSn.slice(-4)}`
+        : "****"
+      : "",
     repair_status: t.repairStatus,
     warranty_days: t.warrantyDays,
     picked_up_at: t.pickedUpAt ? toISO(t.pickedUpAt) : null,

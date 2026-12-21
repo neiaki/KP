@@ -27,6 +27,21 @@ test("route guard membatasi modul portal berdasarkan role", () => {
   assert.equal(canAccessPortalPath("/portal/listing", "customer"), false);
 });
 
+test("prefix portal wajib persis segmen, bukan awalan nama modul lain", () => {
+  // "/portal/accountXYZ" bukan subpath account: tanpa cek segmen, pelanggan
+  // lolos sebagai account hanya karena namanya diawali "account". Path yang
+  // bukan segmen modul mana pun jatuh ke fallback admin-only.
+  assert.equal(canAccessPortalPath("/portal/accountXYZ", "customer"), false);
+  assert.equal(canAccessPortalPath("/portal/accountXYZ", "admin"), true);
+  assert.equal(canAccessPortalPath("/portal/serviceXYZ", "technician"), false);
+  assert.equal(canAccessPortalPath("/portal/posXYZ", "sales"), false);
+  assert.equal(canAccessPortalPath("/portal/dashboardXYZ", "sales"), false);
+  // Subpath asli tetap terbuka sesuai peran modulnya.
+  assert.equal(canAccessPortalPath("/portal/account/", "customer"), true);
+  assert.equal(canAccessPortalPath("/portal/service/new", "technician"), true);
+  assert.equal(canAccessPortalPath("/portal/service/new", "customer"), false);
+});
+
 test("redirect fallback role mengarah ke modul default yang benar", () => {
   assert.equal(defaultPortalPath("admin"), "/portal/dashboard");
   assert.equal(defaultPortalPath("sales"), "/portal/pos");

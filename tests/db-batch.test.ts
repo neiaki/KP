@@ -19,7 +19,7 @@ process.env.DB_BATCH_QUEUE_WAIT_MS = "100";
 delete process.env.VERCEL;
 
 const clientUrl = new URL("../src/db/client.ts", import.meta.url);
-const { dbBatch, POOL_EFEKTIF, dbBatchStep, DB_BATCH_STEP_TIMEOUT_MS, DB_BATCH_QUEUE_WAIT_MS } =
+const { dbBatch, POOL_EFEKTIF, dbBatchStep, DB_BATCH_STEP_TIMEOUT_MS, DB_BATCH_QUEUE_WAIT_MS, getPoolStats } =
   await import(clientUrl.href);
 
 test("satu koneksi membuat dbBatch berjalan berurutan", async () => {
@@ -77,6 +77,50 @@ test("batch yang gagal tidak membekukan batch berikutnya", async () => {
   );
 
   assert.deepEqual(await dbBatch([async () => "masih hidup"]), ["masih hidup"]);
+});
+
+test("statistik pool turun saat langkah di bawah selesai, bukan saat deadline menang", async () => {
+  // Deadline yang menang hanya menolak pemanggil. Langkah di bawahnya bisa
+  // jadi masih berjalan dan masih menahan koneksi driver, jadi jumlah aktif
+  // di getPoolStats baru boleh turun ketika langkah itu benar-benar selesai.
+  // Kalau turunnya mengikut race, pool yang sibuk terlihat kosong.
+  const dasar = getPoolStats().aktif;
+
+  assert.equal(await dbBatchStep(async () => "ok", 0, 1000), "ok");
+  assert.equal(getPoolStats().aktif, dasar, "langkah yang selesai normal harus mengembalikan hitungan");
+
+  const gerbang = Promise.withResolvers<void>();
+  // Timer deadline di client.ts unref; interval ini menjaga event loop
+  // tetap hidup sampai deadline berbunyi, sama seperti test macet di bawah.
+  const jagaLoop = setInterval(() => {}, 20);
+  try {
+    const macet = dbBatchStep(
+      async () => {
+        await gerbang.promise;
+        return "selesai";
+      },
+      0,
+      30
+    );
+    await assert.rejects(macet, /lewat 30 ms tanpa jawaban/);
+    assert.equal(
+      getPoolStats().aktif,
+      dasar + 1,
+      "langkah di bawah masih berjalan sesudah deadline menang, hitungan tidak boleh turun dulu"
+    );
+    gerbang.resolve();
+    // Penurunan dipasang pada promise di bawah sebagai microtask; beberapa
+    // putaran microtask menjamin handler itu sudah jalan.
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    assert.equal(
+      getPoolStats().aktif,
+      dasar,
+      "hitungan harus turun begitu langkah di bawah selesai, tanpa double-decrement"
+    );
+  } finally {
+    gerbang.resolve();
+    clearInterval(jagaLoop);
+  }
 });
 
 test("langkah yang menggantung ditolak, bukan dibiarkan mengunci antrean", async () => {

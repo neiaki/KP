@@ -45,6 +45,14 @@ const PROBE_TIMEOUT_MS = 3000;
 const GAGAL: DatabaseProbe = { reachable: false, schemaReady: false, timedOut: false };
 const GAGAL_KADALUARSA: DatabaseProbe = { reachable: false, schemaReady: false, timedOut: true };
 
+/** Umur cache probe sukses di memori proses; lihat probeSchema. */
+export const PROBE_CACHE_TTL_MS = 4000;
+
+let probeBerjalan: Promise<DatabaseProbe> | undefined;
+let probeTercache:
+  | { hasil: DatabaseProbe; kedaluwarsaPada: number }
+  | undefined;
+
 /**
  * Tanya apakah database terjangkau dan skemanya sudah utuh.
  *
@@ -60,8 +68,43 @@ const GAGAL_KADALUARSA: DatabaseProbe = { reachable: false, schemaReady: false, 
  * 503 yang tidak pernah berubah jawaban sampai container di-restart manual.
  * Probe yang sudah membalas 503 ini tetap 503, jadi gerbang deploy tidak ikut
  * dilonggarkan: yang dilonggarkan hanya jalan pulihnya.
+ *
+ * Cache probe sukses yang sangat pendek di memori proses (pola sederhana
+ * public-snapshot-cache): health check Coolify dan watchdog memanggil
+ * probe beruntun dalam hitungan detik, dan tanpa coalescing setiap
+ * panggilan membayar satu round-trip query sendiri. Promise yang sedang
+ * berjalan dibagi semua pemanggil; hasil terjangkau disimpan
+ * PROBE_CACHE_TTL_MS. Hasil gagal/timeout sengaja TIDAK disimpan setelah
+ * selesai: jawaban 503 harus bisa pulih pada probe berikutnya, bukan
+ * menunggu TTL.
  */
 export async function probeSchema(db: Db | null): Promise<DatabaseProbe> {
+  if (!db) return GAGAL;
+
+  const sekarang = Date.now();
+  if (probeTercache && probeTercache.kedaluwarsaPada > sekarang) {
+    return probeTercache.hasil;
+  }
+  if (probeBerjalan) return probeBerjalan;
+
+  const berjalan = probeSchemaLangsung(db)
+    .then((hasil) => {
+      if (hasil.reachable) {
+        probeTercache = {
+          hasil,
+          kedaluwarsaPada: Date.now() + PROBE_CACHE_TTL_MS,
+        };
+      }
+      return hasil;
+    })
+    .finally(() => {
+      if (probeBerjalan === berjalan) probeBerjalan = undefined;
+    });
+  probeBerjalan = berjalan;
+  return berjalan;
+}
+
+async function probeSchemaLangsung(db: Db): Promise<DatabaseProbe> {
   if (!db) return GAGAL;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

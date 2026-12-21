@@ -22,6 +22,9 @@ permissions:
 
 jobs:
   build:
+    # Hanya main (push atau workflow_dispatch dari main) yang boleh
+    # menerbitkan tag sha-; dispatch dari branch lain tidak membuat image.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

@@ -777,7 +777,7 @@ test("pooler transaction mode aman dari query pipelined dan timeout diam", async
     const opsi = (klien(db) as unknown as { options: Record<string, unknown> }).options;
     assert.equal(opsi.prepare, false, "prepared statement bocor di pooler transaction mode");
     assert.equal(opsi.max_pipeline, 1, "Supavisor lama macet pada query pipelined");
-    assert.equal(opsi.query_timeout, 15, "query yang tidak dibalas butuh timeout cadangan");
+    assert.equal(opsi.query_timeout, 10, "query yang tidak dibalas butuh timeout cadangan");
   } finally {
     invalidateDb();
   }

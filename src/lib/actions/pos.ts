@@ -280,7 +280,7 @@ export async function executeSale(raw: PosSaleInput): Promise<ActionResult<Trans
   revalidatePath("/portal/inventory");
   revalidatePath("/portal/dashboard");
   invalidatePublicSnapshotCache();
-  return ok(mapTransaction(data as unknown as TransactionRow));
+  return ok(mapTransaction(data as unknown as TransactionRow, true));
 }
 
 /** Riwayat transaksi untuk laporan (maksimal 200 terakhir, filter tanggal opsional). */
@@ -304,6 +304,6 @@ export async function listTransactions(opts?: {
   const { data, error } = await q;
   if (error) return fail("Gagal memuat transaksi. Coba lagi.");
   return ok(
-    (data as unknown as TransactionRow[]).map((row) => mapTransaction(row))
+    (data as unknown as TransactionRow[]).map((row) => mapTransaction(row, true))
   );
 }

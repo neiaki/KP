@@ -485,10 +485,23 @@ export function fotoEksternalBaru(
 
 // Grading kondisi unit lama (FR-C-01). Foto diunggah terpisah via uploadPhoto.
 export const tradeInGradingSchema = z.object({
-  originalBrandModel: z.string().trim().min(3, "Isi merek dan tipe unit lama."),
+  originalBrandModel: z.string().trim().min(3, "Isi merek dan tipe unit lama.").max(100, "Merek dan tipe unit lama maksimal 100 karakter."),
   imei: imeiSchema,
+  // Batas longgar: form POS hanya mengirim 8 kunci pendek dan nilai string
+  // pendek, jadi 50 kunci dan 2000 karakter per nilai tidak menolak data sah.
   gradingDetails: z
-    .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+    .record(
+      z.string().max(100, "Kunci penilaian maksimal 100 karakter."),
+      z.union([
+        z.string().max(2000, "Isi penilaian maksimal 2000 karakter."),
+        z.number(),
+        z.boolean(),
+      ])
+    )
+    .refine(
+      (v) => Object.keys(v).length <= 50,
+      "Rincian penilaian maksimal 50 entri."
+    )
     .default({}),
   offeredPrice: rupiah("Nilai taksiran"),
   photoUrls: photoRefsSchema.default([]),
@@ -499,7 +512,7 @@ export type TradeInGradingInput = z.infer<typeof tradeInGradingSchema>;
 export const posSaleSchema = z.object({
   unitId: z.coerce.number().int().positive("Pilih unit fisik (IMEI) dulu."),
   customerId: z.string().uuid("Akun pelanggan tidak valid.").optional().nullable(),
-  customerName: z.string().trim().min(2, "Nama pelanggan minimal 2 huruf."),
+  customerName: z.string().trim().min(2, "Nama pelanggan minimal 2 huruf.").max(100, "Nama pelanggan maksimal 100 karakter."),
   customerPhone: phoneSchema,
   paymentMethod: z.enum(["cash", "transfer", "qris", "debit", "credit"], "Metode pembayaran tidak dikenal."),
   warrantyDurationMonths: z.coerce.number().int().min(0, "Masa garansi tidak boleh negatif.").max(36, "Masa garansi maksimal 36 bulan.").default(3),
@@ -509,12 +522,12 @@ export type PosSaleInput = z.infer<typeof posSaleSchema>;
 
 // Pendaftaran tiket servis (FR-B-01). Kode dibuat trigger DB, bukan aplikasi.
 export const createTicketSchema = z.object({
-  customerName: z.string().trim().min(2, "Nama pelanggan minimal 2 huruf."),
+  customerName: z.string().trim().min(2, "Nama pelanggan minimal 2 huruf.").max(100, "Nama pelanggan maksimal 100 karakter."),
   customerPhone: phoneSchema,
-  deviceModel: z.string().trim().min(2, "Isi merek dan tipe perangkat."),
+  deviceModel: z.string().trim().min(2, "Isi merek dan tipe perangkat.").max(100, "Merek dan tipe perangkat maksimal 100 karakter."),
   deviceName: z.string().trim().max(120, "Nama perangkat maksimal 120 karakter.").optional(),
   imeiOrSn: z.string().trim().max(20, "IMEI/SN maksimal 20 karakter.").default(""),
-  issueNotes: z.string().trim().min(5, "Jelaskan keluhan minimal 5 huruf."),
+  issueNotes: z.string().trim().min(5, "Jelaskan keluhan minimal 5 huruf.").max(2000, "Keluhan maksimal 2000 karakter."),
   technicianId: z.string().uuid("ID teknisi tidak valid.").optional(),
   photoUrls: photoRefsSchema.default([]),
 });
@@ -573,9 +586,9 @@ export type UpdateTicketInput = z.infer<typeof updateTicketSchema>;
 // Master produk, eksklusif Admin (FR-D-04). Schema create dan update sengaja
 // dipisah: `.partial()` pada schema yang memiliki default akan mengaktifkan
 // kembali default saat field tidak dikirim, sehingga edit dapat menimpa data.
-const productBrand = z.string().trim().min(2, "Merek minimal 2 huruf.");
-const productModel = z.string().trim().min(2, "Nama model minimal 2 huruf.");
-const productSpecs = z.string().trim();
+const productBrand = z.string().trim().min(2, "Merek minimal 2 huruf.").max(100, "Merek maksimal 100 karakter.");
+const productModel = z.string().trim().min(2, "Nama model minimal 2 huruf.").max(100, "Nama model maksimal 100 karakter.");
+const productSpecs = z.string().trim().max(2000, "Spesifikasi maksimal 2000 karakter.");
 /**
  * image_url produk: kosong berarti tidak ada foto, atau nilai yang benar-benar
  * bisa dirender.
@@ -692,10 +705,10 @@ export const productUpdateSchema = z.object({
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>;
 
 // Konten profil publik toko, Admin (FR-D-02).
-const storeName = z.string().trim().min(3, "Nama toko minimal 3 huruf.");
-const storeDescriptionId = z.string().trim().min(10, "Deskripsi ID minimal 10 huruf.");
-const storeDescriptionEn = z.string().trim().min(10, "Deskripsi EN minimal 10 huruf.");
-const storeAddress = z.string().trim().min(5, "Alamat minimal 5 huruf.");
+const storeName = z.string().trim().min(3, "Nama toko minimal 3 huruf.").max(100, "Nama toko maksimal 100 karakter.");
+const storeDescriptionId = z.string().trim().min(10, "Deskripsi ID minimal 10 huruf.").max(1000, "Deskripsi ID maksimal 1000 karakter.");
+const storeDescriptionEn = z.string().trim().min(10, "Deskripsi EN minimal 10 huruf.").max(1000, "Deskripsi EN maksimal 1000 karakter.");
+const storeAddress = z.string().trim().min(5, "Alamat minimal 5 huruf.").max(500, "Alamat maksimal 500 karakter.");
 const storeLatitude = z.coerce.number().min(-90, "Titik lintang harus antara -90 dan 90.").max(90, "Titik lintang harus antara -90 dan 90.").nullable().optional();
 const storeLongitude = z.coerce.number().min(-180, "Titik bujur harus antara -180 dan 180.").max(180, "Titik bujur harus antara -180 dan 180.").nullable().optional();
 const storeMapsUrl = z
@@ -750,7 +763,18 @@ const socialUrl = z
     },
     { message: "URL sosmed harus diawali http:// atau https://." }
   );
-const openingHours = z.record(z.string(), z.string());
+// Batas longgar: settings hanya memakai 3 kunci (monday_friday,
+// saturday_sunday, holidays) dengan nilai pendek, jadi 20 kunci dan 200
+// karakter per nilai tidak menolak data sah.
+const openingHours = z
+  .record(
+    z.string().max(100, "Kunci jam buka maksimal 100 karakter."),
+    z.string().max(200, "Jam buka maksimal 200 karakter.")
+  )
+  .refine(
+    (v) => Object.keys(v).length <= 20,
+    "Jam buka maksimal 20 entri."
+  );
 
 export const storeSettingsSchema = z.object({
   store_name: storeName,

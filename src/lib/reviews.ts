@@ -69,6 +69,28 @@ function ratingValid(rating: unknown): rating is number {
   return typeof rating === "number" && Number.isFinite(rating) && rating >= 1 && rating <= 5;
 }
 
+/**
+ * URL dari Places API hanya diteruskan kalau https pada host Google
+ * (google.com atau subdomainnya, termasuk maps.google.com dan
+ * www.google.com). Nilai lain (http, host penyerang, bentuk tak terurai,
+ * userinfo) diganti MAPS_URL oleh pemanggil: URL ini menjadi href di
+ * ReviewsSection, jadi respons API yang berubah tidak boleh bisa
+ * mengarahkan pengunjung ke asal sembarang.
+ */
+function urlGoogleValid(url: unknown): string | undefined {
+  if (typeof url !== "string") return undefined;
+  try {
+    const terurai = new URL(url);
+    if (terurai.protocol !== "https:") return undefined;
+    if (terurai.username || terurai.password) return undefined;
+    const host = terurai.hostname.toLowerCase();
+    if (host !== "google.com" && !host.endsWith(".google.com")) return undefined;
+    return terurai.href;
+  } catch {
+    return undefined;
+  }
+}
+
 /*
  * Alasan kegagalan dilaporkan sekali per proses. Env container dibaca sekali
  * juga, jadi kalau GOOGLE_PLACES_API_KEY kosong, setiap render beranda akan
@@ -221,7 +243,7 @@ export async function getGoogleReviews(): Promise<GoogleReviewsData | null> {
       name: result.name || "at cell",
       rating: result.rating,
       count: count as number,
-      url: result.url || MAPS_URL,
+      url: urlGoogleValid(result.url) ?? MAPS_URL,
       reviews,
     };
   } catch (error) {

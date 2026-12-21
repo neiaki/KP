@@ -115,6 +115,54 @@ test("pesan kegagalan login tetap sama untuk username salah dan password salah",
   );
 });
 
+test("kegagalan signOut cabang login dilaporkan, bukan ditelan diam-diam", () => {
+  const signOuts = [...signIn.matchAll(/await supabase\.auth\.signOut\(\)/g)];
+  assert.equal(signOuts.length, 2, "kedua cabang pencabutan sesi login harus ada");
+  assert.equal(
+    [...signIn.matchAll(/captureScrubbedAuthError\(/g)].length,
+    2,
+    "kedua error signOut login harus dikirim ke captureScrubbedAuthError"
+  );
+  assert.match(signIn, /const \{ error: signOutError \} = await supabase\.auth\.signOut\(\)/);
+  assert.match(
+    signIn,
+    /const \{ error: orphanSignOutError \} = await supabase\.auth\.signOut\(\)/
+  );
+});
+
+test("error ban pada rollback pembuatan akun dilaporkan di kedua aksi", () => {
+  const banErrors = [...authAction.matchAll(/const \{ error: banError \} = await admin\.auth\.admin\.updateUserById\(/g)];
+  assert.equal(banErrors.length, 2, "ban rollback createCustomerAccount dan inviteStaff harus memeriksa error");
+  assert.equal(
+    [...authAction.matchAll(/captureScrubbedAuthError\(\s*banError,/g)].length,
+    2,
+    "kedua error ban harus dikirim ke captureScrubbedAuthError"
+  );
+});
+
+test("inviteStaff menegaskan ulang peran admin tepat sebelum createUser", () => {
+  const invite = authAction.slice(
+    authAction.indexOf("export async function inviteStaff"),
+    authAction.indexOf("export async function updateMyPhoneNumber")
+  );
+  assert.ok(invite.length > 0, "aksi inviteStaff harus ada");
+  const quotaAt = invite.indexOf("consumeRateLimit(");
+  const recheckAt = invite.indexOf('requireRole(["admin"])', invite.indexOf('requireRole(["admin"])') + 1);
+  const createAt = invite.indexOf("admin.auth.admin.createUser(");
+  assert.ok(quotaAt > -1 && recheckAt > quotaAt, "penegasan ulang harus sesudah kuota");
+  assert.ok(recheckAt < createAt, "penegasan ulang pemanggil harus tepat sebelum createUser");
+});
+
+test("respons non-2xx endpoint logout reset kata sandi dilaporkan", () => {
+  const reset = authAction.slice(
+    authAction.indexOf("export async function updateCustomerPassword"),
+    authAction.indexOf("export async function signOut")
+  );
+  assert.match(reset, /if \(!logoutResponse\.ok\)/, "status HTTP logout harus diperiksa");
+  assert.match(reset, /captureScrubbedAuthError\(/, "kegagalan logout harus dilaporkan scrubbed");
+  assert.ok(reset.includes('return ok({ userId });'), "alur terlihat pengguna tetap berhasil");
+});
+
 test("throttle dipotong sebelum profil dicari, di login dan di pendaftaran", () => {
   const throttleAt = signIn.indexOf("throttleCredential(");
   const lookupAt = signIn.indexOf('.from("profiles")');

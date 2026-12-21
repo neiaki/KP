@@ -43,7 +43,12 @@ function mapRow(p: ProductRow): Product {
   };
 }
 
-/** Katalog untuk portal (termasuk nonaktif). Etalase publik pakai getPublicInventory. */
+/**
+ * Katalog untuk portal. Nonaktif hanya boleh diminta admin/sales lewat
+ * includeInactive; teknisi selalu hanya menerima katalog aktif, jadi opsi
+ * dari client itu diabaikan untuk perannya. Etalase publik pakai
+ * getPublicInventory.
+ */
 export async function listProducts(
   opts?: { includeInactive?: boolean }
 ): Promise<ActionResult<Product[]>> {
@@ -53,7 +58,9 @@ export async function listProducts(
   if (!db) return backendOffline();
   try {
     const base = db.select().from(products).orderBy(desc(products.createdAt));
-    const rows = opts?.includeInactive
+    const includeInactive =
+      opts?.includeInactive === true && guard.profile.role !== "technician";
+    const rows = includeInactive
       ? await base
       : await db
           .select()

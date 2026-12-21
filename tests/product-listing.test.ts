@@ -25,6 +25,22 @@ const action = readFileSync(
   "utf8"
 );
 
+test("listProducts menolak includeInactive dari teknisi", () => {
+  const mulai = action.indexOf("export async function listProducts");
+  assert.ok(mulai > -1, "aksi listProducts harus ada");
+  const badan = action.slice(mulai, action.indexOf("export async function", mulai + 1));
+  assert.match(
+    badan,
+    /guard\.profile\.role !== "technician"/,
+    "opsi includeInactive dari client harus diabaikan untuk teknisi"
+  );
+  assert.ok(
+    badan.indexOf('guard.profile.role !== "technician"') <
+      badan.indexOf("const rows = includeInactive"),
+    "penyaringan peran teknisi harus mendahului pemilihan baris katalog"
+  );
+});
+
 test("updateProductListing terbuka untuk admin dan sales, bukan teknisi", () => {
   const mulai = action.indexOf("export async function updateProductListing");
   assert.ok(mulai > -1, "aksi updateProductListing harus ada");

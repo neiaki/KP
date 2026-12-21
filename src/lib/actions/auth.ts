@@ -13,6 +13,7 @@ import {
   isSupabaseAdminConfigured,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
+import { isSentryDsn } from "@/lib/sentry-dsn";
 import {
   customerCreateSchema,
   customerSignUpSchema,
@@ -39,6 +40,32 @@ import {
   setAuditActor,
   type ActionResult,
 } from "./_helpers";
+
+/**
+ * Laporkan kegagalan jalur auth yang tidak boleh menggagalkan alur terlihat
+ * pengguna (respons publik tetap generik). Event dilewatkan ke Sentry dan
+ * disaring scrub di beforeSend src/instrumentation.ts sebelum keluar;
+ * kegagalan pelaporan sendiri ditelan supaya hasil aksi tidak berubah.
+ * Import dinamis mengikuti pola error boundary (bukan import statis):
+ * import statis akan menarik SDK Sentry ke bundle aksi auth bahkan saat
+ * Sentry tidak aktif, sedangkan di sini tanpa DSN yang sah tidak ada SDK
+ * yang dimuat sama sekali.
+ */
+async function captureScrubbedAuthError(
+  error: unknown,
+  konteks: string
+): Promise<void> {
+  if (!isSentryDsn(process.env.SENTRY_DSN)) return;
+  try {
+    const Sentry = await import("@sentry/nextjs");
+    Sentry.captureException(
+      error instanceof Error ? error : new Error(String(error)),
+      { tags: { area: "auth", konteks } }
+    );
+  } catch {
+    /* pelaporan kegagalan tidak boleh mengubah hasil aksi */
+  }
+}
 
 /**
  * Pembaca IP untuk menjadi kunci throttle kredensial. Logikanya ada di
@@ -165,7 +192,13 @@ export async function signInWithUsername(
   if (phoneMismatch) {
     // Password benar tetapi nomor tidak cocok: sesi yang barusan diterbitkan
     // wajib dicabut sebelum gagal, supaya cookie terautentikasi tidak tertinggal.
-    await supabase.auth.signOut();
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) {
+      await captureScrubbedAuthError(
+        signOutError,
+        "sign_out_after_phone_mismatch_failed"
+      );
+    }
     return fail("Username atau kata sandi salah.");
   }
   // Role dibaca untuk id user yang barusan login, dari hasil signIn itu
@@ -183,7 +216,13 @@ export async function signInWithUsername(
     : { data: null };
   if (!profileRow) {
     // Kredensial valid tanpa profil: cabut sesi yatim sebelum gagal (AUTH-08).
-    await supabase.auth.signOut();
+    const { error: orphanSignOutError } = await supabase.auth.signOut();
+    if (orphanSignOutError) {
+      await captureScrubbedAuthError(
+        orphanSignOutError,
+        "sign_out_orphan_session_failed"
+      );
+    }
     return fail("Username atau kata sandi salah.");
   }
   const role = profileRow.role as UserRole;
@@ -355,9 +394,18 @@ export async function createCustomerAccount(input: {
     if (rollback.error) {
       // Rollback gagal: nonaktifkan user supaya kredensialnya tidak bisa
       // dipakai masuk sebagai akun yatim di luar alur username.
-      await admin.auth.admin.updateUserById(data.user.id, {
-        ban_duration: "876000h",
-      });
+      const { error: banError } = await admin.auth.admin.updateUserById(
+        data.user.id,
+        {
+          ban_duration: "876000h",
+        }
+      );
+      if (banError) {
+        await captureScrubbedAuthError(
+          banError,
+          "ban_after_customer_create_rollback_failed"
+        );
+      }
     }
     // Username juga punya unique constraint sendiri. Kalau email Auth lolos
     // tetapi username sudah dipakai profil lain, beri pesan yang bisa
@@ -450,7 +498,7 @@ export async function updateCustomerPassword(
   // tidak menggagalkan reset yang sudah berhasil, dan secret tidak pernah
   // ikut ke respons atau log.
   try {
-    await fetch(
+    const logoutResponse = await fetch(
       `${getSupabaseUrl()}/auth/v1/admin/users/${encodeURIComponent(userId)}/logout?scope=global`,
       {
         method: "POST",
@@ -461,7 +509,22 @@ export async function updateCustomerPassword(
         signal: AbortSignal.timeout(5_000),
       }
     );
-  } catch {
+    if (!logoutResponse.ok) {
+      // Hanya status yang dilaporkan, bukan body atau URL: respons endpoint
+      // tidak perlu ikut ke log pihak ketiga. Pengguna tetap menerima
+      // hasil reset yang sama karena pencabutan sesi memang best-effort.
+      await captureScrubbedAuthError(
+        new Error(
+          `Endpoint logout admin membalas HTTP ${logoutResponse.status}`
+        ),
+        "customer_password_logout_http_error"
+      );
+    }
+  } catch (logoutError) {
+    await captureScrubbedAuthError(
+      logoutError,
+      "customer_password_logout_failed"
+    );
     /* best-effort: reset kata sandi tetap berhasil tanpa pencabutan sesi */
   }
   return ok({ userId });
@@ -502,6 +565,12 @@ export async function inviteStaff(input: {
     return fail("Kunci layanan server belum terpasang, tidak bisa mengundang akun baru. Hubungi pengelola server.");
   }
   const admin = createAdminClient();
+  // Peran pemanggil bisa saja diturunkan setelah guard awal (atau sesi
+  // berubah di celah antara guard dan Admin API service-role ini), jadi
+  // profil pemanggil ditegaskan ulang tepat sebelum createUser. Pesan
+  // penolakannya sengaja sama persis dengan guard awal.
+  const recheck = await requireRole(["admin"]);
+  if ("error" in recheck) return fail(recheck.error);
   const { data, error } = await admin.auth.admin.createUser({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -530,9 +599,18 @@ export async function inviteStaff(input: {
     // tidak bisa dipakai, jadi jangan ditinggalkan sebagai akun yatim.
     const rollbackStaff = await admin.auth.admin.deleteUser(data.user.id);
     if (rollbackStaff.error) {
-      await admin.auth.admin.updateUserById(data.user.id, {
-        ban_duration: "876000h",
-      });
+      const { error: banError } = await admin.auth.admin.updateUserById(
+        data.user.id,
+        {
+          ban_duration: "876000h",
+        }
+      );
+      if (banError) {
+        await captureScrubbedAuthError(
+          banError,
+          "ban_after_staff_create_rollback_failed"
+        );
+      }
     }
     return fail("Gagal membuat akun. Periksa data lalu coba lagi.");
   }

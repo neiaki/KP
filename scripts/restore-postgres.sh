@@ -203,7 +203,11 @@ host_diizinkan=0
 case "$host_kecil" in
   localhost | 127.0.0.1 | ::1 | "[::1]") host_diizinkan=1 ;;
 esac
-for diizinkan in ${RESTORE_ALLOWED_HOSTS:-}; do
+daftar_host_diizinkan=()
+if [ -n "${RESTORE_ALLOWED_HOSTS:-}" ]; then
+  read -ra daftar_host_diizinkan <<< "$RESTORE_ALLOWED_HOSTS"
+fi
+for diizinkan in "${daftar_host_diizinkan[@]}"; do
   if [[ "$host_kecil" == "${diizinkan,,}" || "$host_kecil" == *.${diizinkan,,} ]]; then
     host_diizinkan=1
   fi

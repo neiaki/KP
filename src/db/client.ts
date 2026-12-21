@@ -122,6 +122,21 @@ const STATEMENT_TIMEOUT_MS = (() => {
 })();
 
 /**
+ * Batas waktu driver untuk satu query yang tidak dibalas server, dalam detik
+ * (satuan opsi `query_timeout` postgres.js).
+ *
+ * Harus diturunkan dari STATEMENT_TIMEOUT_MS, bukan angka tetap. Dulu nilai
+ * ini hardcoded 15 detik: begitu operator menaikkan STATEMENT_TIMEOUT_MS
+ * melewati 13 detik (maksimum 30 detik), watchdog driver mengikat lebih
+ * dulu dan memotong query yang oleh batas statement masih diizinkan. Dengan
+ * turunan ini watchdog selalu berada 2 detik di atas statement_timeout
+ * (dibulatkan ke atas ke detik utuh): query yang sampai ke server dipotong
+ * statement_timeout lebih dulu, dan watchdog hanya bekerja untuk socket
+ * yang diam tanpa jawaban.
+ */
+const QUERY_TIMEOUT_SECONDS = Math.ceil((STATEMENT_TIMEOUT_MS + 2_000) / 1_000);
+
+/**
  * Jumlah koneksi per instance.
  *
  * DB_POOL_MAX dibaca dari env karena batas sebenarnya ada di sisi Supabase
@@ -270,9 +285,30 @@ export async function dbBatchStep<T>(
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   aktifKoneksi += 1;
+  // Pengurangan aktifKoneksi dipasang pada promise langkahnya sendiri,
+  // bukan pada hasil race di bawah. Kalau deadline yang menang, langkah
+  // di bawah bisa jadi masih berjalan dan masih menahan koneksi driver;
+  // mengurangi di finally race saat itu membuat getPoolStats undercount
+  // dan menyembunyikan pool yang sebenarnya sedang sibuk. Promise turunan
+  // dari .then ini tidak pernah menolak (callback-nya mengembalikan void
+  // untuk kedua jalur), jadi tidak ada unhandled rejection baru; penolakan
+  // asli tetap terlihat pemanggil lewat race.
+  let underlying: Promise<T>;
+  try {
+    underlying = Promise.resolve(langkah());
+  } catch (galat) {
+    underlying = Promise.reject(galat);
+  }
+  let sudahKurangiAktif = false;
+  const kurangiAktifSekali = () => {
+    if (sudahKurangiAktif) return;
+    sudahKurangiAktif = true;
+    aktifKoneksi = Math.max(0, aktifKoneksi - 1);
+  };
+  void underlying.then(kurangiAktifSekali, kurangiAktifSekali);
   try {
     return await Promise.race([
-      langkah(),
+      underlying,
       new Promise<never>((_, tolak) => {
         timer = setTimeout(
           () =>
@@ -286,7 +322,6 @@ export async function dbBatchStep<T>(
     ]);
   } finally {
     if (timer) clearTimeout(timer);
-    aktifKoneksi = Math.max(0, aktifKoneksi - 1);
   }
 }
 
@@ -653,9 +688,11 @@ function buildDb(url: string): Db {
       // Cadangan terakhir kalau server atau pooler diam tanpa jawaban.
       // statement_timeout hanya bekerja kalau server masih bicara, sedangkan
       // query yang dikirim tapi tidak pernah dibalas bisa menahan koneksi
-      // selamanya. 15 detik berada di atas statement_timeout 8 detik dan
-      // dbBatch 10 detik, jadi tidak memotong query yang sah.
-      query_timeout: 15,
+      // selamanya. Nilainya diturunkan dari STATEMENT_TIMEOUT_MS (lihat
+      // QUERY_TIMEOUT_SECONDS), selalu 2 detik di atas statement_timeout,
+      // jadi tidak pernah memotong query yang masih diizinkan batas itu
+      // walau operator menaikkannya sampai 30 detik.
+      query_timeout: QUERY_TIMEOUT_SECONDS,
       connection: {
         // Health probe tidak boleh menumpuk query lambat di pool kecil.
         statement_timeout: STATEMENT_TIMEOUT_MS,

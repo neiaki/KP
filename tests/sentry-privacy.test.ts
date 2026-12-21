@@ -348,3 +348,31 @@ test("beforeSend client meneruskan event tanpa menyaring apa pun", async (t) => 
   assert.equal(hasil, event);
   assert.equal(hasil!.request?.query_string, "ticket=SRV-2026-0042");
 });
+
+test("beforeSend client menyamarkan message dan extra event", async (t) => {
+  const env = process.env as Record<string, string | undefined>;
+  const asli = env.NODE_ENV;
+  env.NODE_ENV = "production";
+  t.after(() => {
+    if (asli === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = asli;
+  });
+
+  const beforeSend = ambilBeforeSend(await opsiClient());
+  const event: EventSentry & { message?: string; extra?: Record<string, unknown> } = {
+    message: "gagal SRV-20260101-ABCD1234 untuk 081234567890",
+    extra: {
+      catatan: "imei 353095051716654 ditolak",
+      daftar: ["SRV-20260101-ABCD1234", { telepon: "081234567890" }],
+      jumlah: 3,
+    },
+  };
+  const hasil = beforeSend(event);
+  const serial = JSON.stringify(hasil);
+  assert.doesNotMatch(serial, /081234567890/, "nomor telepon di message/extra harus tersamar");
+  assert.doesNotMatch(serial, /SRV-20260101-ABCD1234/, "kode tiket di message/extra harus tersamar");
+  assert.doesNotMatch(serial, /353095051716654/, "IMEI di extra harus tersamar");
+  assert.match(serial, /\[TELEPON\]/);
+  assert.match(serial, /\[KODE-TIKET\]/);
+  assert.equal((hasil!.extra as Record<string, unknown>)?.jumlah, 3, "nilai non-teks di extra tetap untuk diagnosa");
+});

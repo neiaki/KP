@@ -245,7 +245,7 @@ fi
 printf '\n== Menjalankan rewrite ==\n'
 
 daftar_nilai=$(mktemp)
-trap 'rm -f "$daftar_nilai" "${daftar_nilai}.rp"' EXIT
+trap 'rm -f "$daftar_nilai" "${daftar_nilai}.rp" "${daftar_nilai}.bad"' EXIT
 
 # Hanya baris yang memang berbentuk alamat IPv4 yang dipakai. Baris lain
 # di file daftar ditolak, bukan diabaikan diam-diam.

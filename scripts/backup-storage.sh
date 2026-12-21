@@ -108,6 +108,13 @@ fi
   echo "GAGAL: job ini gagal, bukan dilewati." >&2
   exit 1
 }
+# Charset key divalidasi dengan regex yang sama seperti restore-storage.sh
+# sebelum key ditulis ke berkas config curl: karakter di luar kelas ini
+# (kutipan, spasi, baris baru) bisa memecah/menyuntik baris config.
+if [[ ! "$api_key" =~ ^[A-Za-z0-9._~+/=-]+$ ]]; then
+  echo "GAGAL: STORAGE_API_KEY mengandung karakter yang tidak didukung." >&2
+  exit 1
+fi
 
 bucket_csv="${BUCKETS:-product-images,service-photos,trade-in-photos}"
 

@@ -13,6 +13,19 @@ const serviceAction = await readFile(
 );
 const publicTracking = serviceAction.slice(serviceAction.indexOf("export async function trackTicketPublic"));
 
+test("serial pendek pada tracking publik tidak membocorkan ekornya", () => {
+  // Serial <= 4 karakter: slice(-4) lama mengembalikan seluruh serial
+  // sebagai "ekor", jadi respons wajib "****" penuh. Ekor hanya boleh
+  // tampil bila serial lebih panjang dari 4 karakter.
+  assert.match(publicTracking, /imeiOrSn\.length > 4/);
+  assert.match(publicTracking, /"\\*\\*\\*\\*"/);
+  assert.ok(
+    publicTracking.indexOf("imeiOrSn.length > 4") <
+      publicTracking.indexOf("imeiOrSn.slice(-4)"),
+    "cek panjang serial harus mendahului pengambilan ekor"
+  );
+});
+
 test("tracking publik tidak mengembalikan PII, biaya, atau foto", () => {
   assert.doesNotMatch(publicTracking, /customerName: serviceTickets\.customerName/);
   assert.doesNotMatch(publicTracking, /issueNotes: serviceTickets\.issueNotes/);

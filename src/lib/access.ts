@@ -75,30 +75,34 @@ export function resolveEffectivePortalPath(
   return pathname.startsWith("/portal") ? pathname : `/portal${pathname}`;
 }
 
+function isPortalSection(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 export function canAccessPortalPath(pathname: string, role: UserRole): boolean {
-  if (pathname.startsWith("/portal/account")) return true;
-  if (pathname.startsWith("/portal/listing")) {
+  if (isPortalSection(pathname, "/portal/account")) return true;
+  if (isPortalSection(pathname, "/portal/listing")) {
     // Etalase & Harga: memperbarui harga acuan dan foto model katalog,
     // termasuk model yang belum menerima unit.
     return role === "admin" || role === "sales";
   }
   if (
-    pathname.startsWith("/portal/dashboard") ||
-    pathname.startsWith("/portal/products") ||
-    pathname.startsWith("/portal/settings") ||
-    pathname.startsWith("/portal/staff") ||
-    pathname.startsWith("/portal/reports")
+    isPortalSection(pathname, "/portal/dashboard") ||
+    isPortalSection(pathname, "/portal/products") ||
+    isPortalSection(pathname, "/portal/settings") ||
+    isPortalSection(pathname, "/portal/staff") ||
+    isPortalSection(pathname, "/portal/reports")
   ) {
     return role === "admin";
   }
   if (
-    pathname.startsWith("/portal/pos") ||
-    pathname.startsWith("/portal/inventory") ||
-    pathname.startsWith("/portal/customers")
+    isPortalSection(pathname, "/portal/pos") ||
+    isPortalSection(pathname, "/portal/inventory") ||
+    isPortalSection(pathname, "/portal/customers")
   ) {
     return role === "admin" || role === "sales";
   }
-  if (pathname.startsWith("/portal/service")) {
+  if (isPortalSection(pathname, "/portal/service")) {
     return role === "admin" || role === "sales" || role === "technician";
   }
   return role === "admin";

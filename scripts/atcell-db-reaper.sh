@@ -45,6 +45,29 @@ case "$BATAS_MENIT" in
     exit 2
     ;;
 esac
+# Nol (termasuk "00" dan seterusnya) ditolak eksplisit: batas 0 berarti
+# setiap transaksi ClientRead langsung jadi kandidat bunuh, termasuk
+# koneksi sah yang baru saja terbuka. Pola *[!0]* membedakan nol dari
+# angka lain tanpa jebakan oktal pada nilai berawalan nol.
+case "$BATAS_MENIT" in
+  *[!0]*)
+    ;;
+  *)
+    echo "REAPER_MAX_AGE_MIN=0 tidak diizinkan; harus bilangan bulat positif." >&2
+    exit 2
+    ;;
+esac
+
+# Satu run dalam satu waktu: dua run cron yang tumpang tindih bisa
+# menghitung kandidat yang sama lalu sama-sama membunuh/mencatat dua kali.
+# fd 9 memegang lockfile selama proses hidup; flock -n berarti run yang
+# kalah langsung keluar bersih (0) tanpa mengganggu run yang menang.
+# Pola file lock standar repo tidak ada, jadi /tmp/atcell-db-reaper.lock.
+REAPER_LOCK_FILE="${REAPER_LOCK_FILE:-/tmp/atcell-db-reaper.lock}"
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$REAPER_LOCK_FILE" || exit 0
+  flock -n 9 || exit 0
+fi
 PSQL_IMAGE="${PSQL_IMAGE:-postgres:17-alpine}"
 
 catat() {

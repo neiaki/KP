@@ -18,6 +18,26 @@ function Stars({ value, className = "h-3.5 w-3.5" }: { value: number; className?
   );
 }
 
+/**
+ * href kartu "Google Reviews" hanya dari URL https pada host Google.
+ * Server (src/lib/reviews.ts) sudah memvalidasi result.url dari Places
+ * API, ini lapis kedua di tempat href benar-benar ditulis: data yang
+ * bentuknya berubah di tengah jalan jatuh ke mapsUrl (pengaturan toko),
+ * bukan diteruskan apa adanya ke atribut href.
+ */
+function urlGoogleAman(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const terurai = new URL(url);
+    if (terurai.protocol !== "https:") return false;
+    if (terurai.username || terurai.password) return false;
+    const host = terurai.hostname.toLowerCase();
+    return host === "google.com" || host.endsWith(".google.com");
+  } catch {
+    return false;
+  }
+}
+
 function GoogleG({ className = "h-4 w-4" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
@@ -106,7 +126,7 @@ export function ReviewsSection({
               </p>
             </div>
             <a
-              href={data.url}
+              href={urlGoogleAman(data.url) ? data.url : mapsUrl}
               target="_blank"
               rel="noreferrer"
               className="mt-4 flex items-center gap-1.5 border-t border-line pt-4 text-sm font-semibold text-ink transition-colors hover:text-accent-deep"

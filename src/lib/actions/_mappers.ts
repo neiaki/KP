@@ -17,7 +17,10 @@ export type UnitRow = {
   is_demo?: boolean;
 };
 
-export function mapUnit(u: UnitRow, includePurchaseCost = true): InventoryUnit {
+// Default fail-closed: purchase_cost (modal beli) hanya ikut kalau pemanggil
+// staf secara eksplisit meneruskan true. Pemanggil tanpa argumen kedua
+// berarti tidak meminta data finansial internal.
+export function mapUnit(u: UnitRow, includePurchaseCost = false): InventoryUnit {
   return {
     id: u.id,
     product_id: u.product_id,
@@ -63,7 +66,7 @@ export type TransactionRow = {
   }>;
 };
 
-export function mapTransaction(t: TransactionRow, includePurchaseCost = true): Transaction {
+export function mapTransaction(t: TransactionRow, includePurchaseCost = false): Transaction {
   const items = (t.transaction_items ?? []).map((i) => ({
     id: i.id,
     transaction_id: i.transaction_id,
